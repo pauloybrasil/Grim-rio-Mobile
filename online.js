@@ -65,7 +65,7 @@ function aplicarSnap(d){
  S=S||{sel:-1,hide:new Set(),pend:{m:0,o:0},log:[]};
  S.mine=d.theirs;S.theirs=d.mine;S.hand=d.oh;S.oh=Array(d.hn).fill(0);S.ml=d.ol;S.ol=d.ml;S.deck=Array(d.deck).fill(0);S.turn=d.turn;S.max=d.max;S.lane=d.lane;
  S.moedas=d.moedas?{m:d.moedas.o||0,o:d.moedas.m||0}:{m:0,o:0};S.cem=(d.cem||[]).map(c=>({...c,lado:c.lado==='m'?'o':'m'}));S.log=(d.log||[]).map(l=>({...l,t:inverter(l.t)}));
- if(novoDia&&!d.busy){ONL.lastTurn=d.turn;ONL.plays=[];ONL.waiting=false;S.trocou=false;}
+ if(novoDia&&!d.busy){ONL.lastTurn=d.turn;ONL.plays=[];ONL.waiting=false;S.trocou=false;S.acao=null;}
  ONL.gastoCompra=0;
  if(ONL.waiting&&!d.busy&&!novoDia){}
  // reaplica as cartas que o amigo preparou e ainda não enviou
@@ -75,6 +75,6 @@ function aplicarSnap(d){
  S.mana=Math.max(0,(d.gmana||d.max)-gasto);S.busy=d.busy||ONL.waiting;
  if(!S.hide)S.hide=new Set();render();
  $('#turn').textContent=ONL.waiting&&!d.busy?'Esperando o anfitrião · '+ORD(S.turn,1):$('#turn').textContent;}
-async function jogarConvidado(hi,slot){const c=S.hand[hi];if(!c||c.cost>S.mana||S.busy)return;
+async function jogarConvidado(hi,slot){const c=S.hand[hi];if(!c||c.cost>S.mana||S.busy)return;if(S.mine[slot]&&typeof acaoOk==='function'){if(!acaoOk('m','trocar'))return;acaoFaz('m','trocar');}
  S.hand.splice(hi,1);S.mana-=c.cost;S.sel=-1;ONL.plays=ONL.plays.filter(p=>p.slot!==slot);ONL.plays.push({c,slot,id:c.id});S.mine[slot]={...c,novo:1};render();cls(cardEl('m',slot),'slam',400);}
 function batalhaConvidado(){if(S.busy)return;ONL.send('plays',{plays:ONL.plays.map(p=>({id:p.id,slot:p.slot}))});ONL.waiting=true;S.busy=true;render();$('#turn').textContent='Esperando o amigo resolver a batalha · '+ORD(S.turn,1);narrar('Cartas enviadas. Esperando a batalha.',false,true);}

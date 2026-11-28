@@ -1227,14 +1227,20 @@ function espEscolhe(i){return new Promise(res=>{const o=document.createElement('
  ($('#phone')||document.body).appendChild(o);o.addEventListener('click',e=>{if(e.target.closest('[data-x]')){o.remove();res(-1);return;}const m=e.target.closest('[data-k]');if(!m)return;o.remove();res(+m.dataset.k);});});}
 const CUSTO_COMPRA=1;
 async function comprarComMana(){if(!S||S.busy)return;if(S.mana<CUSTO_COMPRA){toast('Falta mana para comprar carta');return;}if(S.hand.length>=MAOMAX){toast('Mão cheia');return;}if(!S.deck.length){toast('O baralho acabou');return;}
+ if(!acaoOk('m','comprar'))return;acaoFaz('m','comprar');
  if(typeof ONL!=='undefined'&&ONL.guest){ONL.send('compra',{});S.mana-=CUSTO_COMPRA;ONL.gastoCompra=(ONL.gastoCompra||0)+CUSTO_COMPRA;render();return;}
  S.busy=true;S.mana-=CUSTO_COMPRA;try{await comprar('m',1);lg('Você comprou 1 carta com mana');}finally{S.busy=false;render();}}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#deckP,#cmpM'))comprarComMana();});
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault();});document.addEventListener('selectstart',e=>{if(!e.target.closest('input,textarea'))e.preventDefault();});
+const ACN={mover:'mudar uma carta de lugar',trocar:'trocar cartas no campo',sacrificar:'sacrificar cartas por mana',comprar:'comprar cartas com mana'};
+function acaoOk(l,tipo){const a=S[l==='m'?'acao':'oacao'];if(a==='mover'&&tipo==='mover'){if(l==='m')toast('Você já mudou uma carta de lugar neste dia');return false;}
+ if(a&&a!==tipo){if(l==='m')toast('Neste dia você já escolheu '+ACN[a]+'. É uma ação por dia.');return false;}return true;}
+function acaoFaz(l,tipo){const k=l==='m'?'acao':'oacao';if(S[k]!==tipo){S[k]=tipo;if(l==='m')lg('Ação do dia: '+ACN[tipo]);}}
 const TOPO=()=>S?(S.mtopo||S.max):0;
 async function sacrificar(i){if(!S||S.busy)return;const c=S.hand[i];if(!c)return;const t=TOPO();
  if(c.cost>t){toast('Só dá para sacrificar carta de custo até '+t);render();return;}
  if(S.mana>=t){toast('Sua mana já está cheia');render();return;}
+ if(!acaoOk('m','sacrificar')){render();return;}acaoFaz('m','sacrificar');
  const g=Math.min(c.cost,t-S.mana);S.hand.splice(i,1);S.mana+=g;S.sel=-1;
  if(typeof ONL!=='undefined'&&ONL.guest){ONL.send('sacrifica',{id:c.id,g});ONL.sacrif=(ONL.sacrif||[]).concat(c.id);}
  else S.cem.unshift({...c,lado:'m',sac:1});
@@ -1662,6 +1668,7 @@ async function sair(lado,i){ // substituída: vai para o cemitério sem efeito d
 }
 async function jogar(hi,slot,de){if(ONL.guest)return jogarConvidado(hi,slot);
  if(S.busy)return;const c=S.hand[hi];if(!c||c.cost>S.mana)return;
+ if(S.mine[slot]){if(!acaoOk('m','trocar')){render();return;}acaoFaz('m','trocar');}
  if(!de)de=R(hand.children[hi]);
  S.busy=true;S.hand.splice(hi,1);S.mana-=c.cost;S.sel=-1;sfx('place');
  if(S.mine[slot]){S.trocou=true;render();await sair('m',slot);}
@@ -1678,6 +1685,7 @@ $('#mRow').addEventListener('click',e=>{const s=e.target.closest('.slot');if(!s)
    if(!S.busy&&!(typeof ONL!=='undefined'&&(ONL.host||ONL.guest))){S.mov=S.mov===i?-1:i;render();if(S.mov>=0)$('#hint').textContent='Mover: 1 de mana por casa';}}});
 function moverCarta(a,b){const c=S.mine[a];if(!c){S.mov=-1;render();return;}const custo=Math.abs(a-b);if(c.stun){toast('Esta carta está presa e não pode mudar de campo');return;}
  if(S.mana<custo){toast('Falta '+(custo-S.mana)+' de mana para mover até lá');return;}
+ if(!acaoOk('m','mover')){S.mov=-1;render();return;}acaoFaz('m','mover');
  S.mana-=custo;S.mine[b]=c;S.mine[a]=null;S.mov=-1;sfx('place');lg(`${c.n} mudou do campo ${a+1} para o campo ${b+1} (custou ${custo} de mana)`);render();}
 $('#oRow').addEventListener('click',e=>{const s=e.target.closest('.slot');if(!s)return;const i=[...s.parentNode.children].indexOf(s);if(S.theirs[i]&&!S.theirs[i].novo&&duplo('o',i))abrirZoom(S.theirs[i],-1);});
 $('#zClose').onclick=()=>{if(Date.now()-ZT<600)return;fecharTudo();};
@@ -1704,7 +1712,7 @@ function painel(q){
  <h4>Baralho</h4><ul><li>1 classe de cada naipe, escolhida antes da batalha. Cada classe põe 9 cartas, de poder 2 a 10: 36 cartas diferentes. A partida usa <b>2 baralhos</b> iguais misturados, então são <b>72 cartas</b> (cada carta aparece duas vezes).</li><li>Cada jogador tem o próprio baralho, a própria compra e o próprio cemitério. Os dois podem escolher os mesmos planetas.</li></ul>
  <h4>Cartas</h4><ul><li>Número no canto: o <b>poder</b> (ataque e defesa).</li><li>Diamante azul: o <b>custo de mana</b>. 2 e 3 custam 1, 4 e 5 custam 2, 6 e 7 custam 3, 8 e 9 custam 4, o 10 custa 5.</li><li>Toda carta tem habilidade. Cada <b>planeta</b> tem 5 habilidades, uma por dupla de números e uma para o 10, e elas valem para as duas classes do planeta. São 80 no jogo e nenhuma se repete entre planetas.</li><li>Número verde: poder aumentado por habilidade. Vermelho: poder reduzido.</li></ul>
  <h4>Turno</h4><ul><li>A mana começa em 1 e sobe 1 por dia, sem limite.</li><li>Arraste cartas da mão para o campo (ou toque na carta e depois na casa).</li><li>Cada um prepara as cartas <b>em segredo</b>: você vê só as suas (com o selo “oculta”) e o oponente não sabe em que casa você colocou. Ele também prepara as dele sem ver as suas.</li><li>Toque em <b>Batalha</b>: as cartas preparadas se revelam campo por campo (a sua primeiro, depois a dele), os efeitos de entrada ativam e começa o combate.</li><li>Cada jogador começa com <b>7 cartas</b>. No começo de cada dia, cada lado compra: <b>1 carta</b> do 1º ao 3º dia, <b>2</b> do 4º ao 6º, <b>3</b> do 7º ao 10º e <b>4</b> do 11º em diante.</li><li>A mão tem no máximo <b>7 cartas</b>. Cada carta comprada além disso vai para o cemitério. Se uma carta do campo <b>volta</b> para uma mão cheia, o dono escolhe uma carta da mão para descartar.</li></ul>
- <h4>Compra e troca</h4><ul><li>No começo de cada dia, a partir do 2º, cada lado compra 1 carta.</li><li>Depois dessa compra, quer mais? Toque no <b>Grimório</b> (o baralho ao lado da mesa): cada carta custa 1 de mana.</li><li>Dá para baixar uma carta em cima de outra sua para trocar, quantas vezes quiser enquanto tiver mana. A trocada vai para o cemitério.</li><li><b>Recuperar mana</b>: arraste uma carta da mão até o Grimório para sacrificá-la. Você recupera a mana do custo dela, sem passar da mana do dia. Vale para cartas de custo até a mana do dia, mesmo sem mana agora para jogá-las.</li><li>Segure o dedo numa carta para ler o que ela faz. Dois toques abrem a carta grande, e o <b>i</b> ao lado da imagem explica as palavras especiais.</li></ul>
+ <h4>Compra e troca</h4><ul><li>No começo de cada dia, a partir do 2º, cada lado compra 1 carta.</li><li>Depois dessa compra, quer mais? Toque no <b>Grimório</b> (o baralho ao lado da mesa): cada carta custa 1 de mana.</li><li>Dá para baixar uma carta em cima de outra sua para trocar, quantas vezes quiser enquanto tiver mana. A trocada vai para o cemitério.</li><li><b>Uma ação por dia</b>, além de baixar cartas nas casas vazias: mudar uma carta de lugar (uma vez), ou trocar cartas no campo (quantas a mana pagar), ou sacrificar cartas por mana (quantas quiser), ou comprar cartas com mana (quantas a mana pagar).</li><li><b>Recuperar mana</b>: arraste uma carta da mão até o Grimório para sacrificá-la. Você recupera a mana do custo dela, sem passar da mana do dia. Vale para cartas de custo até a mana do dia, mesmo sem mana agora para jogá-las.</li><li>Segure o dedo numa carta para ler o que ela faz. Dois toques abrem a carta grande, e o <b>i</b> ao lado da imagem explica as palavras especiais.</li></ul>
  <h4>Mudar de campo</h4><ul><li>Enquanto prepara as cartas, toque numa carta sua que está no campo e depois numa casa vazia para movê-la.</li><li>Custa <b>1 de mana por casa</b> de distância: a casa ao lado custa 1, a seguinte custa 2.</li><li>Os efeitos de entrada não ativam de novo.</li></ul>
  <h4>Troca (⇄)</h4><ul><li>1 vez por turno, baixe em cima de uma carta sua. A nova paga a mana inteira; a que sai vai para o cemitério sem ativar efeito de morrer.</li></ul>
  <h4>Campos e rivalidade</h4><div class="rv4">${LN.map(k=>`<span style="--c:${NKY[k].cor}">${NKY[k].sym}\uFE0E<small>${NKY[k].nome}</small></span>`).join('')}</div><ul><li>São <b>4 campos de batalha</b>, um de cada naipe: Copas, Espadas, Ouros e Paus.</li><li>Carta no campo do <b>próprio naipe</b> ganha <b>+1</b> de poder.</li><li>Carta no campo do <b>naipe rival</b> perde <b>1</b> de poder.</li><li>Nos outros dois campos nada muda.</li></ul><div class="rvs">${[['h','s'],['d','c']].map(([x,y])=>`<div><span style="--c:${NKY[x].cor}">${NKY[x].sym}\uFE0E ${NKY[x].nome}</span><i>rivais</i><span style="--c:${NKY[y].cor}">${NKY[y].sym}\uFE0E ${NKY[y].nome}</span></div>`).join('')}</div>
@@ -1724,14 +1732,14 @@ async function jogaOponenteResto(mana){
  const ord=S.oh.map((c,i)=>i).sort((a,b)=>S.oh[b].pw-S.oh[a].pw);
  for(const hi of ord){const c=S.oh[hi];if(c.cost>mana)continue;
    const livres=S.theirs.map((x,i)=>x?-1:i).filter(i=>i>=0);
-   if(!livres.length){let k=0;S.theirs.forEach((x,j)=>{if(x.pw<S.theirs[k].pw)k=j;});
-     if(c.pw<S.theirs[k].pw+2)continue;S.otrocou=true;S.oh.splice(hi,1);mana-=c.cost;await sair('o',k);
+   if(!livres.length){if(S.oacao&&S.oacao!=='trocar')continue;let k=0;S.theirs.forEach((x,j)=>{if(x.pw<S.theirs[k].pw)k=j;});
+     if(c.pw<S.theirs[k].pw+2)continue;S.otrocou=true;S.oacao='trocar';S.oh.splice(hi,1);mana-=c.cost;await sair('o',k);
      c.novo=1;S.theirs[k]=c;S.omanaSobra=mana;render();return jogaOponenteResto(mana);}
    let i=livres.find(j=>LN[j]===c.s);const bons=livres.filter(j=>RIV[LN[j]]!==c.s);if(i===undefined)i=bons.find(j=>vis(j)&&c.pw>vis(j).pw);if(i===undefined)i=bons.find(j=>!vis(j));if(i===undefined)i=bons[0];if(i===undefined)i=livres[0];
    S.oh.splice(hi,1);mana-=c.cost;c.novo=1;S.theirs[i]=c;S.omanaSobra=mana;render();
    return jogaOponenteResto(mana);}
  // sobrou mana e a mão está curta: compra carta (1 mana cada) e tenta jogar de novo
- if(mana>=CUSTO_COMPRA&&S.oh.length<3&&S.odeck&&S.odeck.length){const c=compra('o');if(c){S.oh.push(c);mana-=CUSTO_COMPRA;S.omanaSobra=mana;lg('O oponente comprou 1 carta com mana');render();await w(250);return jogaOponenteResto(mana);}}
+ if(mana>=CUSTO_COMPRA&&S.oh.length<3&&S.odeck&&S.odeck.length&&(!S.oacao||S.oacao==='comprar')){S.oacao='comprar';const c=compra('o');if(c){S.oh.push(c);mana-=CUSTO_COMPRA;S.omanaSobra=mana;lg('O oponente comprou 1 carta com mana');render();await w(250);return jogaOponenteResto(mana);}}
 }
 
 function fim(v,t){narrar(/desist/.test(t)?t:/mpate/.test(t)?'Empate! Os dois líderes caíram!':v?'Vitória! O líder inimigo caiu!':'Derrota! Seu líder caiu!',false,true);musica('');sfx(v?'victory':'defeat');if(typeof ONL!=='undefined'&&ONL.host)ONL.send('fim',{v,tg:v?'Seu líder caiu.':'O líder inimigo caiu.'});$('#fimT').textContent=v?'Vitória':'Derrota';$('#fimS').textContent=t;show('fim');}
@@ -1747,7 +1755,7 @@ $('#pass').onclick=async()=>{
  if(S.ol<=0||S.ml<=0){await w(700);S.ol<=0&&S.ml<=0?fim(false,'Os dois líderes caíram juntos. Empate.'):S.ol<=0?fim(true,'O líder inimigo caiu no turno '+S.turn+'.'):fim(false,'Seu líder caiu no turno '+S.turn+'.');return;}
  // fim do turno
  const cres=[];
- S.turn++;S.max=S.turn;S.mana=Math.max(0,S.max+(S.pend.m||0)+auraMana('m'));S.mtopo=S.mana;S.omanaExtra=(S.pend.o||0)+auraMana('o');S.pend={m:0,o:0};S.busy=false;SPD=1;S.trocou=false;S.otrocou=false;
+ S.turn++;S.max=S.turn;S.mana=Math.max(0,S.max+(S.pend.m||0)+auraMana('m'));S.mtopo=S.mana;S.acao=null;S.oacao=null;S.omanaExtra=(S.pend.o||0)+auraMana('o');S.pend={m:0,o:0};S.busy=false;SPD=1;S.trocou=false;S.otrocou=false;
  for(const l of ['m','o']){const r=TEM(l,'route');if(r)moeda(l,r);for(let j=0;j<NL;j++){const c=FD(l)[j];if(!c||c.novo||!EF(c).kingShop||MOE(l)<2)continue;let k=-1;FD(l).forEach((x,q)=>{if(x&&x!==c&&(k<0||P(x,l)<P(FD(l)[k],l)))k=q;});if(k<0)continue;src(c,l);moeda(l,-2);await buff(l,k,EF(c).kingShop,'compra +'+EF(c).kingShop);src(null);}}
  {const n=comprasDoDia(S.turn);await comprar('m',n+compraExtra('m'),true);await comprar('o',n+compraExtra('o'),true);if(n>1)lg(`📚 Neste dia cada lado compra ${n}`);}
  if(ONL.host){S.gmana=S.max+(S.omanaExtra||0);S.gtopo=S.gmana;S.omanaExtra=0;}
