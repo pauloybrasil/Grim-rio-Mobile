@@ -820,8 +820,8 @@ function passTurn(s){const ns=cl(s);ns.fx=[];ns.last=null;ns.msg='Sem lances pos
 function status(s){if(s.hp.w<=0||s.hp.b<=0)return'hp';const chk=inCheck(s,s.turn);if(!legal(s).length)return chk?'preso':'pass';if(!s.b.some(p=>p&&p.t!=='k'))return'draw';return chk?'check':''}
 // ---------- IA ----------
 const CEN=i=>-(Math.abs(3.5-R_(i))+Math.abs(3.5-C_(i)));
-let AIP={dep:2,rnd:14,hpW:30,handW:18,kAtk:0,bw:0,est:6,atkB:1,defB:1,vpc:99,tl:1800};
-function setAI(p){AIP=Object.assign({dep:2,rnd:14,hpW:30,handW:18,kAtk:0,bw:0,est:6,atkB:1,defB:1,vpc:99,tl:1800},p)}
+let AIP={dep:2,rnd:14,hpW:30,handW:18,kAtk:0,bw:0,br:1,est:6,atkB:1,defB:1,vpc:99,tl:1800};
+function setAI(p){AIP=Object.assign({dep:2,rnd:14,hpW:30,handW:18,kAtk:0,bw:0,br:1,est:6,atkB:1,defB:1,vpc:99,tl:1800},p)}
 const CHEB=(a,b)=>Math.max(Math.abs(R_(a)-R_(b)),Math.abs(C_(a)-C_(b)));
 function ev(s){const KA=AIP.kAtk,kw=KA?kSq(s.b,'w'):-1,kb=KA?kSq(s.b,'b'):-1;let sc=0;for(let i=0;i<64;i++){const p=s.b[i];if(!p)continue;let v;const r=R_(i);
  if(p.t==='k')v=(p.c==='w'?r===7:r===0)?18:0;
@@ -835,7 +835,7 @@ function nm(s,d,a,b){const tm=term(s);if(tm!==null)return tm;if(d<=0)return qs(s
 function think(s){const acts=[];for(const m of legal(s))acts.push({ns:doMove(s,m),t:0,m});for(const a of cards(s))if(!a.dup)acts.push({ns:execCard(a),t:1});
  const free=acts.filter(x=>x.ns.turn===s.turn&&x.ns.hp[OP(s.turn)]>0);for(const x of free)x.q=qs(x.ns,-Infinity,Infinity,2);free.sort((p,q)=>q.q-p.q);const top=new Set(free.slice(0,3));
  for(const x of acts)x.e=x.ns.turn===s.turn?(x.q||0):-ev(x.ns);acts.sort((p,q)=>q.e-p.e);const T0=Date.now();
- let best=null,bv=-Infinity;for(const x of acts){const ns=x.ns,late=Date.now()-T0>AIP.tl;let v;if(ns.hp[OP(s.turn)]<=0)v=MATE;else if(ns.turn===s.turn){if(!top.has(x))continue;v=nm(ns,late?1:3,-Infinity,Infinity)}else v=-nm(ns,late?1:AIP.dep,-Infinity,Infinity);if(AIP.bw&&x.m&&isAttack(s,x.m))v-=AIP.bw*batRisk(s,x.m);v+=Math.random()*AIP.rnd-(x.t?8:0);if(v>bv){bv=v;best=x}}return best}
+ let best=null,bv=-Infinity;for(const x of acts){const ns=x.ns,late=Date.now()-T0>AIP.tl;let v;if(ns.hp[OP(s.turn)]<=0)v=MATE;else if(ns.turn===s.turn){if(!top.has(x))continue;v=nm(ns,late?1:3,-Infinity,Infinity)}else v=-nm(ns,late?1:AIP.dep,-Infinity,Infinity);if(AIP.br&&x.m&&isAttack(s,x.m))v-=AIP.br*batRisk(s,x.m);v+=Math.random()*AIP.rnd-(x.t?8:0);if(v>bv){bv=v;best=x}}return best}
 const STK={p:1,n:2,b:2,r:3,q:4,k:5};
 function bBase(s,m){const A=s.b[m.f],dsq=m.ep!==undefined?m.ep:m.t,D=s.b[dsq];let a=ATK(s,A,m.f);for(const j of m.al||[])if(s.b[j])a+=ATK(s,s.b[j],j);let d=D.t==='k'?s.hp[D.c]:LIFE(s,D);for(const j of m.dal||[])if(s.b[j])d+=dVal(s,s.b[j]);return{a,d,A,D}}
 function defOpts(s,m){const dsq=m.ep!==undefined?m.ep:m.t,D=s.b[dsq];if(!D)return[];const t=cl(s);t.turn=D.c;t.b=s.b.slice();t.b[dsq]={t:'p',c:OP(D.c),id:-9,d:0};const out=[];for(const z of legal(t)){if(z.t!==dsq||z.f===dsq||z.fu||z.cs||out.includes(z.f))continue;const p=s.b[z.f];if(!p||p.c!==D.c||(p.t==='k'&&D.t==='k'))continue;out.push(z.f)}return out}
@@ -847,12 +847,26 @@ function aiBid(hand,need,budget){if(need<=0)return[];const hs=hand.slice().sort(
 function discardCard(s,c,id){const ns=cl(s),h=ns.hand[c],k=h.findIndex(z=>z.id===id);if(k>=0)ns.disc.push(h.splice(k,1)[0]);return ns}
 function trimLow(s,c){let ns=s;while(ns.hand[c].length>hmax(ns,c)){const lo=ns.hand[c].reduce((a,z)=>z.v<a.v?z:a);ns=discardCard(ns,c,lo.id)}return ns}
 const topSum=(h,n)=>h.map(c=>c.v).sort((a,b)=>b-a).slice(0,Math.max(0,n)).reduce((a,b)=>a+b,0);
-function aiAllies(s,m){const B=bBase(s,m);if(B.a>=B.d&&!AIP.bw)return[];const op=allyOpts(s,m).sort((p,q)=>ATK(s,s.b[p],p)-ATK(s,s.b[q],q)),al=[];let a=B.a;const goal=B.d+(AIP.bw&&B.D.t!=='k'?Math.min(s.hand[OP(s.turn)].length,2)*AIP.est*AIP.bw*.5:0);
- for(const j of op){if(a>=goal)break;if(AIP.bw&&B.D.t!=='k'&&BASE[s.b[j].t].a>BASE[B.D.t].l+3)continue;al.push(j);a+=ATK(s,s.b[j],j)}return a>=B.d?al:[]}
+function aiAllies(s,m){const B=bBase(s,m);if(B.D.t==='k'){const op=allyOpts(s,m),al=[];let a=B.a;for(const j of op.sort((p,q)=>ATK(s,s.b[q],q)-ATK(s,s.b[p],p))){if(a>=B.d)break;al.push(j);a+=ATK(s,s.b[j],j)}return a>=B.d?al:[]}
+ const en=OP(s.turn),dsum=defOpts(s,m).filter(j=>s.b[j]&&s.b[j].t!=='k').reduce((x,j)=>x+LIFE(s,s.b[j]),0),goal=B.d+dsum+Math.min(s.hand[en].length,2)*AIP.est*.5-topSum(s.hand[s.turn],1)*.5;
+ const op=allyOpts(s,m).sort((p,q)=>ATK(s,s.b[p],p)-ATK(s,s.b[q],q)),al=[];let a=B.a;
+ for(const j of op){if(a>=goal)break;if(BASE[s.b[j].t].a>BASE[B.D.t].l+dsum+3)continue;al.push(j);a+=ATK(s,s.b[j],j)}return a>=B.d?al:[]}
 function aiDefAllies(s,m,a,d0){const op=defOpts(s,m).filter(j=>s.b[j].t!=='k').sort((p,q)=>LIFE(s,s.b[p])-LIFE(s,s.b[q])),al=[];let d=d0;for(const j of op){if(d>a)break;al.push(j);d+=LIFE(s,s.b[j])}return d>a?al:[]}
 function aiBudget(role,A,D){const base=role==='a'?Math.max(STK[D.t],STK[A.t]):STK[D.t]+(D.t!=='p'?1:0);return Math.max(0,Math.round(base*(role==='a'?AIP.atkB:AIP.defB)))}
 function aiBidP(role,hand,need,A,D,used,spent){const bud=aiBudget(role,A,D)-used;const ids=aiBid(hand,need,bud);if(!ids||!ids.length)return null;const stake=role==='a'?(D.t==='k'?20:BASE[D.t].l+BASE[A.t].a*.5):(D.t==='k'?40:BASE[D.t].l+BASE[A.t].a*.5);const sum=ids.reduce((x,id)=>x+hand.find(c=>c.id===id).v,0);if(spent+sum>stake*AIP.vpc)return null;return ids}
-function batRisk(s,m){const al=aiAllies(s,m),B=bBase(s,{...m,al}),me=s.turn,en=OP(me);if(B.D.t==='k')return 0;const mine=B.a+topSum(s.hand[me],aiBudget('a',B.A,B.D)),theirs=B.d+Math.min(s.hand[en].length,STK[B.D.t]+1)*AIP.est;const margin=mine-theirs;if(margin>=0)return 0;const lossV=(BASE[B.A.t].a+al.reduce((x,j)=>x+BASE[s.b[j].t].a,0))*100;return Math.min(1,-margin/8)*lossV}
+function batRisk(s,m){const al=aiAllies(s,m),mm={...m,al},B=bBase(s,mm),me=s.turn,en=OP(me);if(B.D.t==='k')return 0;
+ const dj=defOpts(s,mm).filter(j=>s.b[j]&&s.b[j].t!=='k'),dsum=dj.reduce((x,j)=>x+LIFE(s,s.b[j]),0);
+ const nA=1+al.length,stakeA=BASE[B.A.t].a+al.reduce((x,j)=>x+BASE[s.b[j].t].a,0),gain=BASE[B.D.t].l;
+ // minhas cartas: so as que valem a pena gastar por este premio; as dele: quantas ele tem, valendo ~est cada
+ const myN=Math.min(s.hand[me].length,Math.max(1,aiBudget('a',B.A,B.D))),mine=B.a+topSum(s.hand[me],myN);
+ const opN=Math.min(s.hand[en].length,STK[B.D.t]+1+(dj.length?1:0)),theirs=B.d+dsum+opN*AIP.est;
+ const margin=mine-theirs,pw=Math.max(.03,Math.min(.97,.5+margin/14));
+ // perder: caem todos os atacantes; a busca ja contou a captura como certa, entao desconto o premio tambem
+ let risk=(1-pw)*(stakeA+gain)*100;
+ if(stakeA>gain+dsum)risk+=(1-pw)*(stakeA-gain-dsum)*40; // arriscar peca cara por peca barata
+ if(s.hand[me].length<s.hand[en].length)risk*=1+.15*(s.hand[en].length-s.hand[me].length); // menos cartas que ele: mais cuidado
+ if(pw>.8&&dsum)risk-=pw*dsum*30; // defensores que entrarem caem junto
+ return Math.max(0,risk)}
 function simBattle(s,m,PA,PD){const at=s.turn,df=OP(at);setAI(PA);const al=aiAllies(s,m);let mm={...m,al};let B=bBase(s,mm);setAI(PD);const dal=aiDefAllies(s,mm,B.a,B.d);mm.dal=dal;B=bBase(s,mm);let a=B.a,d=B.d;const h={[at]:s.hand[at].slice(),[df]:s.hand[df].slice()},sp={[at]:[],[df]:[]},sv={[at]:0,[df]:0};
  for(let r=0;r<12;r++){const lead=a>=d,side=lead?df:at,need=lead?a-d+1:d-a;setAI(side===at?PA:PD);const ids=aiBidP(side===at?'a':'d',h[side],need,B.A,B.D,sp[side].length,sv[side]);if(!ids)break;for(const id of ids){const c=h[side].find(z=>z.id===id);h[side]=h[side].filter(z=>z.id!==id);sp[side].push(id);sv[side]+=c.v;if(side===at)a+=c.v;else d+=c.v}}
  return{...mm,bt:a>=d?'win':'lose',spend:sp,sc:a+' × '+d}}
@@ -1140,8 +1154,8 @@ function tabHTML(){return `<div class="skg">${BSETS.map((s,i)=>{const t=s.pl?[PT
 document.addEventListener('click',e=>{const c=e.target.closest('[data-tab]');if(!c)return;BSTY=+c.dataset.tab;try{localStorage.setItem('xg-tab4',BSTY)}catch(_){}setSkin();openPanel('tab');toast('Tabuleiro: '+BSETS[PSTY].n)});
 
 const LEVELS=[
- {n:'Fácil',d:'A IA de antes, sem treino',p:{}},
- {n:'Médio',d:'Erra menos nas escolhas',p:{rnd:6}},
+ {n:'Fácil',d:'Mede pouco o risco e erra bastante',p:{br:.5}},
+ {n:'Médio',d:'Conta atacantes, defensores e cartas antes de atacar',p:{rnd:6}},
  {n:'Difícil',d:'Avalia o risco da batalha antes de atacar',p:{rnd:10,atkB:.8,defB:.8,handW:18,bw:1,est:7}},
  {n:'Mestre',d:'Mede o risco e guarda mais cartas na mão',p:{rnd:10,atkB:.8,defB:1,handW:10,bw:1,est:7}},
  {n:'Lenda',d:'Como o Mestre, pensando um lance mais fundo',p:{rnd:3,atkB:.8,defB:1,handW:10,bw:1,est:7,dep:3,tl:900}}];
