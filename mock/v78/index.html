@@ -1236,6 +1236,7 @@ const ACN={mover:'mudar uma carta de lugar',trocar:'trocar cartas no campo',sacr
 function acaoOk(l,tipo){const a=S[l==='m'?'acao':'oacao'];if(a==='mover'&&tipo==='mover'){if(l==='m')toast('Você já mudou uma carta de lugar neste dia');return false;}
  if(a&&a!==tipo){if(l==='m')toast('Neste dia você já escolheu '+ACN[a]+'. É uma ação por dia.');return false;}return true;}
 function acaoFaz(l,tipo){const k=l==='m'?'acao':'oacao';if(S[k]!==tipo){S[k]=tipo;if(l==='m')lg('Ação do dia: '+ACN[tipo]);}}
+var IA_P=window.IA_P||{sac:1,sacMax:4,sacMargem:-1,compraMao:5,compraVazia:1}; // treinado em 900 partidas (29/11): melhor das 6 configurações
 const TOPO=()=>S?(S.mtopo||S.max):0;
 async function sacrificar(i){if(!S||S.busy)return;const c=S.hand[i];if(!c)return;const t=TOPO();
  if(c.cost>t){toast('Só dá para sacrificar carta de custo até '+t);render();return;}
@@ -1726,7 +1727,7 @@ document.querySelectorAll('[data-pn]').forEach(b=>b.addEventListener('click',()=
 $('#pnX').onclick=()=>$('#pn').classList.remove('on');
 
 // ---------- oponente ----------
-async function jogaOponente(){const m=S.max+(S.omanaExtra||0);S.omanaExtra=0;return jogaOponenteResto(m);}
+async function jogaOponente(){const m=S.max+(S.omanaExtra||0);S.omanaExtra=0;S.omtopo=m;return jogaOponenteResto(m);}
 async function jogaOponenteResto(mana){
  const vis=j=>S.mine[j]&&!S.mine[j].novo?S.mine[j]:null; // o oponente não vê o que você preparou
  const ord=S.oh.map((c,i)=>i).sort((a,b)=>S.oh[b].pw-S.oh[a].pw);
@@ -1738,8 +1739,20 @@ async function jogaOponenteResto(mana){
    let i=livres.find(j=>LN[j]===c.s);const bons=livres.filter(j=>RIV[LN[j]]!==c.s);if(i===undefined)i=bons.find(j=>vis(j)&&c.pw>vis(j).pw);if(i===undefined)i=bons.find(j=>!vis(j));if(i===undefined)i=bons[0];if(i===undefined)i=livres[0];
    S.oh.splice(hi,1);mana-=c.cost;c.novo=1;S.theirs[i]=c;S.omanaSobra=mana;render();
    return jogaOponenteResto(mana);}
- // sobrou mana e a mão está curta: compra carta (1 mana cada) e tenta jogar de novo
- if(mana>=CUSTO_COMPRA&&S.oh.length<3&&S.odeck&&S.odeck.length&&(!S.oacao||S.oacao==='comprar')){S.oacao='comprar';const c=compra('o');if(c){S.oh.push(c);mana-=CUSTO_COMPRA;S.omanaSobra=mana;lg('O oponente comprou 1 carta com mana');render();await w(250);return jogaOponenteResto(mana);}}
+ const T=S.omtopo||S.max,livres=S.theirs.filter(x=>!x).length;
+ // sacrifica cartas fracas da mão para pagar uma carta forte que não cabe na mana, se houver casa vazia
+ if(IA_P.sac&&livres&&(!S.oacao||S.oacao==='sacrificar')){
+   const alvos=S.oh.map((c,i)=>i).filter(i=>S.oh[i].cost>mana&&S.oh[i].cost<=T).sort((a,b)=>S.oh[b].pw-S.oh[a].pw);
+   for(const ai of alvos){const alvo=S.oh[ai],falta=alvo.cost-mana;
+     const fr=S.oh.map((c,i)=>i).filter(i=>i!==ai).sort((a,b)=>S.oh[a].pw-S.oh[b].pw);const usar=[];let ganho=0,perde=0;
+     for(const fi of fr){if(ganho>=falta)break;const g=Math.min(S.oh[fi].cost,T-mana-ganho);if(g<=0)break;usar.push(fi);ganho+=g;perde+=S.oh[fi].pw;}
+     if(ganho>=falta&&usar.length<=IA_P.sacMax&&alvo.pw>=perde+IA_P.sacMargem){S.oacao='sacrificar';
+       usar.sort((a,b)=>b-a).forEach(fi=>{const c=S.oh.splice(fi,1)[0];S.cem.unshift({...c,lado:'o',sac:1});});
+       mana+=ganho;S.omanaSobra=mana;lg(`O oponente sacrificou ${usar.length} carta${usar.length>1?'s':''} e recuperou ${ganho} de mana`);render();await w(300);
+       return jogaOponenteResto(mana);}}}
+ // compra carta com a mana que sobrou: mão curta, ou casa vazia sem carta que caiba
+ const semJogada=livres&&mana>=CUSTO_COMPRA+1&&!S.oh.some(c=>c.cost<=mana-CUSTO_COMPRA);
+ if(mana>=CUSTO_COMPRA&&(S.oh.length<IA_P.compraMao||(IA_P.compraVazia&&semJogada))&&S.oh.length<MAOMAX&&S.odeck&&S.odeck.length&&(!S.oacao||S.oacao==='comprar')){S.oacao='comprar';const c=compra('o');if(c){S.oh.push(c);mana-=CUSTO_COMPRA;S.omanaSobra=mana;lg('O oponente comprou 1 carta com mana');render();await w(250);return jogaOponenteResto(mana);}}
 }
 
 function fim(v,t){narrar(/desist/.test(t)?t:/mpate/.test(t)?'Empate! Os dois líderes caíram!':v?'Vitória! O líder inimigo caiu!':'Derrota! Seu líder caiu!',false,true);musica('');sfx(v?'victory':'defeat');if(typeof ONL!=='undefined'&&ONL.host)ONL.send('fim',{v,tg:v?'Seu líder caiu.':'O líder inimigo caiu.'});$('#fimT').textContent=v?'Vitória':'Derrota';$('#fimS').textContent=t;show('fim');}
