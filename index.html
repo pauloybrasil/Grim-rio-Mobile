@@ -1204,7 +1204,7 @@ function carta(code,v){const C=CL[code],N=NAIPES[C.s],t=nivel(v),H=CHAB[code][t-
  return {code,cls:C.name,pl:C.pl,s:N.k,v,pw:v,cost:t,e:{...H.e},e0:Object.keys(H.e),esp:v===10?1:0,tg:H.tg,hab:H.n,fx:H.fx,n:C.name+' · '+v,flav:C.cr[String(v)]||'',ai:v,id:Math.random()};}
 function ficha(code,pw,nm){const C=CL[code];return {code,cls:C.name,pl:C.pl,s:NAIPES[C.s].k,v:pw,pw,cost:0,e:{},tg:'',hab:'Ficha',fx:'Ficha criada por habilidade. Sem habilidade própria.',n:nm,flav:'',ai:2,token:1,id:Math.random()};}
 function cardHTML(c,extra){const l=lado(c),p=l?P(c,l):c.pw,cor=p>c.pw?'style="color:#7dffa8"':p<c.v&&l?'style="color:#ff8d8a"':'';
- return `<div class="card ${c.s} ${c.esp?'esp':''} ${c.token?'tok':''} ${c.stun?'stun':''} ${extra||''}" style="--nc:${NCOR[c.s]};background-image:url(s/${c.code}.webp);background-size:1900% 100%;background-position:${(c.ai-2)/18*100}% 0"><i class="fr"></i><div class="n" ${cor}>${p}<b>${SU[c.s]}</b></div>${c.hab&&!c.token?CTRH(c):''}${c.hab&&!c.token?`<div class="hn">${c.hab}</div>`:''}${c.token?'':`<div class="pw" title="custo"><span>${c.cost}</span></div>`}${c.stun?'<div class="stn"></div>':''}${l&&LB(c,l)?`<div class="lbm ${LB(c,l)>0?'lp':'ln'}">${LB(c,l)>0?'+1':'−1'}</div>`:''}</div>`;}
+ return `<div class="card ${c.s} ${c.esp?'esp':''} ${c.token?'tok':''} ${c.stun?'stun':''} ${extra||''}" style="--nc:${NCOR[c.s]};background-image:url(s/${c.code}.webp);background-size:1900% 100%;background-position:${(c.ai-2)/18*100}% 0"><i class="fr"></i><div class="n" ${cor}>${p}<b>${SU[c.s]}</b></div>${!c.token?CTRH(c):''}${c.hab&&!c.token?`<div class="hn">${c.hab}</div>`:''}${c.token?'':`<div class="pw" title="custo"><span>${c.cost}</span></div>`}${c.stun?'<div class="stn"></div>':''}${l&&LB(c,l)?`<div class="lbm ${LB(c,l)>0?'lp':'ln'}">${LB(c,l)>0?'+1':'−1'}</div>`:''}</div>`;}
 // ===== v106: contador no selo da carta =====
 const CTI={
  cic:'<path d="M5 19 19 5"/><path d="M8 13l3 3M11 10l3 3M14 7l3 3"/>',
@@ -1237,7 +1237,7 @@ function CTR(c){const e=c.e||{},l=donoC(c);if(!l||!S||!S.mine)return null;const 
  if(e.grow||e.source||e.reboot||e.deathBuffSide)return['peca',Math.max(0,(c.pw||0)-(c.v||0))];
  if(e.root||e.faith||e.tide||e.elemWin||e.elem||e.compass)return['forca',Math.max(0,(c.pw||0)-(c.v||0))];
  return null;}
-function CTRH(c){const r=CTR(c);if(!r)return '';const [k,n]=r;return `<div class="tg ct${n?'':' z'}" style="--cc:${CTC[k]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CTI[k]}</svg><b>${n}</b></div>`;}
+function CTRH(c){let r=CTR(c);if(!r||!r[1]){if(c.cic)r=['cic',c.cic];else if(c.almas)r=['alma',c.almas];else return '';}const [k,n]=r;return `<div class="tg ct${n?'':' z'}" style="--cc:${CTC[k]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CTI[k]}</svg><b>${n}</b></div>`;}
 function maisFraca(F,ex){let k=-1;F.forEach((x,j)=>{if(x&&j!==ex&&(k<0||x.pw<F[k].pw))k=j;});return k;}
 function vazia(l){return FD(l).findIndex(x=>!x);}
 async function buff(l,j,n,txt){const x=FD(l)[j];if(!x||!n)return;registrar();if(n<0&&EF(x).ward){pop(l,j,'🔨 imune');await w(250);return;}{const d0=x.pw;x.pw=Math.max(0,x.pw+n);(x.hist=x.hist||[]).push({h:FONTE,n:x.pw-d0});}sfx(n>0?'up':'down',.8);render();cls(cardEl(l,j),n>0?'rise':'shake',600);if(txt)pop(l,j,txt);await w(380);if(P(x,l)<=0)await morrer(l,j,null);}
