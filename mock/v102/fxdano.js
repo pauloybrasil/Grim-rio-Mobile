@@ -49,4 +49,15 @@ window.FXD={
    const b=el('fx-big',ra.cx+(l==='m'?60:-40),ra.cy-(l==='m'?40:-30));b.textContent='-'+n;b.animate([{transform:'translate(-50%,-50%) scale(2.4)',opacity:0},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.2},{transform:'translate(-50%,-80%) scale(1)',opacity:1,offset:.75},{transform:'translate(-50%,-110%) scale(.9)',opacity:0}],{duration:900,fill:'forwards'}).onfinish=()=>b.remove();
    setTimeout(()=>{p.style.transition='transform .25s cubic-bezier(.3,1.4,.5,1)';p.style.transform='';},60);cls(av,'hit',400);faiscas(ra.cx,ra.cy,10,'#ff6b66');if(n>=3)quake();try{navigator.vibrate&&navigator.vibrate([30,40,50]);}catch(e){}}}
 };
+ // ACE (escolhida pelo Paulo): naipe em chamas + vinheta de sangue + impacto de cinema
+ window.FXD.ACE={nome:'A + C + E',ida:async(l,n,de,ra)=>{await window.FXD.C.ida(l,n,de,ra);const p=ph();p.style.transition='transform .09s ease-out';p.style.transformOrigin=`${ra.cx}px ${ra.cy}px`;p.style.transform=`scale(1.05) rotate(${l==='m'?-1.2:1.2}deg)`;await W(90);},
+  impacto:(l,n,ra,av)=>{const p=ph(),N=naipeDe(G()||{});
+   if(l==='m')el('fx-vin').addEventListener('animationend',e=>e.target.remove());
+   const ln=el('fx-lines');ln.style.setProperty('--x',ra.cx+'px');ln.style.setProperty('--y',ra.cy+'px');ln.addEventListener('animationend',()=>ln.remove());
+   {const fl=el('fx-scr');fl.style.setProperty('--x',ra.cx+'px');fl.style.setProperty('--y',ra.cy+'px');fl.addEventListener('animationend',()=>fl.remove());}
+   anel(ra.cx,ra.cy,N.cor,110,360);anel(ra.cx,ra.cy,'#fff',60,220);faiscas(ra.cx,ra.cy,14,N.cor);
+   av.classList.remove('fx-shk');void av.offsetWidth;av.classList.add('fx-shk');conta(l,n);vidaChip(l,n);
+   const b=el('fx-big',ra.cx+(l==='m'?60:-40),ra.cy-(l==='m'?40:-30));b.textContent='-'+n;b.animate([{transform:'translate(-50%,-50%) scale(2.4)',opacity:0},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.2},{transform:'translate(-50%,-80%) scale(1)',opacity:1,offset:.75},{transform:'translate(-50%,-110%) scale(.9)',opacity:0}],{duration:900,fill:'forwards'}).onfinish=()=>b.remove();
+   setTimeout(()=>{p.style.transition='transform .25s cubic-bezier(.3,1.4,.5,1)';p.style.transform='';},60);if(n>=3)quake();try{navigator.vibrate&&navigator.vibrate([30,40,50]);}catch(e){}}};
+ if(!window.FX_DANO)window.FX_DANO='ACE';
 })();
