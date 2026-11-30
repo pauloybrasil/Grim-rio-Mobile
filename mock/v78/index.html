@@ -1446,7 +1446,7 @@ async function bate(l,i){
  let feito=0;
  await investida(el,l==='m'?-28:28);
  lg(`→ ${nome(c,l==='m')} bateu ${d} no líder ${l==='m'?'inimigo':'seu'}`);
- {const f0=FONTE,f1=FC;FONTE=null;FC=null;guardaExp(`${ator(c,l)}, bateu ${d} no líder rival.`,i,'dano');feito=await dano(ol,d,R(el));FONTE=f0;FC=f1;}
+ {const f0=FONTE,f1=FC;FONTE=null;FC=null;guardaExp(`${ator(c,l)}, bateu ${d} no líder rival.`,i,'dano');window.__golpe=c;feito=await dano(ol,d,R(el));window.__golpe=null;FONTE=f0;FC=f1;}
  if(feito>0)for(let j=0;j<NL;j++){const x=FD(ol)[j];if(x&&!x.novo&&EF(x).veteran){const f0=FONTE,f1=FC;src(x,ol);await cicatriz(ol,j);FONTE=f0;FC=f1;}}
  if(e.seduce&&feito>0&&HD(ol).length){const x=HD(ol)[Math.floor(Math.random()*HD(ol).length)];pop(l,i,'Sedução');await alma(l,i,valeAlma(x)||1);}
  
@@ -1626,10 +1626,12 @@ async function dano(lado,n,de){ // lado = líder que recebe ('m' ou 'o')
  if(S.truce&&S.truce[lado]===S.turn){S.prev[lado]+=n;lg(`Trégua Celestial preveniu ${n} de dano`);return 0;}
  if(S.guard&&S.guard[lado]>0){const g=Math.min(n,S.guard[lado]);S.guard[lado]-=g;S.prev[lado]+=g;n-=g;lg(`Lança da Aurora preveniu ${g} de dano`);if(n<=0)return 0;}
  registrar('dano');sfx('hit');const av=$(lado==='m'?'#mAv':'#oAv'),ra=R(av);
- if(de)await orb(de,ra);
+ const FX=window.FXD&&window.FXD[window.FX_DANO];
+ if(FX){await FX.ida(lado,n,de,ra,av);}else if(de)await orb(de,ra);
  if(lado==='m')S.ml=Math.max(0,S.ml-n);else S.ol=Math.max(0,S.ol-n);
  $(lado==='m'?'#mLife span':'#oLife span').textContent=lado==='m'?S.ml:S.ol;
- cls(av,'hit',400);cls($(lado==='m'?'#mLife':'#oLife'),'dmg',500);num(ra.cx+34,ra.cy,n);burst(ra.cx,ra.cy,'#ff6b66',14);if(n>=4)quake();
+ cls($(lado==='m'?'#mLife':'#oLife'),'dmg',500);
+ if(FX)FX.impacto(lado,n,ra,av);else{cls(av,'hit',400);num(ra.cx+34,ra.cy,n);burst(ra.cx,ra.cy,'#ff6b66',14);if(n>=4)quake();}
  $('#mLife').classList.toggle('baixa',S.ml<=10);$('#oLife').classList.toggle('baixa',S.ol<=10);return n;
 }
 function cura(lado,n){if(n>0&&S.curou)S.curou[lado]=(S.curou[lado]||0)+n;registrar();const g=Math.min(n,MAXV-(lado==='m'?S.ml:S.ol));if(g<=0)return;sfx('heal',.8);if(lado==='m')S.ml+=g;else S.ol+=g;const ra=R($(lado==='m'?'#mAv':'#oAv'));num(ra.cx+34,ra.cy,g,true);render();}
