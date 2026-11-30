@@ -143,7 +143,7 @@ body.cinema .card .pw,body.cinema .card .tg{opacity:0}
 .fxl .pw:empty,.fxl .card .pw{display:none}
 .card .tg.ct{width:auto!important;min-width:30px;height:20px!important;border-radius:10px!important;padding:0 5px 0 3px;display:flex!important;align-items:center;gap:2px;border-color:var(--cc)!important;color:var(--cc)!important;background:rgba(6,10,14,.88)!important;box-shadow:0 0 6px color-mix(in srgb,var(--cc) 45%,transparent)}
 .card .tg.ct svg{width:13px;height:13px;flex:none}.card .tg.ct b{font:800 12px/1 system-ui,sans-serif;color:#fff;font-size:12px}
-.card .tg.ct.z{opacity:.55;box-shadow:none}
+.card .tg.ct.up{bottom:27px!important}.zc .card .tg.ct.up{bottom:54px!important}
 .zc .card .tg.ct{height:36px!important;min-width:56px;border-radius:18px!important;padding:0 10px 0 6px}.zc .card .tg.ct svg{width:22px!important;height:22px!important}.zc .card .tg.ct b{font-size:20px}
 
 /* v3 animações */
@@ -1237,7 +1237,9 @@ function CTR(c){const e=c.e||{},l=donoC(c);if(!l||!S||!S.mine)return null;const 
  if(e.grow||e.source||e.reboot||e.deathBuffSide)return['peca',Math.max(0,(c.pw||0)-(c.v||0))];
  if(e.root||e.faith||e.tide||e.elemWin||e.elem||e.compass)return['forca',Math.max(0,(c.pw||0)-(c.v||0))];
  return null;}
-function CTRH(c){let r=CTR(c);if(!r||!r[1]){if(c.cic)r=['cic',c.cic];else if(c.almas)r=['alma',c.almas];else return '';}const [k,n]=r;return `<div class="tg ct${n?'':' z'}" style="--cc:${CTC[k]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CTI[k]}</svg><b>${n}</b></div>`;}
+function CTRB(k,n,up){return `<div class="tg ct${up?' up':''}" style="--cc:${CTC[k]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CTI[k]}</svg><b>${n}</b></div>`;}
+function CTRL(c){const L=[],r=CTR(c);if(r&&r[1]>0)L.push(r);if(c.cic>0&&!L.some(x=>x[0]==='cic'))L.push(['cic',c.cic]);if(c.almas>0&&!L.some(x=>x[0]==='alma'))L.push(['alma',c.almas]);return L;}
+function CTRH(c){return CTRL(c).slice(0,2).map((r,i)=>CTRB(r[0],r[1],i>0)).join('');}
 function maisFraca(F,ex){let k=-1;F.forEach((x,j)=>{if(x&&j!==ex&&(k<0||x.pw<F[k].pw))k=j;});return k;}
 function vazia(l){return FD(l).findIndex(x=>!x);}
 async function buff(l,j,n,txt){const x=FD(l)[j];if(!x||!n)return;registrar();if(n<0&&EF(x).ward){pop(l,j,'🔨 imune');await w(250);return;}{const d0=x.pw;x.pw=Math.max(0,x.pw+n);(x.hist=x.hist||[]).push({h:FONTE,n:x.pw-d0});}sfx(n>0?'up':'down',.8);render();cls(cardEl(l,j),n>0?'rise':'shake',600);if(txt)pop(l,j,txt);await w(380);if(P(x,l)<=0)await morrer(l,j,null);}
