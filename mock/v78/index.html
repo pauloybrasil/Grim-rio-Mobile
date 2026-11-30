@@ -1778,7 +1778,8 @@ async function jogaOponenteResto(mana){
  if(mana>=CUSTO_COMPRA&&(S.oh.length<IA_P.compraMao||(IA_P.compraVazia&&semJogada))&&S.oh.length<MAOMAX&&S.odeck&&S.odeck.length&&(!S.oacao||S.oacao==='comprar')){S.oacao='comprar';const c=compra('o');if(c){S.oh.push(c);mana-=CUSTO_COMPRA;S.omanaSobra=mana;lg('O oponente comprou 1 carta com mana');render();await w(250);return jogaOponenteResto(mana);}}
 }
 
-function fim(v,t){narrar(/desist/.test(t)?t:/mpate/.test(t)?'Empate! Os dois líderes caíram!':v?'Vitória! O líder inimigo caiu!':'Derrota! Seu líder caiu!',false,true);musica('');sfx(v?'victory':'defeat');if(typeof ONL!=='undefined'&&ONL.host)ONL.send('fim',{v,tg:v?'Seu líder caiu.':'O líder inimigo caiu.'});$('#fimT').textContent=v?'Vitória':'Derrota';$('#fimS').textContent=t;show('fim');}
+async function fim(v,t){narrar(/desist/.test(t)?t:/mpate/.test(t)?'Empate! Os dois líderes caíram!':v?'Vitória! O líder inimigo caiu!':'Derrota! Seu líder caiu!',false,true);musica('');sfx(v?'victory':'defeat');if(typeof ONL!=='undefined'&&ONL.host)ONL.send('fim',{v,tg:v?'Seu líder caiu.':'O líder inimigo caiu.'});if(v&&window.FXV&&window.FXV[window.FX_VIT]&&!/desist|mpate/.test(t)){S.busy=true;try{await window.FXV[window.FX_VIT].run();}catch(e){}}
+ $('#fimT').textContent=v?'Vitória':'Derrota';$('#fimS').textContent=t;show('fim');}
 $('#pass').onclick=async()=>{
  if(ONL.guest)return batalhaConvidado();
  if(S.busy)return;S.sel=-1;S.busy=true;SPD=1;render();
