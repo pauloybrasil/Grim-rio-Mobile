@@ -142,6 +142,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 @keyframes buff{40%{box-shadow:0 0 0 3px var(--ok),0 0 22px var(--ok)}}
 body.cinema .card .pw,body.cinema .card .tg{opacity:0}
 .fxl .pw:empty,.fxl .card .pw{display:none}
+.card .tg.ct{width:auto!important;min-width:30px;height:20px!important;border-radius:10px!important;padding:0 5px 0 3px;display:flex!important;align-items:center;gap:2px;border-color:var(--cc)!important;color:var(--cc)!important;background:rgba(6,10,14,.88)!important;box-shadow:0 0 6px color-mix(in srgb,var(--cc) 45%,transparent)}
+.card .tg.ct svg{width:13px;height:13px;flex:none}.card .tg.ct b{font:800 12px/1 system-ui,sans-serif;color:#fff;font-size:12px}
+.card .tg.ct.z{opacity:.55;box-shadow:none}
+.zc .card .tg.ct{height:36px!important;min-width:56px;border-radius:18px!important;padding:0 10px 0 6px}.zc .card .tg.ct svg{width:22px!important;height:22px!important}.zc .card .tg.ct b{font-size:20px}
 
 /* v3 animações */
 .fx{position:absolute;z-index:15;pointer-events:none}
@@ -1200,7 +1204,40 @@ function carta(code,v){const C=CL[code],N=NAIPES[C.s],t=nivel(v),H=CHAB[code][t-
  return {code,cls:C.name,pl:C.pl,s:N.k,v,pw:v,cost:t,e:{...H.e},e0:Object.keys(H.e),esp:v===10?1:0,tg:H.tg,hab:H.n,fx:H.fx,n:C.name+' · '+v,flav:C.cr[String(v)]||'',ai:v,id:Math.random()};}
 function ficha(code,pw,nm){const C=CL[code];return {code,cls:C.name,pl:C.pl,s:NAIPES[C.s].k,v:pw,pw,cost:0,e:{},tg:'',hab:'Ficha',fx:'Ficha criada por habilidade. Sem habilidade própria.',n:nm,flav:'',ai:2,token:1,id:Math.random()};}
 function cardHTML(c,extra){const l=lado(c),p=l?P(c,l):c.pw,cor=p>c.pw?'style="color:#7dffa8"':p<c.v&&l?'style="color:#ff8d8a"':'';
- return `<div class="card ${c.s} ${c.esp?'esp':''} ${c.token?'tok':''} ${c.stun?'stun':''} ${extra||''}" style="--nc:${NCOR[c.s]};background-image:url(s/${c.code}.webp);background-size:1900% 100%;background-position:${(c.ai-2)/18*100}% 0"><i class="fr"></i><div class="n" ${cor}>${p}<b>${SU[c.s]}</b></div>${c.hab&&!c.token?`<div class="tg" title="${c.hab}">${ico(catDe(c.e))}</div><div class="hn">${c.hab}</div>`:''}${c.token?'':`<div class="pw" title="custo"><span>${c.cost}</span></div>`}${c.stun?'<div class="stn"></div>':''}${l&&LB(c,l)?`<div class="lbm ${LB(c,l)>0?'lp':'ln'}">${LB(c,l)>0?'+1':'−1'}</div>`:''}</div>`;}
+ return `<div class="card ${c.s} ${c.esp?'esp':''} ${c.token?'tok':''} ${c.stun?'stun':''} ${extra||''}" style="--nc:${NCOR[c.s]};background-image:url(s/${c.code}.webp);background-size:1900% 100%;background-position:${(c.ai-2)/18*100}% 0"><i class="fr"></i><div class="n" ${cor}>${p}<b>${SU[c.s]}</b></div>${c.hab&&!c.token?CTRH(c):''}${c.hab&&!c.token?`<div class="hn">${c.hab}</div>`:''}${c.token?'':`<div class="pw" title="custo"><span>${c.cost}</span></div>`}${c.stun?'<div class="stn"></div>':''}${l&&LB(c,l)?`<div class="lbm ${LB(c,l)>0?'lp':'ln'}">${LB(c,l)>0?'+1':'−1'}</div>`:''}</div>`;}
+// ===== v106: contador no selo da carta =====
+const CTI={
+ cic:'<path d="M5 19 19 5"/><path d="M8 13l3 3M11 10l3 3M14 7l3 3"/>',
+ alma:'<path d="M12 3c3 4 6 6 6 10a6 6 0 0 1-12 0c0-2 1-3 2-4 0 2 1 3 2 3-1-3 0-6 2-9Z"/>',
+ cem:'<path d="M7 21V10a5 5 0 0 1 10 0v11Z"/><path d="M12 11v5M10 13h4"/><path d="M4 21h16"/>',
+ moeda:'<circle cx="12" cy="12" r="8"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/>',
+ mao:'<rect x="4" y="6" width="9" height="13" rx="1.5"/><path d="M9 4h9.5A1.5 1.5 0 0 1 20 5.5V17"/>',
+ bando:'<circle cx="8" cy="9" r="2.5"/><circle cx="16" cy="9" r="2.5"/><path d="M3.5 19a4.5 4.5 0 0 1 9 0M11.5 19a4.5 4.5 0 0 1 9 0"/>',
+ esporo:'<path d="M4 12a8 6 0 0 1 16 0Z"/><path d="M10 12v7h4v-7"/><circle cx="9" cy="9" r=".8"/><circle cx="14" cy="8" r=".8"/>',
+ fraca:'<path d="M12 4v14M6 12l6 6 6-6"/>',
+ fogo:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 1 1 2 2 2 4 1-2 1-5 1-8Z"/>',
+ mana:'<path d="M12 3 19 12 12 21 5 12Z"/><path d="M12 7 15.5 12 12 17"/>',
+ roubo:'<path d="M5 13V8a2 2 0 0 1 4 0v4M9 11V6a2 2 0 0 1 4 0v5M13 11V7a2 2 0 0 1 4 0v6a7 7 0 0 1-12 1"/>',
+ peca:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+ forca:'<path d="M12 20V6M7 11l5-5 5 5"/>'};
+const CTC={cic:'#ff7a6b',alma:'#c58cff',cem:'#b9c7c2',moeda:'#ffd36a',mao:'#8fd0ff',bando:'#e0b37a',esporo:'#9dff9a',fraca:'#ff9a6a',fogo:'#ff8a3d',mana:'#7fc4ff',roubo:'#ffd36a',peca:'#7ff0ff',forca:'#7dffa8'};
+function donoC(c){const l=lado(c);if(l)return l;if(S&&S.hand&&S.hand.includes(c))return 'm';if(S&&S.oh&&S.oh.includes(c))return 'o';return null;}
+function CTR(c){const e=c.e||{},l=donoC(c);if(!l||!S||!S.mine)return null;const F=FD(l).filter(Boolean),somaC=F.reduce((t,x)=>t+((x&&x.cic)||0),0),somaA=F.reduce((t,x)=>t+((x&&x.almas)||0),0);
+ if(e.champ||e.scarAll||e.scarAura)return['cic',somaC];if(e.honor)return['cic',F.filter(x=>x.cic).length];if(e.scarBest||e.veteran)return['cic',c.cic||0];
+ if(e.pact)return['alma',somaA];if(e.whisper||e.seduce||e.corrupt||e.soulLord)return['alma',c.almas||0];
+ if(e.grave||e.graveHit||e.bones||e.boneLord||e.reap)return['cem',CEM(l)];
+ if(e.coins||e.poison||e.route||e.scale||e.kingShop)return['moeda',MOE(l)];
+ if(e.airHand||e.handPow||e.handAura)return['mao',HD(l).length];
+ if(e.charge2||e.pack)return['bando',F.filter(x=>x!==c).length];
+ if(e.spore||e.deathSpore||e.colony||e.bloom)return['esporo',F.filter(ehEsporo).length];
+ if(e.ambush||e.dunes)return['fraca',fracas(OL(l))];
+ if(e.fireCount||e.fury||e.ember||e.dragon)return['fogo',F.filter(x=>x!==c&&atropela(x,l)).length];
+ if(e.missile||e.spendMana)return['mana',l==='m'?(S.mana||0):(S.omanaSobra||0)];
+ if(e.cannon)return['roubo',HD(l).filter(x=>x&&x.roub).length+F.filter(x=>x.roub).length];
+ if(e.grow||e.source||e.reboot||e.deathBuffSide)return['peca',Math.max(0,(c.pw||0)-(c.v||0))];
+ if(e.root||e.faith||e.tide||e.elemWin||e.elem||e.compass)return['forca',Math.max(0,(c.pw||0)-(c.v||0))];
+ return null;}
+function CTRH(c){const r=CTR(c);if(!r)return '';const [k,n]=r;return `<div class="tg ct${n?'':' z'}" style="--cc:${CTC[k]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CTI[k]}</svg><b>${n}</b></div>`;}
 function maisFraca(F,ex){let k=-1;F.forEach((x,j)=>{if(x&&j!==ex&&(k<0||x.pw<F[k].pw))k=j;});return k;}
 function vazia(l){return FD(l).findIndex(x=>!x);}
 async function buff(l,j,n,txt){const x=FD(l)[j];if(!x||!n)return;registrar();if(n<0&&EF(x).ward){pop(l,j,'🔨 imune');await w(250);return;}{const d0=x.pw;x.pw=Math.max(0,x.pw+n);(x.hist=x.hist||[]).push({h:FONTE,n:x.pw-d0});}sfx(n>0?'up':'down',.8);render();cls(cardEl(l,j),n>0?'rise':'shake',600);if(txt)pop(l,j,txt);await w(380);if(P(x,l)<=0)await morrer(l,j,null);}
