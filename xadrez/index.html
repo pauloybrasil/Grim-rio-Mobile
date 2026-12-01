@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xadrez de Grimório v80</title>
+<title>Xadrez de Grimório v81</title>
 
 
 <style>
@@ -15,7 +15,7 @@
 :root{color-scheme:dark;--bg:#15100d;--bg2:#10262e;--line:rgba(200,170,110,.38);--gold:#dccba6;--gold2:#f0e6d2;--txt:#e8e2cf;--mut:#c9d3d6;--red:#d9514e;--ok:#5fcf8b;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
-html,body{margin:0;height:100%;background:#0b0806;color:var(--txt);font:15px/1.35 Inter,system-ui,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:#0b0816;color:var(--txt);font:15px/1.35 Inter,system-ui,sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #phone{position:relative;width:min(100vw,460px);height:100dvh;margin:0 auto;overflow:hidden;background:var(--bg)}
@@ -274,19 +274,19 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #bat{position:absolute;inset:0;display:none;place-items:center;z-index:30;background:rgba(6,14,18,.3);border-radius:6px}
 #bat.on{display:grid}
 #bat .bx{display:flex;align-items:flex-start;gap:4%;width:94%}
-#bat .bc{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 6px 12px;border-radius:12px;background:rgba(21,16,13,.86);border:1px solid rgba(220,203,180,.35);transition:.25s}
-#bat .bc.on{border-color:#f0e6d2;box-shadow:0 0 0 1px #dccba6,0 0 22px rgba(220,203,180,.45)}
-#bat .bc small{font:800 10px/1.2 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#dccba6;text-align:center}
-#bat .sum{font:400 46px/1.05 var(--fd);color:#f0e6d2;margin:2px 0 4px;text-shadow:0 0 14px rgba(220,203,180,.5)}
+#bat .bc{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 6px 12px;border-radius:12px;background:rgba(21,16,13,.86);border:1px solid rgba(220,203,181,.35);transition:.25s}
+#bat .bc.on{border-color:#f0e6d2;box-shadow:0 0 0 1px #dccba6,0 0 22px rgba(220,203,181,.45)}
+#bat .bc small{font:810 10px/1.2 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#dccba6;text-align:center}
+#bat .sum{font:400 46px/1.05 var(--fd);color:#f0e6d2;margin:2px 0 4px;text-shadow:0 0 14px rgba(220,203,181,.5)}
 #bat .bc.lead .sum{color:#ffd88a}
 #bat .bp{display:flex;align-items:center;gap:6px;color:#f0e6d2;font:400 20px var(--fd)}
 #bat .bp i{width:34px;height:34px;margin-right:-4px;display:block;background:#f0d9b5;border-radius:8px}
 #bat .bp i svg{width:100%;height:100%}
-#bat .stk{position:relative;width:80%;margin-top:8px;min-height:20px}
-#bat .sc{position:relative;width:100%;aspect-ratio:80/100;container-type:inline-size}
+#bat .stk{position:relative;width:81%;margin-top:8px;min-height:20px}
+#bat .sc{position:relative;width:100%;aspect-ratio:81/100;container-type:inline-size}
 #bat .sc+.sc{margin-top:-100%}
 #bat .sc .card{box-shadow:0 -4px 12px rgba(0,0,0,.6)}
-#bat .stk{width:80%!important}
+#bat .stk{width:81%!important}
 
 @keyframes batIn{from{transform:translateY(-30px) scale(1.1);opacity:0}to{transform:none;opacity:1}}
 #bat .vs{font:400 34px var(--fd);color:#dccba6;font-style:normal;align-self:center}
@@ -1503,7 +1503,7 @@ function dbgDom(ns){if(G!==ns||UI.bt)return;const o=[];for(let i=0;i<64;i++){con
 window.addEventListener('error',e=>dbgPush(`ERRO JS: ${e.message} @${(e.filename||'').split('/').pop()}:${e.lineno}`,1));
 window.addEventListener('unhandledrejection',e=>dbgPush('ERRO JS (promise): '+(e.reason&&e.reason.message||e.reason),1));
 {const _c=commit;commit=function(ns){window.UNDOLK=Date.now()+1800;const pb=document.getElementById('pass');if(pb){pb.classList.add('lk');setTimeout(()=>pb.classList.remove('lk'),1800)}const LM=window.__LM;window.__LM=null;const prev=G;const r=_c(ns);dbgLog(prev,ns,LM);return r}}
-function dbgText(){return `XADREZ DE GRIMÓRIO · LOG · versão v80 · ${new Date().toLocaleString('pt-BR')} · modo ${MODE} · você ${ME} · nível ${LV} · ${DBG.n} registros · ${DBG.bad} com problema\nPeças: cor+letra+ataque/defesa#id (P peão C cavalo B bispo T torre D dama R rei com a vida)\n`+DBG.L.join('\n')}
+function dbgText(){return `XADREZ DE GRIMÓRIO · LOG · versão v81 · ${new Date().toLocaleString('pt-BR')} · modo ${MODE} · você ${ME} · nível ${LV} · ${DBG.n} registros · ${DBG.bad} com problema\nPeças: cor+letra+ataque/defesa#id (P peão C cavalo B bispo T torre D dama R rei com a vida)\n`+DBG.L.join('\n')}
 function dbgHTML(){return `<div class="dbg"><p>${DBG.n} registros · <b>${DBG.bad}</b> com problema</p><div class="dbgb"><button class="primary" id="dbgCp">COPIAR LOG</button><button class="sec" id="dbgCl">Limpar</button></div><textarea id="dbgT" readonly>${dbgText().replace(/</g,'&lt;')}</textarea></div>`}
 document.addEventListener('click',e=>{if(e.target.id==='dbgCp'){const t=dbgText(),ta=document.getElementById('dbgT');const ok=()=>toast('Log copiado: cole no chat');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>{ta.select();document.execCommand('copy');ok()});else{ta.select();document.execCommand('copy');ok()}}
  if(e.target.id==='dbgCl'){DBG.L=[];DBG.n=0;DBG.bad=0;openPanel('log')}},true);
@@ -1617,6 +1617,12 @@ document.addEventListener('pointerdown',()=>smpLoad(),{capture:true});
  ov.addEventListener('pointerdown',e=>{e.preventDefault();go()});
  // se o navegador ja permitir som sem toque, a musica comeca sozinha e a abertura some
  try{const ac=sxCtx();if(ac)setTimeout(()=>{if(ac.state==='running')go()},400)}catch(_){}}
+
+// ---------- v81: musica ja baixada ao abrir; toca no primeiro toque mesmo indo rapido; iPhone no modo silencioso ----------
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}
+setTimeout(()=>{try{muGet('menu').then(()=>{if(MU.started&&MU.want==='menu'&&MU.cur!=='menu')music('menu')});setTimeout(()=>['partida','batalha'].forEach(muGet),1200);setTimeout(()=>['vit','der'].forEach(muGet),4000);smpLoad()}catch(_){}},50);
+// quando a tela muda antes da musica pedida terminar de baixar, toca a do estado atual assim que chegar
+{const o=muGet;muGet=function(k){return o(k).then(b=>{if(b&&!MU.once[k]&&MU.started&&MU.want===k&&MU.cur!==k&&SOM.on&&SOM.mu)muStart(k,2);return b})}}
 
 window.__xg={dbg:()=>DBG,get G(){return G},get UI(){return UI},L:()=>legal(G).filter(m=>!m.card).map(m=>[m.f,m.t]),render:()=>{resetUI();refresh()},bat:(f,t,al)=>{const m=legal(G).find(x=>x.f===f&&x.t===t);startBattle({...m,al})}};
 }
