@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xadrez de Grimório v92</title>
+<title>Xadrez de Grimório v94</title>
 
 
 <style>
@@ -15,7 +15,7 @@
 :root{color-scheme:dark;--bg:#15100d;--bg2:#10262e;--line:rgba(200,170,110,.38);--gold:#dccba6;--gold2:#f0e6d2;--txt:#e8e2cf;--mut:#c9d3d6;--red:#d9514e;--ok:#5fcf8b;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
-html,body{margin:0;height:100%;background:#0b0926;color:var(--txt);font:15px/1.35 Inter,system-ui,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:#0b0946;color:var(--txt);font:15px/1.35 Inter,system-ui,sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #phone{position:relative;width:min(100vw,460px);height:100dvh;margin:0 auto;overflow:hidden;background:var(--bg)}
@@ -274,19 +274,19 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #bat{position:absolute;inset:0;display:none;place-items:center;z-index:30;background:rgba(6,14,18,.3);border-radius:6px}
 #bat.on{display:grid}
 #bat .bx{display:flex;align-items:flex-start;gap:4%;width:94%}
-#bat .bc{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 6px 12px;border-radius:12px;background:rgba(21,16,13,.92);border:1px solid rgba(220,203,192,.35);transition:.25s}
-#bat .bc.on{border-color:#f0e6d2;box-shadow:0 0 0 1px #dccba6,0 0 22px rgba(220,203,192,.45)}
-#bat .bc small{font:920 10px/1.2 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#dccba6;text-align:center}
-#bat .sum{font:400 46px/1.05 var(--fd);color:#f0e6d2;margin:2px 0 4px;text-shadow:0 0 14px rgba(220,203,192,.5)}
-#bat .bc.lead .sum{color:#ffd92a}
+#bat .bc{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 6px 12px;border-radius:12px;background:rgba(21,16,13,.94);border:1px solid rgba(220,203,194,.35);transition:.25s}
+#bat .bc.on{border-color:#f0e6d2;box-shadow:0 0 0 1px #dccba6,0 0 22px rgba(220,203,194,.45)}
+#bat .bc small{font:940 10px/1.2 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#dccba6;text-align:center}
+#bat .sum{font:400 46px/1.05 var(--fd);color:#f0e6d2;margin:2px 0 4px;text-shadow:0 0 14px rgba(220,203,194,.5)}
+#bat .bc.lead .sum{color:#ffd94a}
 #bat .bp{display:flex;align-items:center;gap:6px;color:#f0e6d2;font:400 20px var(--fd)}
 #bat .bp i{width:34px;height:34px;margin-right:-4px;display:block;background:#f0d9b5;border-radius:8px}
 #bat .bp i svg{width:100%;height:100%}
-#bat .stk{position:relative;width:92%;margin-top:8px;min-height:20px}
-#bat .sc{position:relative;width:100%;aspect-ratio:92/100;container-type:inline-size}
+#bat .stk{position:relative;width:94%;margin-top:8px;min-height:20px}
+#bat .sc{position:relative;width:100%;aspect-ratio:94/100;container-type:inline-size}
 #bat .sc+.sc{margin-top:-100%}
 #bat .sc .card{box-shadow:0 -4px 12px rgba(0,0,0,.6)}
-#bat .stk{width:92%!important}
+#bat .stk{width:94%!important}
 
 @keyframes batIn{from{transform:translateY(-30px) scale(1.1);opacity:0}to{transform:none;opacity:1}}
 #bat .vs{font:400 34px var(--fd);color:#dccba6;font-style:normal;align-self:center}
@@ -803,6 +803,11 @@ body.review #duelo .dock .actions,body.review #duelo .hint{opacity:.35;pointer-e
 #duelo,#duelo *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .dock .encT.out{position:absolute;z-index:12}
 .hint.hasEnc{padding-left:42px!important}
+.mulbt{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.mulok.sec{background:linear-gradient(#3a2a18,#22170c);color:#f1e3c2;border-color:#8a6a34;box-shadow:0 6px 0 #120b05;display:flex;flex-direction:column;align-items:center;gap:4px}
+.mulok.sec small{font:700 11px/1 var(--fb,system-ui);letter-spacing:.08em;opacity:.8}
+.mulhint{display:none}
+#board .sq.kdz{box-shadow:inset 0 0 0 3px rgba(230,60,50,.85),inset 0 0 18px rgba(230,60,50,.55)!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -924,6 +929,8 @@ function MXL(s,p){if(p.t==='k')return 0;let l=BASE[p.t].l+(p.l||0)+(p.tl||0)+sou
 const LIFE=(s,p)=>MXL(s,p)-(p.d||0);
 const dmgP=(p,n)=>{const t=Math.min(p.tl||0,n);return{...p,tl:(p.tl||0)-t,d:(p.d||0)+n-t}};
 const flies=(s,p)=>p.eq==='nave'||(s.pl[p.c]==='dracaria'&&p.t!=='p'&&p.t!=='k');
+function mullAll(s,c){const ns=cl(s);ns.deck=s.deck.slice();const n=s.hand[c].length;if(n<=1)return ns;ns.deck.push(...ns.hand[c]);ns.hand[c]=[];shuffle(ns.deck);for(let k=0;k<n-1&&ns.deck.length;k++)ns.hand[c].push(ns.deck.pop());return ns}
+function aiMullAll(s,c){const h=s.hand[c];if(h.length<4)return false;const sum=h.reduce((a,z)=>a+(z.k==='n'?z.v:z.k==='A'?6:4),0);return sum<h.length*4.5}
 function mulligan(s,c,ids){const ns=cl(s);ns.deck=s.deck.slice();const back=ns.hand[c].filter(z=>ids.includes(z.id));if(!back.length)return ns;ns.hand[c]=ns.hand[c].filter(z=>!ids.includes(z.id));ns.deck.push(...back);shuffle(ns.deck);for(let k=0;k<back.length&&ns.deck.length;k++)ns.hand[c].push(ns.deck.pop());return ns}
 function aiMull(s,c){return s.hand[c].filter(z=>z.k==='n'&&z.v<=4).map(z=>z.id)}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -989,7 +996,7 @@ function resolve(s,m){const b=s.b.slice(),ev=[];let tide=null;const A=b[m.f];let
   if(m.bt==='lose'&&A.t!=='k'){b[m.f]=null;ev.push({k:'die',p:A,sq:m.f,by:D});for(const j of m.al||[]){if(b[j]){ev.push({k:'die',p:b[j],sq:j,by:D});b[j]=null}}}else{b[m.f]=np;ev.push({k:'bounce',p:np,sq:m.f});if(A.t==='k'&&m.bt==='lose')ev.push({k:'kself',c:A.c,n:LIFE(s,D)})}}
  ev.push({k:'fight',A:np,D:Dn,dmg:dm,dead});return{b,ev,tide}}
 function legal(s,capsOnly){const out=[],me=s.turn,seen=new Set(),iv=s.inv&&s.inv.c===me&&s.inv.id!=null?s.inv.id:null;for(let i=0;i<64;i++){const p=s.b[i];if(p&&p.c===me&&(iv==null||p.id===iv))pmoves(s,i,out,capsOnly)}
- const loose=[];const res=out.filter(m=>{const key=m.f*128+m.t*2+(m.fu?1:0);if(seen.has(key))return false;seen.add(key);const pm=s.b[m.f],tg=s.b[m.t];if(pm&&pm.t==='k'&&tg&&tg.t==='k')return false;if(pm&&pm.t==='k'&&!m.cs&&s.hp[me]<=1)return false;if(pm&&pm.t==='k'&&tg&&tg.c!==me)return true;const r=resolve(s,m),k=kSq(r.b,me);if(k>=0&&attacked(s,r.b,k,OP(me))){if(pm&&pm.t!=='k'&&!m.cs)return true;return false}return true});return res.length?res:loose}
+ const loose=[];const res=out.filter(m=>{const key=m.f*128+m.t*2+(m.fu?1:0);if(seen.has(key))return false;seen.add(key);const pm=s.b[m.f],tg=s.b[m.t];if(pm&&pm.t==='k'&&tg&&tg.t==='k')return false;if(pm&&pm.t==='k'&&!m.cs&&s.hp[me]<=1)return false;if(pm&&pm.t==='k'&&tg&&tg.c!==me)return true;const r=resolve(s,m),k=kSq(r.b,me);if(k>=0&&attacked(s,r.b,k,OP(me))){if(!m.cs)return true;return false}return true});return res.length?res:loose}
 function khit(ns,c,n,kill){if(n>0)ns.hp[c]=kill?ns.hp[c]-n:Math.max(1,ns.hp[c]-n)}
 function onDeath(ns,p,sq){const ow=OP(p.c),steal=ns.mk&&ns.mk[ow]&&ns.th[ow]==='ossario';for(let j=0;j<(p.lv||1);j++)ns.cap[steal?ow:p.c].push(p.t);if(ns.mk&&ns.mk[p.c]&&ns.th[p.c]==='ossario'&&p.t!=='k'){ns.mk={...ns.mk,[p.c]:0};ns.brk=p.c}ns.fx.push(sq);const o=OP(p.c);
  if(ns.pl[p.c]==='nexo')ns.mod[sq]=p.c;
@@ -1026,11 +1033,12 @@ function doMove(s,m){const r=resolve(s,m),ns=cl(s),p=s.b[m.f];if(m.spend)for(con
  if(m.spend)for(const c of['w','b']){if(ns.th[c]!=='brasao')continue;const nA=(m.spend[c]||[]).filter(isA).length;if(!nA)continue;const win=c===at?won:!won,sq=c===at?m.t:dsq,q=ns.b[sq];if(win&&q&&q.c===c&&q.t!=='k'){ns.b[sq]={...q,a:(q.a||0)+nA};ns.msg+=` · Arena da Glória: +${nA} para sempre`}}
  if(m.al&&m.al.length&&m.bt==='lose'&&ns.th[at]==='brasao'&&ns.mk[at]){ns.mk={...ns.mk,[at]:0};ns.brk=at}
  if(ns.inv&&ns.inv.c===at&&ns.inv.id==null){ns.inv={...ns.inv,id:p.id}}}
+ {const mv=s.b[m.f],mc=s.turn,kq=kSq(ns.b,mc);if(mv&&mv.t==='k'&&kq>=0&&ns.b[kq]&&ns.b[kq].id===mv.id)ns.kmv=mc}
  return finish(ns)}
 function promoteAll(ns){for(let i=0;i<8;i++){const a=ns.b[i];if(a&&a.t==='p'&&a.c==='w')ns.b[i]={...a,t:'q',d:0};const z=ns.b[56+i];if(z&&z.t==='p'&&z.c==='b')ns.b[56+i]={...z,t:'q',d:0}}}
 function endTurn(ns){const me=ns.turn,en=OP(me);ns.mgu=null;
  for(let i=0;i<64;i++){const p=ns.b[i];if(p&&(p.ta||p.tl||(p.c===me&&p.xn)))ns.b[i]={...p,ta:0,tl:0,xn:p.c===me?0:p.xn}}
- if(ns.ck===me&&ns.hp[me]>0&&inCheck(ns,me)){const L=checkL(ns,me);let best=0,bt=null;for(const i of L){const v=ATK(ns,ns.b[i],i);if(v>best){best=v;bt=ns.b[i].t}}if(best>0){const h0=ns.hp[me];khit(ns,me,best);const dh=h0-ns.hp[me];ns.msg+=` · Continuou em xeque: o Rei perde ${dh} (${NM[bt]} ${best})`}}
+ const kin=ns.kmv===me;ns.kmv=null;if((ns.ck===me||kin)&&ns.hp[me]>0&&inCheck(ns,me)){const L=checkL(ns,me);let best=0,bt=null;for(const i of L){const v=ATK(ns,ns.b[i],i);if(v>best){best=v;bt=ns.b[i].t}}if(best>0){const h0=ns.hp[me];khit(ns,me,best);const dh=h0-ns.hp[me];ns.msg+=` · ${kin&&ns.ck!==me?'Rei entrou em xeque':'Continuou em xeque'}: o Rei perde ${dh} (${NM[bt]} ${best})`}}
  ns.ck=null;
  if(ns.hp[en]>0&&inCheck(ns,en)){const nc=Math.max(1,checkers(ns,en));ns.ck=en;ns.msg+=nc>1?` · Xeque de ${nc} peças!`:' · Xeque!';ns.san+=nc>1?'++':'+'}
  ns.turn=en;ns.ml=1;ns.inv=null;ns.ply++;ns.played={w:0,b:0};
@@ -1693,7 +1701,7 @@ function dbgDom(ns){if(G!==ns||UI.bt)return;const o=[];for(let i=0;i<64;i++){con
 window.addEventListener('error',e=>dbgPush(`ERRO JS: ${e.message} @${(e.filename||'').split('/').pop()}:${e.lineno}`,1));
 window.addEventListener('unhandledrejection',e=>dbgPush('ERRO JS (promise): '+(e.reason&&e.reason.message||e.reason),1));
 {const _c=commit;commit=function(ns){window.UNDOLK=Date.now()+1800;const pb=document.getElementById('pass');if(pb){pb.classList.add('lk');setTimeout(()=>pb.classList.remove('lk'),1800)}const LM=window.__LM;window.__LM=null;const prev=G;const r=_c(ns);dbgLog(prev,ns,LM);return r}}
-function dbgText(){return `XADREZ DE GRIMÓRIO · LOG · versão v92 · ${new Date().toLocaleString('pt-BR')} · modo ${MODE} · você ${ME} · nível ${LV} · ${DBG.n} registros · ${DBG.bad} com problema\nPeças: cor+letra+ataque/defesa#id (P peão C cavalo B bispo T torre D dama R rei com a vida)\n`+DBG.L.join('\n')}
+function dbgText(){return `XADREZ DE GRIMÓRIO · LOG · versão v94 · ${new Date().toLocaleString('pt-BR')} · modo ${MODE} · você ${ME} · nível ${LV} · ${DBG.n} registros · ${DBG.bad} com problema\nPeças: cor+letra+ataque/defesa#id (P peão C cavalo B bispo T torre D dama R rei com a vida)\n`+DBG.L.join('\n')}
 function dbgHTML(){return `<div class="dbg"><p>${DBG.n} registros · <b>${DBG.bad}</b> com problema</p><div class="dbgb"><button class="primary" id="dbgCp">COPIAR LOG</button><button class="sec" id="dbgCl">Limpar</button></div><textarea id="dbgT" readonly>${dbgText().replace(/</g,'&lt;')}</textarea></div>`}
 document.addEventListener('click',e=>{if(e.target.id==='dbgCp'){const t=dbgText(),ta=document.getElementById('dbgT');const ok=()=>toast('Log copiado: cole no chat');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>{ta.select();document.execCommand('copy');ok()});else{ta.select();document.execCommand('copy');ok()}}
  if(e.target.id==='dbgCl'){DBG.L=[];DBG.n=0;DBG.bad=0;openPanel('log')}},true);
@@ -1876,13 +1884,13 @@ function implode(c){const id=c===handSide()?'hudM':'hudO',h=$(id),r=h?h.getBound
 /* v86 mulligan */
 let MULL=null;
 function mullOpen(c){MULL={c,sel:new Set()};mullDraw()}
-function mullDraw(){let o=$('mul');if(!o){o=document.createElement('div');o.id='mul';document.body.appendChild(o)}const c=MULL.c,pl=G.th[c],n=MULL.sel.size;
- o.innerHTML=`<div class="mulb">${MODE==='2p'?`<div class="mulw">${SIDE[c]}</div>`:''}<div class="mulh">${G.hand[c].map(z=>`<button class="mulc${MULL.sel.has(z.id)?' mx':''}" data-ml="${z.id}">${cardHTML(pl,z)}<i class="mulx"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></i></button>`).join('')}</div>
- <div class="mulhint">toque para trocar</div><button id="mulOk" class="mulok">${n?'Trocar '+n:'Manter'}</button></div>`;
- o.querySelectorAll('[data-ml]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ml;MULL.sel.has(id)?MULL.sel.delete(id):MULL.sel.add(id);try{sfx('card')}catch(e){}mullDraw()});
- $('mulOk').onclick=()=>{const c=MULL.c;if(MULL.sel.size){G=mulligan(G,c,[...MULL.sel]);try{sfx('shuffle')}catch(e){}}
-  if(MODE==='2p'&&c==='w'&&MULL.sel!==null){MULL=null;return mullOpen('b')}MULL=null;o.remove();refresh()}}
-{const o=startGame;startGame=function(){o();for(const c of['w','b'])if(!human(c))G=mulligan(G,c,aiMull(G,c));refresh();mullOpen(MODE==='2p'?'w':ME)}}
+function mullDraw(){let o=$('mul');if(!o){o=document.createElement('div');o.id='mul';document.body.appendChild(o)}const c=MULL.c,pl=G.th[c],n=G.hand[c].length;
+ o.innerHTML=`<div class="mulb">${MODE==='2p'?`<div class="mulw">${SIDE[c]}</div>`:''}<div class="mulh">${G.hand[c].map(z=>`<div class="mulc">${cardHTML(pl,z)}</div>`).join('')}</div>
+ <div class="mulbt"><button id="mulOk" class="mulok">Manter</button>${n>1?`<button id="mulAll" class="mulok sec">Trocar tudo<small>vem ${n-1}</small></button>`:''}</div></div>`;
+ const done=()=>{const c=MULL.c;if(MODE==='2p'&&c==='w'){MULL=null;return mullOpen('b')}MULL=null;o.remove();refresh()};
+ $('mulOk').onclick=done;
+ const b=$('mulAll');if(b)b.onclick=()=>{const g=elP($('grim'));o.querySelectorAll('.mulc').forEach((e,k)=>{const p=elP(e);e.animate([{transform:'none',opacity:1},{transform:`translate(${g[0]-p[0]}px,${g[1]-p[1]}px) scale(.35) rotate(25deg)`,opacity:.2}],{duration:480,delay:k*60,easing:'cubic-bezier(.5,0,.7,1)',fill:'forwards'})});try{sfx('shuffle')}catch(e){}setTimeout(()=>{G=mullAll(G,MULL.c);try{render()}catch(e){}mullDraw()},560+n*60)}}
+{const o=startGame;startGame=function(){o();for(const c of['w','b'])if(!human(c)&&aiMullAll(G,c))G=mullAll(G,c);refresh();mullOpen(MODE==='2p'?'w':ME)}}
 {const o=aiGo;aiGo=function(...a){if(MULL)return setTimeout(()=>aiGo(...a),400);return o.apply(this,a)}}
 
 /* v88 ok antes de resolver magica + segurar na peca */
@@ -1994,8 +2002,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-enc]');if(
 /* revelar a carta: raios na cor do planeta atras da carta */
 {const o=mgAsk;mgAsk=function(side,c){const r=o.apply(this,arguments);const d=$('mgk');if(d){const cd=d.querySelector('.mgc>.card');const col=encCol(G.th[side]);if(cd){const w=document.createElement('div');w.className='mgRays';w.style.setProperty('--c',col);cd.parentElement.insertBefore(w,cd);const g=document.createElement('div');g.className='mgGl';g.style.setProperty('--c',col);g.innerHTML=ENCI[G.th[side]]&&c.k==='R'?ENCI[G.th[side]]:'';cd.appendChild(g)}}return r}}
 /* mulligan: cartas trocadas voltam ao baralho */
-{const o=mullDraw;mullDraw=function(){const r=o.apply(this,arguments);const ok=$('mulOk');if(ok){const h=ok.onclick;ok.onclick=()=>{const marked=[...document.querySelectorAll('.mulc.mx')];if(!marked.length)return h();const g=elP($('grim'));marked.forEach((b,k)=>{const p=elP(b);b.animate([{transform:'none',opacity:1},{transform:`translate(${g[0]-p[0]}px,${g[1]-p[1]}px) scale(.35) rotate(25deg)`,opacity:.2}],{duration:520,delay:k*70,easing:'cubic-bezier(.5,0,.7,1)',fill:'forwards'})});try{sfx('shuffle')}catch(e){}setTimeout(h,560+marked.length*70)}}return r}}
+{const o=mullDraw;mullDraw=function(){const r=o.apply(this,arguments);const ok=null;if(ok){const h=ok.onclick;ok.onclick=()=>{const marked=[...document.querySelectorAll('.mulc.mx')];if(!marked.length)return h();const g=elP($('grim'));marked.forEach((b,k)=>{const p=elP(b);b.animate([{transform:'none',opacity:1},{transform:`translate(${g[0]-p[0]}px,${g[1]-p[1]}px) scale(.35) rotate(25deg)`,opacity:.2}],{duration:520,delay:k*70,easing:'cubic-bezier(.5,0,.7,1)',fill:'forwards'})});try{sfx('shuffle')}catch(e){}setTimeout(h,560+marked.length*70)}}return r}}
 setTimeout(()=>{if(window.__xg)window.__xg.VIS=VIS},0);
+
+/* v94 rei pode entrar em xeque: casas perigosas em vermelho */
+{const o=render;render=function(){const r=o.apply(this,arguments);try{if(G&&UI.sel>=0&&G.b[UI.sel]&&G.b[UI.sel].t==='k'){const me=G.b[UI.sel].c;for(const m of UI.mv||[]){if(m.cs)continue;const rr=resolve(G,m),k=kSq(rr.b,me);if(k>=0&&attacked(G,rr.b,k,OP(me))){const e=sqEl(m.t);if(e)e.classList.add('kdz')}}}}catch(e){}return r}}
 window.__xg={dbg:()=>DBG,get G(){return G},get UI(){return UI},L:()=>legal(G).filter(m=>!m.card).map(m=>[m.f,m.t]),render:()=>{resetUI();refresh()},bat:(f,t,al)=>{const m=legal(G).find(x=>x.f===f&&x.t===t);startBattle({...m,al})}};
 }
 </script>
