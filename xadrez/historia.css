@@ -186,3 +186,16 @@ body.mz #board .sq .pc.mzp{scale:calc(1.45*var(--pW,1)) calc(1.45*var(--pH,1))}
 .mzsL{width:22px;height:22px;margin-bottom:12px;border-radius:50%;border:2px solid #ffffff33;border-top-color:#ffd88a;animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .mzsG .vol{margin-top:8px}
+
+/* v101 missão antes da batalha */
+#missao{background:#050608}
+#missao .ms-bg{position:absolute;inset:0;background:#111 center/cover;animation:msKb 14s ease-out both}
+#missao .ms-sh{position:absolute;inset:0;background:linear-gradient(180deg,#0006 0%,#0000 30%,#000c 60%,#000 100%)}
+#missao .ms-c{position:absolute;left:0;right:0;bottom:0;padding:22px 22px calc(26px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;animation:msIn .6s ease-out both}
+#missao .ms-c small{font:700 11px var(--fd);letter-spacing:.18em;text-transform:uppercase;color:var(--gold,#e6c27a);opacity:.9}
+#missao .ms-c h2{margin:0;font:800 28px/1.1 var(--fd);color:#fff;text-shadow:0 2px 8px #000}
+#missao .ms-tg{align-self:flex-start;padding:3px 10px;border-radius:20px;border:1px solid #e6c27a88;color:#f3dca6;font-size:12px}
+#missao .ms-c p{margin:4px 0 8px;font:500 16px/1.45 Georgia,serif;color:#efe7d6;text-shadow:0 1px 3px #000}
+#missao .ms-c button{width:100%}
+@keyframes msKb{from{transform:scale(1.12)}to{transform:scale(1)}}
+@keyframes msIn{from{opacity:0;transform:translateY(16px)}}

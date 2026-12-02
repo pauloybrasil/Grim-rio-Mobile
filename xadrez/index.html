@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xadrez de Grimório v100</title>
+<title>Xadrez de Grimório v101</title>
 
 
 <style>
@@ -810,7 +810,7 @@ body.review #duelo .dock .actions,body.review #duelo .hint{opacity:.35;pointer-e
 #board .sq.kdz{box-shadow:inset 0 0 0 3px rgba(230,60,50,.85),inset 0 0 18px rgba(230,60,50,.55)!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="historia.css?v=100">
+<link rel="stylesheet" href="historia.css?v=101">
 <script src="dados-historia.js?v=95"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -2107,12 +2107,19 @@ function telaTrilha(){let h=topo('Brasão','A Espada na Parede · Guerreiro','hi
  s.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>noTrilha(+b.dataset.i));
  setTimeout(()=>{const c=s.querySelector('.hx-n.cur'),bd=q('trB');if(c&&bd)bd.scrollTop+=c.getBoundingClientRect().top-bd.getBoundingClientRect().top-bd.clientHeight/2},60)}
 function noTrilha(i){if(i>P.br){toast('Vença a batalha anterior para liberar');return}const f=FLAT[i];
- if(i===P.br){cenas(preDe(f.ai,f.bi),()=>lutar(i),D.acts[f.ai].n+' · '+f.t);return}
- pop(`<h4>${f.t}</h4><button class="primary" data-o="c">Rever a cena</button><button class="sec" data-o="j">Jogar de novo</button>${f.bi===D.acts[f.ai].b.length-1?'<button class="sec" data-o="f">Rever o fim do ato</button>':''}<button class="sec" data-o="x">Fechar</button>`,o=>{if(o==='c')cenas(preDe(f.ai,f.bi),()=>abre('trilha'),D.acts[f.ai].n);else if(o==='j')lutar(i);else if(o==='f')cenas(posDe(f.ai),()=>abre('trilha'),D.acts[f.ai].n)})}
+ if(i===P.br){cenas(preDe(f.ai,f.bi),()=>missao(i),D.acts[f.ai].n+' · '+f.t);return}
+ pop(`<h4>${f.t}</h4><button class="primary" data-o="c">Rever a cena</button><button class="sec" data-o="j">Jogar de novo</button>${f.bi===D.acts[f.ai].b.length-1?'<button class="sec" data-o="f">Rever o fim do ato</button>':''}<button class="sec" data-o="x">Fechar</button>`,o=>{if(o==='c')cenas(preDe(f.ai,f.bi),()=>abre('trilha'),D.acts[f.ai].n);else if(o==='j')missao(i);else if(o==='f')cenas(posDe(f.ai),()=>abre('trilha'),D.acts[f.ai].n)})}
 function pop(html,fn){const d=document.createElement('div');d.className='hx-pop';d.innerHTML=`<div>${html}</div>`;document.body.appendChild(d);d.onclick=e=>{const b=e.target.closest('[data-o]');if(b||e.target===d){d.remove();if(b&&b.dataset.o!=='x')fn(b.dataset.o)}}}
 
 // ---------- batalha da história ----------
 let LV0=null;
+const MOTIVO=["Skarn, chefe dos Bárbaros, subiu a escadaria e exigiu o Grimório de Brasão. Pela lei antiga, quem vencer no tabuleiro fica com o livro. Defenda o Grimório sem tirar a espada da parede.", "A tribo da Pele e Pintura recuou, mas as outras esperam no gelo e ela voltou a atacar. Aldren quer vencer sem matar: derrote-os de novo.", "Agora vem a tribo do Gelo Vivo. A Escrivã abriu o baú das cartas antigas: pela primeira vez, Brasão luta com as mágicas.", "O Gelo Vivo não sente as mágicas e ataca de novo. Segure a muralha enquanto Tibo descobre por que os Bárbaros olham o céu com medo.", "Skarn e os Corvos atacam: ele quer o Grimório por medo de que Aldren espere demais, como o rei do mundo devorado. Mostre que Brasão sabe lutar. O poder dos Guerreiros está liberado.", "Aldren chamou as cinco tribos para a última partida, todas juntas. Vença para unir os Bárbaros e o castelo contra a Fome.", "Mortos de Ossário marcham pelas geleiras com Vaelith, o Profeta, que quer oferecer o Grimório de Brasão à Fome. Detenha os mortos no fiorde.", "Morvane, a Necromante-Mor, apareceu no gelo dizendo que caça o Profeta. Para Brasão, quem anda com os mortos é inimigo: vença e prenda Morvane.", "Vaelith voltou com ainda mais mortos. Com Morvane presa na cripta, Brasão defende o castelo sozinho.", "Aldren libertou Morvane para lutar ao lado de Brasão por uma tarde. Enfrente Vaelith e o exército dos mortos e expulse o Profeta do fiorde.", "Os drones de Nexo encheram o céu: a Diretora Sora-7 quer comprar o Grimório e Aldren recusou. Derrube os drones antes que varram Brasão.", "Os drones voltaram de noite e levaram Bram, o gigante. Lute contra eles antes que levem mais alguém.", "Nexo quer trocar Bram pelo Grimório. Pelo drone caído, Tibo achou o caminho: enfrente a guarda de Nexo e descubra onde o gigante está preso.", "Bram está vivo nos porões da Diretora. Com os túneis dos Mutantes de Kesh, vença a guarda e traga o gigante de volta.", "Uma comitiva de Verdélia desceu no fiorde. Os Bárbaros viram os Anões de machado e atacaram antes de qualquer palavra. Vença para fazer todos pararem e conversar.", "Ysolde, a Voz da Árvore, diz que veio em paz, mas Skarn lembra que o Profeta também falou de paz. Enfrente Ysolde para medir a palavra dela.", "O teste da honra: Bram por Brasão contra Durgan, o ferreiro dos Anões, sem truques. Vença para mostrar a força de Brasão.", "O Grimório foi achado aberto, com uma folha verde entre as páginas. Os Bárbaros culpam Verdélia, e Aldren cede ao medo do povo: expulse a comitiva.", "Com a espada na mão, Aldren abriu o portal atrás dos drones. Derrube as estações de Nexo que espionam Brasão.", "Na última estação, Eco, a mente do Grimório de Nexo, avisa que a Chave não vai salvar ninguém. Vença a guarda da estação para ouvir o resto.", "A Chave precisa dos quatro Grimórios e entregaria os outros mundos à Fome. Ataque os tubos e máquinas que alimentam a Chave.", "A guarda da Diretora persegue Kesh e os Mutantes. Brasão deve o gigante a eles: fique na frente e proteja os Mutantes.", "Aldren foi a Verdélia pedir perdão a Ysolde, mas os Orcs não aceitam. Vença sem humilhar ninguém e mostre que o rei veio em paz.", "Grosha Dente-de-Musgo desafia Aldren: só um rei que luta de frente pode ser perdoado. Vença o duelo com honra.", "Brasão e Verdélia marcham juntos contra os tubos que sugam a seiva da Árvore-Mãe. Derrube a guarda de Nexo que protege os tubos.", "Sora-7 descobriu a aliança e mandou a guarda defender o último tubo. Destrua-o e devolva a seiva à Árvore-Mãe.", "Vaelith vendeu a Nexo a página roubada, e Morvane chamou Aldren às criptas. Os mortos que guardam as escadas não deixam ninguém passar: abra caminho.", "Os Cultistas que sobraram defendem as escadas de osso. Vença-os para chegar até Morvane.", "Morvane revelou o segundo verso: no fim do ano, os quatro reis vão se enfrentar e o mundo do último a cair será devorado. Ela quer testar se Aldren foge do fim.", "Morvane quer ter certeza de que Aldren aguenta o último dia. Enfrente a própria Necromante-Mor, com todo o poder de Ossário.", "No Tabuleiro Vazio, o mundo do rei que cair por último será devorado. Aldren começa por Sora-7, para provar que um povo unido vale mais que um cálculo.", "Agora Ysolde. Aldren deve a ela um perdão e uma vida, e ela avisou que não vai facilitar.", "Só resta Morvane. Se ela cair por último, Ossário será devorado, e ela exige que Aldren lute como quem honra."];
+function missao(i){const f=FLAT[i],a=D.acts[f.ai],cs=preDe(f.ai,f.bi),sc=S[cs[cs.length-1]],img=sc&&sc.i[sc.i.length-1];
+ const tag=a.fin?['Primeiro rei','Segundo rei','Último rei'][f.bi]:(f.ai===0?RULE[f.rule]:'');
+ const s=tela('missao',`<div class="ms-bg" style="background-image:url('${img?IMG(img,720,1280):''}')"></div><div class="ms-sh"></div>
+ <div class="ms-c"><small>${a.n} · Batalha ${f.bi+1} de ${a.b.length}</small><h2>${f.t}</h2>${tag?`<span class="ms-tg">${tag}</span>`:''}<p>${MOTIVO[i]||''}</p>
+ <button class="primary" id="msGo">LUTAR</button><button class="sec" id="msVt">Trilha</button></div>`);
+ s.className='scr';show('missao');q('msGo').onclick=()=>lutar(i);q('msVt').onclick=()=>abre('trilha')}
 function lutar(i){const f=FLAT[i];HX.run={i,rule:f.rule,opp:f.opp};if(LV0===null)LV0=LV;LV=Math.min(4,f.lv);ME='w';MODE='ai';PICK={step:2,w:'brasao',b:f.opp,cur:null};startGame();
  setTimeout(()=>dia(D.acts[f.ai].n+' · Batalha '+(f.bi+1),f.t+(f.ai===0?' · '+RULE[f.rule]:'')),400)}
 {const o=newGame;newGame=function(pw,pb){const s=o(pw,pb);if(HX.run){const r=HX.run.rule;if(r==='sem'){s.deck=s.deck.filter(c=>c.k==='n');for(const c of['w','b']){const n=s.hand[c].length;s.hand[c]=s.hand[c].filter(x=>x.k==='n');draw(s,c,n-s.hand[c].length)}}if(r==='sem'||r==='mag')s.np={w:1,b:1}}return s}}
@@ -2122,7 +2129,7 @@ function lutar(i){const f=FLAT[i];HX.run={i,rule:f.rule,opp:f.opp};if(LV0===null
   let b=q('hxCont');if(!b){b=document.createElement('button');b.id='hxCont';b.className='primary hx-fb';b.style.maxWidth='280px';fim.insertBefore(b,q('denovo'))}
   b.style.display=ganhou?'':'none';b.textContent=i+1>=TOTAL&&ganhou?'VER O FINAL':'CONTINUAR';
   q('denovo').textContent=ganhou?'JOGAR DE NOVO':'TENTAR DE NOVO';q('voltar').textContent='Trilha';
-  b.onclick=()=>{vfClear();OVER=true;const fimAto=f.bi===D.acts[f.ai].b.length-1;const seg=()=>{if(i+1<TOTAL&&P.br===i+1){const n=FLAT[i+1];cenas(preDe(n.ai,n.bi),()=>lutar(i+1),D.acts[n.ai].n+' · '+n.t)}else{HX.run=null;abre('trilha')}};
+  b.onclick=()=>{vfClear();OVER=true;const fimAto=f.bi===D.acts[f.ai].b.length-1;const seg=()=>{if(i+1<TOTAL&&P.br===i+1){const n=FLAT[i+1];cenas(preDe(n.ai,n.bi),()=>missao(i+1),D.acts[n.ai].n+' · '+n.t)}else{HX.run=null;abre('trilha')}};
    if(fimAto)cenas(posDe(f.ai),()=>{if(D.acts[f.ai].fin){P.fim=1;salva();HX.run=null;abre('trilha')}else seg()},D.acts[f.ai].n+' · fim');else seg()};
  }else{q('denovo').textContent='REVANCHE';q('voltar').textContent='Menu'}
  return r}}
