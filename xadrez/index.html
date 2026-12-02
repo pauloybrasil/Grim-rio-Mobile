@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xadrez de Grimório v97</title>
+<title>Xadrez de Grimório v98</title>
 
 
 <style>
@@ -810,7 +810,7 @@ body.review #duelo .dock .actions,body.review #duelo .hint{opacity:.35;pointer-e
 #board .sq.kdz{box-shadow:inset 0 0 0 3px rgba(230,60,50,.85),inset 0 0 18px rgba(230,60,50,.55)!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="historia.css?v=97">
+<link rel="stylesheet" href="historia.css?v=98">
 <script src="dados-historia.js?v=95"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -2180,7 +2180,7 @@ function zoom(src){const d=document.createElement('div');d.className='hx-zoom';d
 
 // ---------- ajustes ----------
 window.hxAjMz=()=>{if(q('ajustes')&&q('ajustes').classList.contains('on'))telaAj()};
-function telaAj(){const it=[['pcs','Temas das peças',ICO.pcs],['tab','Tabuleiro',ICO.tab],['niv','Nível do oponente',ICO.niv],['som','Som e música',ICO.som],['log','Log de partida',ICO.log]];
+function telaAj(){const it=[['pcs','Peças: tamanho, temas e visual',ICO.pcs],['tab','Tabuleiro',ICO.tab],['niv','Nível do oponente',ICO.niv],['som','Som e música',ICO.som],['log','Log de partida',ICO.log]];
  tela('ajustes',`${topo('Ajustes')}<div class="hx-body"><div class="hx-aj">${window.hxMzHTML?window.hxMzHTML():''}${it.map(([k,n,i])=>`<button data-aj="${k}">${i}${n}</button>`).join('')}<button id="ajZera">${ICO.back}Recomeçar a história</button></div></div>`);
  q('ajustes').querySelectorAll('[data-aj]').forEach(b=>b.onclick=()=>{try{openPanel(b.dataset.aj)}catch(e){toast('Abra uma partida para ver este ajuste')}});
  q('ajZera').onclick=()=>pop('<h4>Recomeçar a história de Brasão?</h4><button class="primary" data-o="s">Recomeçar</button><button class="sec" data-o="x">Cancelar</button>',()=>{P={pro:0,br:0,vit:0,der:0,vistas:[],fim:0};salva();atualizaMenu();toast('História recomeçada')})}
@@ -2328,6 +2328,15 @@ window.mzEspada=(c,n)=>espada(hudEl(c)&&hudEl(c).querySelector('.clk'),n||2);
   for(const c of['w','b']){const dn=(prev.hp[c]||0)-(ns.hp[c]||0);if(dn>0&&ns.hp[c]>0&&prev.th[OP(c)]==='brasao')setTimeout(()=>espada(hudEl(c)&&hudEl(c).querySelector('.clk'),dn),300)}}}catch(e){console.error(e)}
  return o.apply(this,arguments)}}
 if(window.__hx)window.__hx.cm=ns=>commit(ns);
+// ---- tamanho das peças (largura e altura) ----
+const PSZ=Object.assign({w:1,h:1},(()=>{try{return JSON.parse(localStorage.getItem('xg-psz'))||{}}catch(e){return {}}})());
+const pszAp=()=>{document.body.style.setProperty('--pW',PSZ.w);document.body.style.setProperty('--pH',PSZ.h);document.querySelectorAll('[data-psz]').forEach(r=>{const k=r.dataset.psz;if(k!=='a')r.value=PSZ[k];const v=r.parentNode.querySelector('b');if(v)v.textContent=Math.round((k==='a'?(PSZ.w+PSZ.h)/2:PSZ[k])*100)+'%'})};
+const pszSalva=()=>{try{localStorage.setItem('xg-psz',JSON.stringify(PSZ))}catch(e){}};
+{const o=pcsHTML;pcsHTML=function(){const r=(k,n,v)=>`<label class="vrow psz"><span>${n}</span><input type="range" min=".6" max="1.8" step=".02" value="${v}" data-psz="${k}"><b>${Math.round(v*100)}%</b></label>`;
+ return `<div class="vis pszb"><h4>Tamanho das peças</h4>${r('a','Tamanho',(PSZ.w+PSZ.h)/2)}${r('w','Largura',PSZ.w)}${r('h','Altura',PSZ.h)}<button class="vol" data-psz0="1">Voltar ao padrão</button></div>`+o.apply(this,arguments)}}
+document.addEventListener('input',e=>{const r=e.target.closest('[data-psz]');if(!r)return;const v=+r.value,k=r.dataset.psz;if(k==='a'){const m=(PSZ.w+PSZ.h)/2||1;PSZ.w=+(PSZ.w*v/m).toFixed(3);PSZ.h=+(PSZ.h*v/m).toFixed(3)}else PSZ[k]=v;pszSalva();pszAp()},true);
+document.addEventListener('click',e=>{if(!e.target.closest('[data-psz0]'))return;e.stopPropagation();PSZ.w=1;PSZ.h=1;pszSalva();document.querySelectorAll('[data-psz="a"]').forEach(r=>r.value=1);pszAp()},true);
+pszAp();
 })();
 
 /*HX-FIM*/

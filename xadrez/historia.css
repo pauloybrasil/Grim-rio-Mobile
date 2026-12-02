@@ -167,4 +167,11 @@ body.mz #board .pc.mzp.mzd{filter:drop-shadow(0 0 2px #e8d9b0aa) drop-shadow(0 3
 /* peças maiores, podendo passar da casa */
 body.mz #board{overflow:visible!important}
 body.mz #board .sq{overflow:visible}
-body.mz #board .pc.mzp{overflow:visible;scale:1.45;transform-origin:50% 80%;position:relative;z-index:2;pointer-events:none}
+body.mz #board .pc.mzp{overflow:visible;scale:calc(1.45*var(--pW,1)) calc(1.45*var(--pH,1));transform-origin:50% 80%;position:relative;z-index:2;pointer-events:none}
+
+/* v98 tamanho das peças */
+#board .sq .pc,.tprev .sq .pc{scale:var(--pW,1) var(--pH,1);transform-origin:50% 80%;overflow:visible}
+body.mz #board .sq .pc.mzp{scale:calc(1.45*var(--pW,1)) calc(1.45*var(--pH,1))}
+.pszb h4{margin:4px 0 6px}
+.vrow.psz b{min-width:44px;text-align:right;font-size:12px;opacity:.85}
+.vrow.psz{display:flex!important;align-items:center;gap:8px}.vrow.psz span{flex:0 0 70px}.vrow.psz input{flex:1;min-width:0}
