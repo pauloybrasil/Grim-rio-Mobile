@@ -165,8 +165,9 @@ function telaCol(){const ord=['brasao','ossario','verdelia','nexo','aurea','fera
 function zoom(src){const d=document.createElement('div');d.className='hx-zoom';d.innerHTML=`<img src="${src}" alt="">`;d.onclick=()=>d.remove();document.body.appendChild(d)}
 
 // ---------- ajustes ----------
+window.hxAjMz=()=>{if(q('ajustes')&&q('ajustes').classList.contains('on'))telaAj()};
 function telaAj(){const it=[['pcs','Temas das peças',ICO.pcs],['tab','Tabuleiro',ICO.tab],['niv','Nível do oponente',ICO.niv],['som','Som e música',ICO.som],['log','Log de partida',ICO.log]];
- tela('ajustes',`${topo('Ajustes')}<div class="hx-body"><div class="hx-aj">${it.map(([k,n,i])=>`<button data-aj="${k}">${i}${n}</button>`).join('')}<button id="ajZera">${ICO.back}Recomeçar a história</button></div></div>`);
+ tela('ajustes',`${topo('Ajustes')}<div class="hx-body"><div class="hx-aj">${window.hxMzHTML?window.hxMzHTML():''}${it.map(([k,n,i])=>`<button data-aj="${k}">${i}${n}</button>`).join('')}<button id="ajZera">${ICO.back}Recomeçar a história</button></div></div>`);
  q('ajustes').querySelectorAll('[data-aj]').forEach(b=>b.onclick=()=>{try{openPanel(b.dataset.aj)}catch(e){toast('Abra uma partida para ver este ajuste')}});
  q('ajZera').onclick=()=>pop('<h4>Recomeçar a história de Brasão?</h4><button class="primary" data-o="s">Recomeçar</button><button class="sec" data-o="x">Cancelar</button>',()=>{P={pro:0,br:0,vit:0,der:0,vistas:[],fim:0};salva();atualizaMenu();toast('História recomeçada')})}
 
@@ -188,4 +189,41 @@ function telaRank(){let h=topo('Ranking','Pontos da História');
 
 // teste rápido: ?hx=N libera até a batalha N
 try{const m=location.search.match(/[?&]hx=(\d+)/);if(m){P.br=Math.min(TOTAL,+m[1]);P.pro=1;salva();atualizaMenu()}}catch(e){}
+})();
+
+// ===== v96 — mesa viva de Brasão e Ossário no jogo (fundo, moldura, casas, elementos e peças novas) =====
+(function(){
+const q=id=>document.getElementById(id);
+const MZA={brasao:{mesa:'mz/mesa-bra-v6.webp',mold:'mz/mold-bra.webp',a:'mz/sq-bra-a.webp',b:'mz/sq-bra-b.webp'},ossario:{mesa:'mz/mesa-oss.webp',mold:'mz/mold-oss.webp',a:'mz/sq-oss-a.webp',b:'mz/sq-oss-b.webp'}};
+const MZH={k:94,q:90,r:80,b:86,n:84,p:70};
+const NOMES=['Escudo','Estátua','Clássica'];
+let MZ={on:1,t:0};try{Object.assign(MZ,JSON.parse(localStorage.getItem('xg-mz')||'{}'))}catch(e){}
+const salva=()=>{try{localStorage.setItem('xg-mz',JSON.stringify(MZ))}catch(e){}};
+const lados=()=>{if(!G)return null;const top=MODE==='ai'?OP(ME):'b';return{top,bot:OP(top)}};
+window.MZIMG=p=>{if(!MZ.on||!G||!G.th||!p||!p.t||!p.c)return null;const pl=G.th[p.c];
+ if(pl==='ossario')return{h:`mz/pc-oss1${p.t}.webp`,z:MZH[p.t],sx:1.25};
+ if(pl==='brasao'){let v=MZ.t;const o=G.th[OP(p.c)]==='brasao';let d=0;if(o){const L=lados();if(L&&p.c===L.top)d=1}return{h:`mz/pc-bra${v+1}${p.t}.webp`,z:MZH[p.t],sx:v===2?1.15:1.25,d}}
+ return null};
+function mesa(){const d=q('duelo');if(!d)return;const on=MZ.on&&G&&G.th&&d.classList.contains('on');document.body.classList.toggle('mz',!!on);
+ let bg=q('mzBg');if(!on){if(bg)bg.style.display='none';const f=q('mzFr');if(f)f.style.display='none';return}
+ const L=lados(),T=MZA[G.th[L.top]],B=MZA[G.th[L.bot]];
+ document.body.classList.toggle('mzT',!!T);document.body.classList.toggle('mzB',!!B);
+ const st=document.body.style;if(T){st.setProperty('--mzTa',`url(${T.a})`);st.setProperty('--mzTb',`url(${T.b})`)}if(B){st.setProperty('--mzBa',`url(${B.a})`);st.setProperty('--mzBb',`url(${B.b})`)}
+ const key=G.th[L.top]+'|'+G.th[L.bot];
+ if(!bg){bg=document.createElement('div');bg.id='mzBg';d.insertBefore(bg,d.firstChild)}bg.style.display='';
+ if(bg.dataset.k!==key){bg.dataset.k=key;const vel=pl=>pl==='brasao'?`<img class="mzEl" src="mz/el-vela.webp" style="left:.5%;top:57%;width:16.5%;animation:tilt 5s ease-in-out infinite" alt=""><img class="mzEl" src="mz/el-vela.webp" style="left:82.5%;top:58%;width:16.5%;transform:scaleX(-1);animation:tilt 6s ease-in-out infinite reverse" alt=""><i class="mzGl" style="left:-2%;top:60%"></i><i class="mzGl" style="left:80%;top:61%"></i>`:'';
+  bg.innerHTML=`<div class="mzH mzTop">${T?`<img class="mzM" src="${T.mesa}" alt="">${vel(G.th[L.top])}`:''}</div><div class="mzH mzBot">${B?`<img class="mzM" src="${B.mesa}" alt="">${vel(G.th[L.bot])}`:''}</div>`}
+ const w=d.querySelector('.bwrap'),b=q('board');if(!w||!b)return;let fr=q('mzFr');
+ if(!fr){fr=document.createElement('div');fr.id='mzFr';w.insertBefore(fr,w.firstChild)}fr.style.display='';
+ if(fr.dataset.k!==key){fr.dataset.k=key;const els=pl=>pl==='brasao'?`<img class="mzEl" src="mz/el-estandarte.webp" style="left:43%;top:86%;width:14%;transform-origin:50% 0;animation:sway 3.6s ease-in-out infinite" alt=""><img class="mzEl" src="mz/el-elmo-canto.webp" style="left:-.5%;top:83.5%;width:17%;animation:glint 4s linear infinite" alt=""><img class="mzEl" src="mz/el-elmo-canto.webp" style="left:83.5%;top:83.5%;width:17%;animation:glint 4s linear infinite;animation-delay:-2s" alt=""><img class="mzEl" src="mz/el-corneta.webp" style="left:28%;top:88%;width:16%;animation:tilt 5.5s ease-in-out infinite" alt=""><img class="mzEl" src="mz/el-corneta.webp" style="left:56%;top:88%;width:16%;transform:scaleX(-1);animation:tilt 5s ease-in-out infinite reverse" alt="">`:'';
+  fr.innerHTML=`${T?`<img class="mzF mzFT" src="${T.mold}" alt="">`:''}${B?`<img class="mzF mzFB" src="${B.mold}" alt="">`:''}${els(G.th[L.bot])}`}
+ const rw=w.getBoundingClientRect(),rb=b.getBoundingClientRect(),S=rb.width/0.788;
+ fr.style.width=S+'px';fr.style.height=S+'px';fr.style.left=(rb.left-rw.left+rb.width/2-S/2)+'px';fr.style.top=(rb.top-rw.top+rb.height/2-S/2)+'px'}
+window.mzMesa=mesa;
+{const o=render;render=function(){const r=o.apply(this,arguments);try{mesa()}catch(e){}return r}}
+{const o=show;show=function(id){const r=o.apply(this,arguments);try{mesa()}catch(e){}return r}}
+addEventListener('resize',()=>{try{mesa()}catch(e){}});
+// ajustes: liga/desliga e escolhe as peças de Brasão
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mz]');if(!b)return;if(b.dataset.mz==='on'){MZ.on=MZ.on?0:1}else MZ.t=(MZ.t+1)%3;salva();b.closest('.hx-aj')&&window.hxAjMz&&window.hxAjMz();if(G)render();toast(b.dataset.mz==='on'?(MZ.on?'Mesa viva ligada':'Mesa viva desligada'):'Peças de Brasão: '+NOMES[MZ.t])});
+window.hxMzHTML=()=>`<button data-mz="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 12h18"/></svg>Mesa viva dos planetas<b style="margin-left:auto;color:var(--gold);font-size:13px">${MZ.on?'Ligada':'Desligada'}</b></button><button data-mz="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 20h6M8 17h8l-1-4h-6zM12 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg>Peças de Brasão<b style="margin-left:auto;color:var(--gold);font-size:13px">${NOMES[MZ.t]}</b></button>`;
 })();

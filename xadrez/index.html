@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xadrez de Grimório v95</title>
+<title>Xadrez de Grimório v96</title>
 
 
 <style>
@@ -810,7 +810,7 @@ body.review #duelo .dock .actions,body.review #duelo .hint{opacity:.35;pointer-e
 #board .sq.kdz{box-shadow:inset 0 0 0 3px rgba(230,60,50,.85),inset 0 0 18px rgba(230,60,50,.55)!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="historia.css?v=95">
+<link rel="stylesheet" href="historia.css?v=96">
 <script src="dados-historia.js?v=95"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -1273,7 +1273,7 @@ const PSETS=[{n:'Ouro e aço',d:'Ouro com rubis contra aço escuro com chama vio
 const PFX={brasao:'b',ossario:'o'};const PZ={p:70,b:82,r:80,n:84,q:90,k:95},PY=t=>97-Math.max(0,(100-PZ[t])*.3);
 let PSTY=5;try{const v=localStorage.getItem('xg-tema3');if(v!==null)PSTY=Math.min(5,Math.max(0,+v||0))}catch(e){}
 let PNEW=(()=>{try{const v=localStorage.getItem('xg-pnew');return v===null?-1:+v}catch(e){return -1}})();
-const pSVG=(p,num,kind,set)=>{const s=set!=null?set:PSTY,nw=set==null&&PNEW>=0||set!=null&&set>=100,ni=set!=null&&set>=100?set-100:PNEW;return `<svg viewBox="0 0 100 100" class="pc ${p.c} pim p7" aria-hidden="true"><image href="${nw?`pc/n${ni}${p.t}.webp" filter="url(#pk${p.c})`:`pc/h${s+1}${p.c==='w'?'w':'k'}${p.t}.webp`}" x="-7" y="${PY(p.t)-(!nw&&p.c==='w'&&p.t==='b'?90:PZ[p.t])}" width="114" height="${!nw&&p.c==='w'&&p.t==='b'?90:PZ[p.t]}" preserveAspectRatio="xMidYMax meet"/>${num!=null?`<text x="50" y="${NY[p.t]+9}" class="nm ${kind}">${num}</text>`:''}</svg>`};
+const pSVG=(p,num,kind,set)=>{const mz=set==null&&window.MZIMG?window.MZIMG(p):null;if(mz)return `<svg viewBox="0 0 100 100" class="pc ${p.c} pim p7 mzp ${mz.d?'mzd':''}" aria-hidden="true"><image href="${mz.h}" x="0" y="${(100-mz.z)/2}" width="100" height="${mz.z}" preserveAspectRatio="xMidYMid meet" transform="translate(50 50) scale(${mz.sx} 1) translate(-50 -50)"/>${num!=null?`<text x="50" y="${NY[p.t]+9}" class="nm ${kind}">${num}</text>`:''}</svg>`;const s=set!=null?set:PSTY,nw=set==null&&PNEW>=0||set!=null&&set>=100,ni=set!=null&&set>=100?set-100:PNEW;return `<svg viewBox="0 0 100 100" class="pc ${p.c} pim p7" aria-hidden="true"><image href="${nw?`pc/n${ni}${p.t}.webp" filter="url(#pk${p.c})`:`pc/h${s+1}${p.c==='w'?'w':'k'}${p.t}.webp`}" x="-7" y="${PY(p.t)-(!nw&&p.c==='w'&&p.t==='b'?90:PZ[p.t])}" width="114" height="${!nw&&p.c==='w'&&p.t==='b'?90:PZ[p.t]}" preserveAspectRatio="xMidYMax meet"/>${num!=null?`<text x="50" y="${NY[p.t]+9}" class="nm ${kind}">${num}</text>`:''}</svg>`};
 const icon=id=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[id]}</svg>`;
 const ROCK='<svg class="rock" viewBox="0 0 100 100"><path d="M10 84L20 40 42 20 68 24 88 50 86 86z" fill="#2b1c18" stroke="#ff7a2f" stroke-width="3"/><path d="M26 66l16-14 12 10 16-16M44 34l6 12" fill="none" stroke="#ffa040" stroke-width="3.5" stroke-linecap="round"/></svg>';
 const VINE='<svg class="vine" viewBox="0 0 100 100"><path d="M8 96c14-20 6-34 26-40s30 10 40-6 6-24 18-30M20 98c10-10 30-8 40-22" fill="none" stroke="#3f9a4a" stroke-width="5" stroke-linecap="round"/><path d="M34 56c-6-6-4-12 2-14M70 52c6-4 12-2 12 4M58 78c0 6 6 8 10 6" fill="#62c46f" stroke="#2c6e35" stroke-width="2"/></svg>';
@@ -1704,7 +1704,7 @@ function dbgDom(ns){if(G!==ns||UI.bt)return;const o=[];for(let i=0;i<64;i++){con
 window.addEventListener('error',e=>dbgPush(`ERRO JS: ${e.message} @${(e.filename||'').split('/').pop()}:${e.lineno}`,1));
 window.addEventListener('unhandledrejection',e=>dbgPush('ERRO JS (promise): '+(e.reason&&e.reason.message||e.reason),1));
 {const _c=commit;commit=function(ns){window.UNDOLK=Date.now()+1800;const pb=document.getElementById('pass');if(pb){pb.classList.add('lk');setTimeout(()=>pb.classList.remove('lk'),1800)}const LM=window.__LM;window.__LM=null;const prev=G;const r=_c(ns);dbgLog(prev,ns,LM);return r}}
-function dbgText(){return `XADREZ DE GRIMÓRIO · LOG · versão v95 · ${new Date().toLocaleString('pt-BR')} · modo ${MODE} · você ${ME} · nível ${LV} · ${DBG.n} registros · ${DBG.bad} com problema\nPeças: cor+letra+ataque/defesa#id (P peão C cavalo B bispo T torre D dama R rei com a vida)\n`+DBG.L.join('\n')}
+function dbgText(){return `XADREZ DE GRIMÓRIO · LOG · versão v96 · ${new Date().toLocaleString('pt-BR')} · modo ${MODE} · você ${ME} · nível ${LV} · ${DBG.n} registros · ${DBG.bad} com problema\nPeças: cor+letra+ataque/defesa#id (P peão C cavalo B bispo T torre D dama R rei com a vida)\n`+DBG.L.join('\n')}
 function dbgHTML(){return `<div class="dbg"><p>${DBG.n} registros · <b>${DBG.bad}</b> com problema</p><div class="dbgb"><button class="primary" id="dbgCp">COPIAR LOG</button><button class="sec" id="dbgCl">Limpar</button></div><textarea id="dbgT" readonly>${dbgText().replace(/</g,'&lt;')}</textarea></div>`}
 document.addEventListener('click',e=>{if(e.target.id==='dbgCp'){const t=dbgText(),ta=document.getElementById('dbgT');const ok=()=>toast('Log copiado: cole no chat');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>{ta.select();document.execCommand('copy');ok()});else{ta.select();document.execCommand('copy');ok()}}
  if(e.target.id==='dbgCl'){DBG.L=[];DBG.n=0;DBG.bad=0;openPanel('log')}},true);
@@ -2179,8 +2179,9 @@ function telaCol(){const ord=['brasao','ossario','verdelia','nexo','aurea','fera
 function zoom(src){const d=document.createElement('div');d.className='hx-zoom';d.innerHTML=`<img src="${src}" alt="">`;d.onclick=()=>d.remove();document.body.appendChild(d)}
 
 // ---------- ajustes ----------
+window.hxAjMz=()=>{if(q('ajustes')&&q('ajustes').classList.contains('on'))telaAj()};
 function telaAj(){const it=[['pcs','Temas das peças',ICO.pcs],['tab','Tabuleiro',ICO.tab],['niv','Nível do oponente',ICO.niv],['som','Som e música',ICO.som],['log','Log de partida',ICO.log]];
- tela('ajustes',`${topo('Ajustes')}<div class="hx-body"><div class="hx-aj">${it.map(([k,n,i])=>`<button data-aj="${k}">${i}${n}</button>`).join('')}<button id="ajZera">${ICO.back}Recomeçar a história</button></div></div>`);
+ tela('ajustes',`${topo('Ajustes')}<div class="hx-body"><div class="hx-aj">${window.hxMzHTML?window.hxMzHTML():''}${it.map(([k,n,i])=>`<button data-aj="${k}">${i}${n}</button>`).join('')}<button id="ajZera">${ICO.back}Recomeçar a história</button></div></div>`);
  q('ajustes').querySelectorAll('[data-aj]').forEach(b=>b.onclick=()=>{try{openPanel(b.dataset.aj)}catch(e){toast('Abra uma partida para ver este ajuste')}});
  q('ajZera').onclick=()=>pop('<h4>Recomeçar a história de Brasão?</h4><button class="primary" data-o="s">Recomeçar</button><button class="sec" data-o="x">Cancelar</button>',()=>{P={pro:0,br:0,vit:0,der:0,vistas:[],fim:0};salva();atualizaMenu();toast('História recomeçada')})}
 
@@ -2202,6 +2203,43 @@ function telaRank(){let h=topo('Ranking','Pontos da História');
 
 // teste rápido: ?hx=N libera até a batalha N
 try{const m=location.search.match(/[?&]hx=(\d+)/);if(m){P.br=Math.min(TOTAL,+m[1]);P.pro=1;salva();atualizaMenu()}}catch(e){}
+})();
+
+// ===== v96 — mesa viva de Brasão e Ossário no jogo (fundo, moldura, casas, elementos e peças novas) =====
+(function(){
+const q=id=>document.getElementById(id);
+const MZA={brasao:{mesa:'mz/mesa-bra-v6.webp',mold:'mz/mold-bra.webp',a:'mz/sq-bra-a.webp',b:'mz/sq-bra-b.webp'},ossario:{mesa:'mz/mesa-oss.webp',mold:'mz/mold-oss.webp',a:'mz/sq-oss-a.webp',b:'mz/sq-oss-b.webp'}};
+const MZH={k:94,q:90,r:80,b:86,n:84,p:70};
+const NOMES=['Escudo','Estátua','Clássica'];
+let MZ={on:1,t:0};try{Object.assign(MZ,JSON.parse(localStorage.getItem('xg-mz')||'{}'))}catch(e){}
+const salva=()=>{try{localStorage.setItem('xg-mz',JSON.stringify(MZ))}catch(e){}};
+const lados=()=>{if(!G)return null;const top=MODE==='ai'?OP(ME):'b';return{top,bot:OP(top)}};
+window.MZIMG=p=>{if(!MZ.on||!G||!G.th||!p||!p.t||!p.c)return null;const pl=G.th[p.c];
+ if(pl==='ossario')return{h:`mz/pc-oss1${p.t}.webp`,z:MZH[p.t],sx:1.25};
+ if(pl==='brasao'){let v=MZ.t;const o=G.th[OP(p.c)]==='brasao';let d=0;if(o){const L=lados();if(L&&p.c===L.top)d=1}return{h:`mz/pc-bra${v+1}${p.t}.webp`,z:MZH[p.t],sx:v===2?1.15:1.25,d}}
+ return null};
+function mesa(){const d=q('duelo');if(!d)return;const on=MZ.on&&G&&G.th&&d.classList.contains('on');document.body.classList.toggle('mz',!!on);
+ let bg=q('mzBg');if(!on){if(bg)bg.style.display='none';const f=q('mzFr');if(f)f.style.display='none';return}
+ const L=lados(),T=MZA[G.th[L.top]],B=MZA[G.th[L.bot]];
+ document.body.classList.toggle('mzT',!!T);document.body.classList.toggle('mzB',!!B);
+ const st=document.body.style;if(T){st.setProperty('--mzTa',`url(${T.a})`);st.setProperty('--mzTb',`url(${T.b})`)}if(B){st.setProperty('--mzBa',`url(${B.a})`);st.setProperty('--mzBb',`url(${B.b})`)}
+ const key=G.th[L.top]+'|'+G.th[L.bot];
+ if(!bg){bg=document.createElement('div');bg.id='mzBg';d.insertBefore(bg,d.firstChild)}bg.style.display='';
+ if(bg.dataset.k!==key){bg.dataset.k=key;const vel=pl=>pl==='brasao'?`<img class="mzEl" src="mz/el-vela.webp" style="left:.5%;top:57%;width:16.5%;animation:tilt 5s ease-in-out infinite" alt=""><img class="mzEl" src="mz/el-vela.webp" style="left:82.5%;top:58%;width:16.5%;transform:scaleX(-1);animation:tilt 6s ease-in-out infinite reverse" alt=""><i class="mzGl" style="left:-2%;top:60%"></i><i class="mzGl" style="left:80%;top:61%"></i>`:'';
+  bg.innerHTML=`<div class="mzH mzTop">${T?`<img class="mzM" src="${T.mesa}" alt="">${vel(G.th[L.top])}`:''}</div><div class="mzH mzBot">${B?`<img class="mzM" src="${B.mesa}" alt="">${vel(G.th[L.bot])}`:''}</div>`}
+ const w=d.querySelector('.bwrap'),b=q('board');if(!w||!b)return;let fr=q('mzFr');
+ if(!fr){fr=document.createElement('div');fr.id='mzFr';w.insertBefore(fr,w.firstChild)}fr.style.display='';
+ if(fr.dataset.k!==key){fr.dataset.k=key;const els=pl=>pl==='brasao'?`<img class="mzEl" src="mz/el-estandarte.webp" style="left:43%;top:86%;width:14%;transform-origin:50% 0;animation:sway 3.6s ease-in-out infinite" alt=""><img class="mzEl" src="mz/el-elmo-canto.webp" style="left:-.5%;top:83.5%;width:17%;animation:glint 4s linear infinite" alt=""><img class="mzEl" src="mz/el-elmo-canto.webp" style="left:83.5%;top:83.5%;width:17%;animation:glint 4s linear infinite;animation-delay:-2s" alt=""><img class="mzEl" src="mz/el-corneta.webp" style="left:28%;top:88%;width:16%;animation:tilt 5.5s ease-in-out infinite" alt=""><img class="mzEl" src="mz/el-corneta.webp" style="left:56%;top:88%;width:16%;transform:scaleX(-1);animation:tilt 5s ease-in-out infinite reverse" alt="">`:'';
+  fr.innerHTML=`${T?`<img class="mzF mzFT" src="${T.mold}" alt="">`:''}${B?`<img class="mzF mzFB" src="${B.mold}" alt="">`:''}${els(G.th[L.bot])}`}
+ const rw=w.getBoundingClientRect(),rb=b.getBoundingClientRect(),S=rb.width/0.788;
+ fr.style.width=S+'px';fr.style.height=S+'px';fr.style.left=(rb.left-rw.left+rb.width/2-S/2)+'px';fr.style.top=(rb.top-rw.top+rb.height/2-S/2)+'px'}
+window.mzMesa=mesa;
+{const o=render;render=function(){const r=o.apply(this,arguments);try{mesa()}catch(e){}return r}}
+{const o=show;show=function(id){const r=o.apply(this,arguments);try{mesa()}catch(e){}return r}}
+addEventListener('resize',()=>{try{mesa()}catch(e){}});
+// ajustes: liga/desliga e escolhe as peças de Brasão
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mz]');if(!b)return;if(b.dataset.mz==='on'){MZ.on=MZ.on?0:1}else MZ.t=(MZ.t+1)%3;salva();b.closest('.hx-aj')&&window.hxAjMz&&window.hxAjMz();if(G)render();toast(b.dataset.mz==='on'?(MZ.on?'Mesa viva ligada':'Mesa viva desligada'):'Peças de Brasão: '+NOMES[MZ.t])});
+window.hxMzHTML=()=>`<button data-mz="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 12h18"/></svg>Mesa viva dos planetas<b style="margin-left:auto;color:var(--gold);font-size:13px">${MZ.on?'Ligada':'Desligada'}</b></button><button data-mz="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 20h6M8 17h8l-1-4h-6zM12 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg>Peças de Brasão<b style="margin-left:auto;color:var(--gold);font-size:13px">${NOMES[MZ.t]}</b></button>`;
 })();
 
 /*HX-FIM*/
