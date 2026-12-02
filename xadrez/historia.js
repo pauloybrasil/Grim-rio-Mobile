@@ -118,6 +118,28 @@ function restauraLV(){if(LV0!==null){LV=LV0;LV0=null}}
 
 // ---------- cena narrada ----------
 let CZ=null;
+// sincroniza legenda com a voz: acha as pausas reais do áudio e casa com o fim de cada frase
+const CZT=(()=>{try{return JSON.parse(localStorage.getItem('xg-czt2'))||{}}catch(e){return {}}})();
+async function pausas(c,fs){if(CZT[c]&&CZT[c].n===fs.length)return CZT[c];
+ const buf=await (await fetch(AUD(c))).arrayBuffer();const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;const ac=new AC(1,44100,44100);
+ const ab=await new Promise((ok,no)=>{const r=ac.decodeAudioData(buf,ok,no);if(r&&r.then)r.then(ok,no)});
+ const d=ab.getChannelData(0),sr=ab.sampleRate,F=Math.round(sr*.02),n=Math.floor(d.length/F),e=new Float32Array(n);
+ for(let i=0;i<n;i++){let s=0;for(let j=i*F,k=j+F;j<k;j++)s+=d[j]*d[j];e[i]=Math.sqrt(s/F)}
+ const srt=Array.from(e).sort((a,b)=>a-b),thr=Math.max(.004,srt[Math.floor(n*.95)]*.09);
+ let a=0;while(a<n&&e[a]<thr)a++;let z=n-1;while(z>0&&e[z]<thr)z--;const ini=a*.02,fimV=(z+1)*.02,dur=n*.02;
+ const gaps=[];let g=-1;for(let i=a;i<=z;i++){if(e[i]<thr){if(g<0)g=i}else if(g>=0){if(i-g>=8)gaps.push([g*.02,i*.02]);g=-1}}
+ const tot=fs.reduce((x,y)=>x+y.length,0);let acc=0;const exp=fs.slice(0,-1).map(f=>{acc+=f.length;return ini+(fimV-ini)*acc/tot});
+ // programação dinâmica: cada fim de frase pega uma pausa, em ordem, perto do esperado e preferindo pausas longas
+ const K=exp.length,M=gaps.length,INF=1e9,L=fimV-ini||1;let best=[];
+ if(K&&M){const C=(k,j)=>Math.abs((gaps[j][0]+gaps[j][1])/2-exp[k])/L-.08*Math.min(1,(gaps[j][1]-gaps[j][0])/.6),SK=.6;
+  const dp=Array.from({length:K+1},()=>new Float64Array(M+1).fill(INF)),bk=Array.from({length:K+1},()=>new Int8Array(M+1));
+  for(let j=0;j<=M;j++)dp[0][j]=0;
+  for(let k=1;k<=K;k++){dp[k][0]=dp[k-1][0]+SK;bk[k][0]=2;for(let j=1;j<=M;j++){
+   let v=dp[k][j-1],w=0;const u=dp[k-1][j-1]+C(k-1,j-1);if(u<v){v=u;w=1}const s=dp[k-1][j]+SK;if(s<v){v=s;w=2}dp[k][j]=v;bk[k][j]=w}}
+  const pick=new Array(K).fill(-1);let k=K,j=M;while(k>0){const w=bk[k][j];if(w===0&&j>0)j--;else if(w===1){pick[k-1]=j-1;k--;j--}else k--}
+  best=exp.map((x,i)=>pick[i]>=0?Math.max(gaps[pick[i]][0]+.05,gaps[pick[i]][1]-.12):x)}else best=exp;
+ const r={n:fs.length,ini:Math.max(0,ini-.1),b:best.map(x=>+x.toFixed(2)),dur};CZT[c]=r;try{localStorage.setItem('xg-czt2',JSON.stringify(CZT))}catch(e){}return r}
+window.__czP=(c,fs)=>pausas(c,fs);
 function frases(t){return (t.match(/[^.!?]+[.!?]+["”]?|[^.!?]+$/g)||[t]).map(x=>x.trim()).filter(Boolean)}
 function cenas(codes,done,tag){if(CZ)CZ.stop();const s=tela('cena',`<div class="cz" id="cz0"></div><div class="cz" id="cz1"></div><div class="cz-sh"></div><div class="hx-ld" id="czL">CARREGANDO</div>
  <div class="cz-top"><span class="cz-tg" id="czT"></span><button class="cz-sk" id="czS">Pular</button></div>
@@ -131,7 +153,7 @@ function cenas(codes,done,tag){if(CZ)CZ.stop();const s=tela('cena',`<div class="
  s.onclick=()=>{if(!au||fim)return;if(au.paused){au.play().catch(()=>{});s.classList.remove('pz')}else{au.pause();s.classList.add('pz')}};
  function mostra(f){const a=q('cz'+lay),b=q('cz'+(lay^1));b.style.backgroundImage=`url("${IMG(f)}")`;b.classList.remove('kb');void b.offsetWidth;b.classList.add('on','kb');a.classList.remove('on');lay^=1}
  function toca(){const c=codes[ix],sc=S[c];if(!sc){proxima();return}
-  q('czT').textContent=tag||'';const fs=frases(sc.t),tot=fs.reduce((x,y)=>x+y.length,0);let acc=0;const cut=fs.map(f=>{const a=acc/tot;acc+=f.length;return a});
+  q('czT').textContent=tag||'';const fs=frases(sc.t),tot=fs.reduce((x,y)=>x+y.length,0);let acc=0;const cut=fs.map(f=>{const a=acc/tot;acc+=f.length;return a});let tb=null;pausas(c,fs).then(r=>{if(codes[ix]===c)tb=r}).catch(()=>{});
   sc.i.forEach(f=>{const im=new Image();im.src=IMG(f)});
   const nx=codes[ix+1];if(nx&&S[nx])S[nx].i.forEach(f=>{const im=new Image();im.src=IMG(f)});
   let imgI=-1,frI=-1;mostra(sc.i[0]);imgI=0;q('czL').style.display='none';
@@ -143,7 +165,7 @@ function cenas(codes,done,tag){if(CZ)CZ.stop();const s=tela('cena',`<div class="
   const loop=()=>{const t=semAudio?(performance.now()-t0)/1000:au?au.currentTime:0,p=Math.min(1,t/dur);
    q('czB').style.width=(p*100)+'%';
    const ni=Math.min(sc.i.length-1,Math.floor(p*sc.i.length));if(ni!==imgI){imgI=ni;mostra(sc.i[ni])}
-   let fi=0;for(let k=0;k<cut.length;k++)if(p>=cut[k]-.005)fi=k;if(fi!==frI){frI=fi;q('czP').innerHTML=`<p>${fs[fi]}</p>`}
+   let fi=0;if(tb&&!semAudio){for(let k=0;k<tb.b.length;k++)if(t>=tb.b[k])fi=k+1}else for(let k=0;k<cut.length;k++)if(p>=cut[k]-.005)fi=k;if(fi!==frI){frI=fi;q('czP').innerHTML=`<p>${fs[fi]}</p>`}
    if(semAudio&&p>=1){proxima();return}raf=requestAnimationFrame(loop)};
   cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
   if(!P.vistas.includes(c)){P.vistas.push(c);salva()}}
