@@ -219,8 +219,8 @@ const q=id=>document.getElementById(id);
 const MZA={brasao:{mesa:'mz/mesa-bra-v6.webp',mold:'mz/mold-bra.webp',a:'mz/sq-bra-a.webp',b:'mz/sq-bra-b.webp'},ossario:{mesa:'mz/mesa-oss.webp',mold:'mz/mold-oss.webp',a:'mz/sq-oss-a.webp',b:'mz/sq-oss-b.webp'}};
 const MZH={k:106,q:102,r:90,b:97,n:95,p:80};
 const FOLHA='https://jayfrrquibicrkhcezlk.supabase.co/storage/v1/render/image/public/gemini/referencias/xadrez/pecas-v1/';
-const MZS={brasao:[{n:'Escudo',k:'bra1',sx:1.25},{n:'Estátua',k:'bra2',sx:1.25},{n:'Clássica',k:'bra3',sx:1.15},{n:'Gelo',u:FOLHA+'bra4.png?width=1600&quality=92',sx:1.1},{n:'Real',u:FOLHA+'bra5.png?width=1600&quality=92',sx:1.1}],
- ossario:[{n:'Caveira',k:'oss1',sx:1.25},{n:'Lich',u:FOLHA+'oss2.png?width=1600&quality=92',sx:1.1},{n:'Ossos',u:FOLHA+'oss3.png?width=1600&quality=92',sx:1.1},{n:'Espectro',u:FOLHA+'oss4.png?width=1600&quality=92',sx:1.1},{n:'Cripta',u:FOLHA+'oss5.png?width=1600&quality=92',sx:1.1}]};
+const MZS={brasao:[{n:'Escudo',k:'bra1',sx:1.25},{n:'Estátua',k:'bra2',sx:1.25},{n:'Clássica',k:'bra3',sx:1.15},{n:'Gelo',u:FOLHA+'bra4.png?width=1600&height=893&resize=contain&quality=92',sx:1.1},{n:'Real',u:FOLHA+'bra5.png?width=1600&height=893&resize=contain&quality=92',sx:1.1}],
+ ossario:[{n:'Caveira',k:'oss1',sx:1.25},{n:'Lich',u:FOLHA+'oss2.png?width=1600&height=893&resize=contain&quality=92',sx:1.1},{n:'Ossos',u:FOLHA+'oss3.png?width=1600&height=893&resize=contain&quality=92',sx:1.1},{n:'Espectro',u:FOLHA+'oss4.png?width=1600&height=893&resize=contain&quality=92',sx:1.1},{n:'Cripta',u:FOLHA+'oss5.png?width=1600&height=893&resize=contain&quality=92',sx:1.1}]};
 const NOMES=MZS.brasao.map(s=>s.n);
 let MZ={on:1,t:0,o:0,pc:1,sq:1};try{Object.assign(MZ,JSON.parse(localStorage.getItem('xg-mz')||'{}'))}catch(e){}
 const salva=()=>{try{localStorage.setItem('xg-mz',JSON.stringify(MZ))}catch(e){}};
