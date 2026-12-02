@@ -146,7 +146,7 @@ body.mz #duelo{background:#0b0908!important;isolation:isolate}
 #mzFr{position:absolute;z-index:0;pointer-events:none}
 #mzFr .mzF{position:absolute;inset:0;width:100%;height:100%}
 #mzFr .mzFT{clip-path:inset(0 0 50% 0)}#mzFr .mzFB{clip-path:inset(50% 0 0 0)}
-body.mz #board{z-index:1;width:min(78vw,calc(min(100dvh,900px) - 400px),400px)!important;padding:0!important;background:transparent!important;box-shadow:0 0 0 2px #0006,0 10px 30px #000a!important;border-radius:0!important}
+body.mz #board{z-index:1;width:min(94vw,calc(min(100dvh,1000px) - 330px),560px)!important;padding:0!important;background:transparent!important;box-shadow:0 0 0 2px #0006,0 10px 30px #000a!important;border-radius:0!important}
 body.mz.mzT #board .sq.lt:nth-child(-n+32){background:var(--mzTa) center/cover!important}
 body.mz.mzT #board .sq.dk:nth-child(-n+32){background:var(--mzTb) center/cover!important}
 body.mz.mzB #board .sq.lt:nth-child(n+33){background:var(--mzBa) center/cover!important}
@@ -175,3 +175,14 @@ body.mz #board .sq .pc.mzp{scale:calc(1.45*var(--pW,1)) calc(1.45*var(--pH,1))}
 .pszb h4{margin:4px 0 6px}
 .vrow.psz b{min-width:44px;text-align:right;font-size:12px;opacity:.85}
 .vrow.psz{display:flex!important;align-items:center;gap:8px}.vrow.psz span{flex:0 0 70px}.vrow.psz input{flex:1;min-width:0}
+
+/* v100 conjuntos de peças dos planetas */
+.mzsG h4{margin:10px 0 6px}
+.mzsR{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.mzsB{position:relative;height:74px;border-radius:10px;border:1px solid rgba(200,170,110,.3);background:#1a1714;display:flex;align-items:flex-end;justify-content:center;gap:0;padding:4px 2px 16px;overflow:hidden}
+.mzsB.on{border-color:#f0e6d2;box-shadow:0 0 0 1px #f0e6d2,0 0 12px #ffd88a55}
+.mzsB img{height:46px;width:auto;max-width:50%;object-fit:contain;filter:drop-shadow(0 2px 2px #000a)}
+.mzsB small{position:absolute;left:0;right:0;bottom:2px;font-size:10px;text-align:center;opacity:.85}
+.mzsL{width:22px;height:22px;margin-bottom:12px;border-radius:50%;border:2px solid #ffffff33;border-top-color:#ffd88a;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.mzsG .vol{margin-top:8px}

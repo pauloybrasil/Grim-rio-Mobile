@@ -218,18 +218,46 @@ try{const m=location.search.match(/[?&]hx=(\d+)/);if(m){P.br=Math.min(TOTAL,+m[1
 const q=id=>document.getElementById(id);
 const MZA={brasao:{mesa:'mz/mesa-bra-v6.webp',mold:'mz/mold-bra.webp',a:'mz/sq-bra-a.webp',b:'mz/sq-bra-b.webp'},ossario:{mesa:'mz/mesa-oss.webp',mold:'mz/mold-oss.webp',a:'mz/sq-oss-a.webp',b:'mz/sq-oss-b.webp'}};
 const MZH={k:106,q:102,r:90,b:97,n:95,p:80};
-const NOMES=['Escudo','Estátua','Clássica'];
-let MZ={on:1,t:0};try{Object.assign(MZ,JSON.parse(localStorage.getItem('xg-mz')||'{}'))}catch(e){}
+const FOLHA='https://jayfrrquibicrkhcezlk.supabase.co/storage/v1/render/image/public/gemini/referencias/xadrez/pecas-v1/';
+const MZS={brasao:[{n:'Escudo',k:'bra1',sx:1.25},{n:'Estátua',k:'bra2',sx:1.25},{n:'Clássica',k:'bra3',sx:1.15},{n:'Gelo',u:FOLHA+'bra4.png?width=1600&quality=92',sx:1.1},{n:'Real',u:FOLHA+'bra5.png?width=1600&quality=92',sx:1.1}],
+ ossario:[{n:'Caveira',k:'oss1',sx:1.25},{n:'Lich',u:FOLHA+'oss2.png?width=1600&quality=92',sx:1.1},{n:'Ossos',u:FOLHA+'oss3.png?width=1600&quality=92',sx:1.1},{n:'Espectro',u:FOLHA+'oss4.png?width=1600&quality=92',sx:1.1},{n:'Cripta',u:FOLHA+'oss5.png?width=1600&quality=92',sx:1.1}]};
+const NOMES=MZS.brasao.map(s=>s.n);
+let MZ={on:1,t:0,o:0,pc:1,sq:1};try{Object.assign(MZ,JSON.parse(localStorage.getItem('xg-mz')||'{}'))}catch(e){}
 const salva=()=>{try{localStorage.setItem('xg-mz',JSON.stringify(MZ))}catch(e){}};
 const lados=()=>{if(!G)return null;const top=MODE==='ai'?OP(ME):'b';return{top,bot:OP(top)}};
-window.MZIMG=p=>{if(!MZ.on||!G||!G.th||!p||!p.t||!p.c)return null;const pl=G.th[p.c];
- if(pl==='ossario')return{h:`mz/pc-oss1${p.t}.webp`,z:MZH[p.t],sx:1.25};
- if(pl==='brasao'){let v=MZ.t;const o=G.th[OP(p.c)]==='brasao';let d=0;if(o){const L=lados();if(L&&p.c===L.top)d=1}return{h:`mz/pc-bra${v+1}${p.t}.webp`,z:MZH[p.t],sx:v===2?1.15:1.25,d}}
+// folhas de peças geradas: recorta as 6 peças e tira o fundo no próprio aparelho
+const FL={};
+function folha(s){if(FL[s.u])return FL[s.u];return FL[s.u]=new Promise((ok,no)=>{const im=new Image();im.crossOrigin='anonymous';im.onerror=no;im.onload=()=>{try{
+ const W=im.naturalWidth,H=im.naturalHeight,cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);
+ const D=cx.getImageData(0,0,W,H),d=D.data;const px=(x,y)=>{const i=(y*W+x)*4;return[d[i],d[i+1],d[i+2]]};
+ const cs=[px(2,2),px(W-3,2),px(2,H-3),px(W-3,H-3)],bg=[0,1,2].map(k=>cs.reduce((a,c)=>a+c[k],0)/4);
+ const dist=i=>Math.hypot(d[i]-bg[0],d[i+1]-bg[1],d[i+2]-bg[2]);const T1=55,T2=120;
+ const col=new Uint32Array(W);for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(dist((y*W+x)*4)>T2)col[x]++;
+ let runs=[],a=-1;const mn=H*.01;for(let x=0;x<=W;x++){const f=x<W&&col[x]>mn;if(f&&a<0)a=x;if(!f&&a>=0){runs.push([a,x]);a=-1}}
+ for(let i=0;i<runs.length-1;i++)if(runs[i+1][0]-runs[i][1]<W*.006){runs[i][1]=runs[i+1][1];runs.splice(i+1,1);i--}
+ runs=runs.filter(r=>r[1]-r[0]>W*.03);if(runs.length>6)runs=runs.sort((p,q)=>(q[1]-q[0])-(p[1]-p[0])).slice(0,6).sort((p,q)=>p[0]-q[0]);
+ if(runs.length!==6)runs=[0,1,2,3,4,5].map(i=>[Math.round(i*W/6),Math.round((i+1)*W/6)]);
+ const out={};'kqrbnp'.split('').forEach((tp,i)=>{let[x0,x1]=runs[i];x0=Math.max(0,x0-4);x1=Math.min(W,x1+4);let y0=H,y1=0;
+  for(let y=0;y<H;y++)for(let x=x0;x<x1;x++)if(dist((y*W+x)*4)>T2){if(y<y0)y0=y;if(y>y1)y1=y}
+  y0=Math.max(0,y0-4);y1=Math.min(H,y1+5);const w=x1-x0,h=y1-y0,c2=document.createElement('canvas');c2.width=w;c2.height=h;const g=c2.getContext('2d');const O=g.createImageData(w,h),o=O.data;
+  const gr=bg[1]>bg[0]&&bg[1]>bg[2],mg=bg[0]>bg[1]&&bg[2]>bg[1];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((y+y0)*W+x+x0)*4,j=(y*w+x)*4;let r=d[i],gg=d[i+1],b=d[i+2];const ds=dist(i);let al=ds<=T1?0:ds>=T2?255:Math.round((ds-T1)/(T2-T1)*255);
+   if(al>0&&al<255){const a=Math.max(.25,al/255);r=Math.max(0,Math.min(255,(r-(1-a)*bg[0])/a));gg=Math.max(0,Math.min(255,(gg-(1-a)*bg[1])/a));b=Math.max(0,Math.min(255,(b-(1-a)*bg[2])/a))}
+   if(gr&&gg>Math.max(r,b)+20)gg=Math.max(r,b)+20;
+   o[j]=r;o[j+1]=gg;o[j+2]=b;o[j+3]=al}
+  g.putImageData(O,0,0);out[tp]=c2.toDataURL('image/webp',.9)});ok(out)}catch(e){no(e)}};im.src=s.u})}
+function pcImg(s,t){if(s.k)return `mz/pc-${s.k}${t}.webp`;const f=FL[s.u];if(f&&f.v)return f.v[t];if(!f)folha(s).then(v=>{FL[s.u].v=v;if(G)render();const pr=document.querySelector('.mzsG');if(pr)pr.outerHTML=mzsHTML()}).catch(()=>{});return null}
+window.MZIMG=p=>{if(!MZ.on||!MZ.pc||!G||!G.th||!p||!p.t||!p.c)return null;const pl=G.th[p.c];
+ if(pl==='ossario'){let s=MZS.ossario[MZ.o]||MZS.ossario[0];let h=pcImg(s,p.t);if(!h){s=MZS.ossario[0];h=pcImg(s,p.t)}return{h,z:MZH[p.t],sx:s.sx}}
+ if(pl==='brasao'){let s=MZS.brasao[MZ.t]||MZS.brasao[0];let h=pcImg(s,p.t);if(!h){s=MZS.brasao[0];h=pcImg(s,p.t)}const o=G.th[OP(p.c)]==='brasao';let d=0;if(o){const L=lados();if(L&&p.c===L.top)d=1}return{h,z:MZH[p.t],sx:s.sx,d}}
  return null};
+function mzsHTML(){const bt=(pl,s,i,on)=>{const h=pcImg(s,'k'),n=pcImg(s,'n');return `<button class="mzsB ${on?'on':''}" data-mzs="${pl}:${i}">${h?`<img src="${h}" alt=""><img src="${n||h}" alt="">`:'<i class="mzsL"></i>'}<small>${s.n}</small></button>`};
+ return `<div class="mzsG"><h4>Peças de Brasão</h4><div class="mzsR">${MZS.brasao.map((s,i)=>bt('brasao',s,i,MZ.pc&&MZ.t===i)).join('')}</div><h4>Peças de Ossário</h4><div class="mzsR">${MZS.ossario.map((s,i)=>bt('ossario',s,i,MZ.pc&&MZ.o===i)).join('')}</div><button class="vol ${MZ.sq?'on':''}" data-mzsq="1">Casas da mesa do planeta</button></div>`}
+window.mzsHTML=mzsHTML;
 function mesa(){const d=q('duelo');if(!d)return;const on=MZ.on&&G&&G.th&&d.classList.contains('on');document.body.classList.toggle('mz',!!on);
  let bg=q('mzBg');if(!on){if(bg)bg.style.display='none';const f=q('mzFr');if(f)f.style.display='none';return}
  const L=lados(),T=MZA[G.th[L.top]],B=MZA[G.th[L.bot]];
- document.body.classList.toggle('mzT',!!T);document.body.classList.toggle('mzB',!!B);
+ document.body.classList.toggle('mzT',!!T&&!!MZ.sq);document.body.classList.toggle('mzB',!!B&&!!MZ.sq);
  const st=document.body.style;if(T){st.setProperty('--mzTa',`url(${T.a})`);st.setProperty('--mzTb',`url(${T.b})`)}if(B){st.setProperty('--mzBa',`url(${B.a})`);st.setProperty('--mzBb',`url(${B.b})`)}
  const key=G.th[L.top]+'|'+G.th[L.bot];
  if(!bg){bg=document.createElement('div');bg.id='mzBg';d.insertBefore(bg,d.firstChild)}bg.style.display='';
@@ -246,7 +274,10 @@ window.mzMesa=mesa;
 {const o=show;show=function(id){const r=o.apply(this,arguments);try{mesa()}catch(e){}return r}}
 addEventListener('resize',()=>{try{mesa()}catch(e){}});
 // ajustes: liga/desliga e escolhe as peças de Brasão
-document.addEventListener('click',e=>{const b=e.target.closest('[data-mz]');if(!b)return;if(b.dataset.mz==='on'){MZ.on=MZ.on?0:1}else MZ.t=(MZ.t+1)%3;salva();b.closest('.hx-aj')&&window.hxAjMz&&window.hxAjMz();if(G)render();toast(b.dataset.mz==='on'?(MZ.on?'Mesa viva ligada':'Mesa viva desligada'):'Peças de Brasão: '+NOMES[MZ.t])});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mz]');if(!b)return;if(b.dataset.mz==='on'){MZ.on=MZ.on?0:1}else{MZ.t=(MZ.t+1)%MZS.brasao.length;MZ.pc=1}salva();b.closest('.hx-aj')&&window.hxAjMz&&window.hxAjMz();if(G)render();toast(b.dataset.mz==='on'?(MZ.on?'Mesa viva ligada':'Mesa viva desligada'):'Peças de Brasão: '+NOMES[MZ.t])});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mzs]');if(b){e.stopPropagation();const[pl,i]=b.dataset.mzs.split(':');if(pl==='brasao')MZ.t=+i;else MZ.o=+i;MZ.pc=1;MZ.on=1;salva();const g=document.querySelector('.mzsG');if(g)g.outerHTML=mzsHTML();if(G)render();toast('Peças de '+(pl==='brasao'?'Brasão':'Ossário')+': '+MZS[pl][+i].n);return}
+ const q2=e.target.closest('[data-mzsq]');if(q2){e.stopPropagation();MZ.sq=MZ.sq?0:1;salva();q2.classList.toggle('on',!!MZ.sq);if(G)render();return}
+ if(e.target.closest('[data-pcs]')){MZ.pc=0;salva()}if(e.target.closest('[data-tab]')){MZ.sq=0;salva()}},true);
 window.hxMzHTML=()=>`<button data-mz="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 12h18"/></svg>Mesa viva dos planetas<b style="margin-left:auto;color:var(--gold);font-size:13px">${MZ.on?'Ligada':'Desligada'}</b></button><button data-mz="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 20h6M8 17h8l-1-4h-6zM12 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg>Peças de Brasão<b style="margin-left:auto;color:var(--gold);font-size:13px">${NOMES[MZ.t]}</b></button>`;
 })();
 
@@ -341,7 +372,7 @@ const PSZ=Object.assign({w:1,h:1},(()=>{try{return JSON.parse(localStorage.getIt
 const pszAp=()=>{document.body.style.setProperty('--pW',PSZ.w);document.body.style.setProperty('--pH',PSZ.h);document.querySelectorAll('[data-psz]').forEach(r=>{const k=r.dataset.psz;if(k!=='a')r.value=PSZ[k];const v=r.parentNode.querySelector('b');if(v)v.textContent=Math.round((k==='a'?(PSZ.w+PSZ.h)/2:PSZ[k])*100)+'%'})};
 const pszSalva=()=>{try{localStorage.setItem('xg-psz',JSON.stringify(PSZ))}catch(e){}};
 {const o=pcsHTML;pcsHTML=function(){const r=(k,n,v)=>`<label class="vrow psz"><span>${n}</span><input type="range" min=".6" max="1.8" step=".02" value="${v}" data-psz="${k}"><b>${Math.round(v*100)}%</b></label>`;
- return `<div class="vis pszb"><h4>Tamanho das peças</h4>${r('a','Tamanho',(PSZ.w+PSZ.h)/2)}${r('w','Largura',PSZ.w)}${r('h','Altura',PSZ.h)}<button class="vol" data-psz0="1">Voltar ao padrão</button></div>`+o.apply(this,arguments)}}
+ return `<div class="vis pszb"><h4>Tamanho das peças</h4>${r('a','Tamanho',(PSZ.w+PSZ.h)/2)}${r('w','Largura',PSZ.w)}${r('h','Altura',PSZ.h)}<button class="vol" data-psz0="1">Voltar ao padrão</button></div>`+(window.mzsHTML?window.mzsHTML():'')+o.apply(this,arguments)}}
 document.addEventListener('input',e=>{const r=e.target.closest('[data-psz]');if(!r)return;const v=+r.value,k=r.dataset.psz;if(k==='a'){const m=(PSZ.w+PSZ.h)/2||1;PSZ.w=+(PSZ.w*v/m).toFixed(3);PSZ.h=+(PSZ.h*v/m).toFixed(3)}else PSZ[k]=v;pszSalva();pszAp()},true);
 document.addEventListener('click',e=>{if(!e.target.closest('[data-psz0]'))return;e.stopPropagation();PSZ.w=1;PSZ.h=1;pszSalva();document.querySelectorAll('[data-psz="a"]').forEach(r=>r.value=1);pszAp()},true);
 pszAp();
