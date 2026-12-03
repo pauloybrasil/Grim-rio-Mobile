@@ -114,11 +114,11 @@ const mini=(rows)=>`<div class="tu-mb">${rows.map((r,y)=>r.split('').map((c,x)=>
 const TUT={
  magia:[
   {img:'magia-intro',k:'Cartas mágicas',h:'O Grimório guarda as mágicas',p:'Cada Grimório guarda nas suas cartas as mágicas do próprio mundo. Quando o mundo é convocado, ele as entrega ao povo. Elas chegam à sua mão quando você captura uma peça.'},
-  {img:'carta-a',k:'Ás · instantânea',h:'Arena da Glória',p:'Jogue durante uma batalha, mesmo no meio dela. A sua peça ganha +1 já nessa batalha. Se vencer, fica com +1 de ataque para sempre.',tag:'A'},
-  {img:'carta-j',k:'Valete · equipamento',h:'Lâmina do Duelista',p:'No seu turno, equipe uma peça. Ela ganha +1 de ataque e +1 de defesa para cada peça sua nas 8 casas em volta. O número aparece no selo da peça.',tag:'J'},
-  {img:'carta-q',k:'Dama · feitiço',h:'Investida',p:'No seu turno: a próxima peça que você mover anda 2 vezes. A segunda jogada pode ser um ataque, e outras peças podem entrar junto no ataque.',tag:'Q'},
+  {img:'carta-a',k:'Ás · instantânea',h:'Arena da Glória',p:'Jogue durante uma batalha, atacando ou defendendo. O seu lado ganha +1 já nessa batalha. Se vencer, todas as suas peças que lutaram ganham +1 de ataque para sempre.',tag:'A'},
+  {img:'carta-j',k:'Valete · equipamento',h:'Lâmina do Duelista',p:'No seu turno, equipe uma peça. A cada batalha que ela vencer, atacando ou defendendo, ganha +1 de ataque e +1 de defesa para sempre. O número aparece no selo da peça.',tag:'J'},
+  {img:'carta-q',k:'Dama · feitiço',h:'Carga de Guerra',p:'No seu turno: até o fim do turno, cada peça sua que estiver no lado do adversário do tabuleiro ganha +1 de ataque. Avance antes de usar.',tag:'Q'},
   {img:'carta-k',k:'Rei · encantamento',h:'Estandarte de Guerra',p:'Fica ativo no campo. Todo ataque em conjunto seu ganha +2. Quebra quando um ataque em conjunto seu perde.',tag:'K'},
-  {k:'Como usar',h:'Uma mágica por turno',p:'Toque na carta para ver o efeito e escolher o alvo. Valete, Dama e Rei só no seu turno, e só uma por turno. O Ás é o único que entra no meio da batalha.',demo:'cartas'}],
+  {k:'Como usar',h:'Uma mágica por turno',p:'As mágicas chegam à sua mão quando você captura uma peça. Toque na carta para ver o efeito. Valete, Dama e Rei só no seu turno, uma por turno, sem perder a jogada. O Ás é o único que entra no meio da batalha.',demo:'cartas'}],
  lider:[
   {img:'lider-intro',k:'Poder do líder',h:'Quando o rei chama',p:'Cada Grimório guarda o poder do seu líder. O de Brasão é o ataque em grupo: os guerreiros lutam juntos e somam as forças.'},
   {img:'lider-poder',k:'Ataque em grupo',h:'+1 por peça no ataque',p:'Quando duas ou mais peças suas atacam o mesmo alvo, o ataque soma a força de todas e ganha +1 para cada peça: 2 peças, +2; 3 peças, +3.'},

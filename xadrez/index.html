@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xadrez de Grimório v107</title>
+<title>Xadrez de Grimório v108</title>
 
 
 <style>
@@ -811,7 +811,7 @@ body.review #duelo .dock .actions,body.review #duelo .hint{opacity:.35;pointer-e
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #bat .bx.still{animation:none!important}.mzn circle{fill:#15100d;stroke:#f3dca6;stroke-width:2.5}.mzn text{font:800 19px var(--fd);fill:#fff;text-anchor:middle;dominant-baseline:central}.mzn.up text,.mzn.a text{fill:#ffd94a}.mzn.dn text,.mzn.hurt text{fill:#ff6b66}.mzn.up circle{stroke:#ffd94a}.mzn.dn circle,.mzn.hurt circle{stroke:#ff6b66}#bat .sc{transition:none}
 </style>
-<link rel="stylesheet" href="historia.css?v=106">
+<link rel="stylesheet" href="historia.css?v=108">
 <script src="dados-historia.js?v=107"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -927,10 +927,10 @@ function souls(s,c){return s.pl[c]==='ossario'?Math.floor(s.cap[c].length/(EN(s,
 function adjN(s,i,c){let n=0;for(const[a,d]of KG){const R=R_(i)+a,C=C_(i)+d;if(ON(R,C)){const q=s.b[R*8+C];if(q&&q.c===c)n++}}return n}
 function adjOwn(s,i,c){return KG.some(([a,d])=>{const R=R_(i)+a,C=C_(i)+d;return ON(R,C)&&s.b[R*8+C]&&s.b[R*8+C].c===c})}
 function ATK(s,p,i){if(p.t==='k')return Math.max(0,s.hp[p.c]);let a=BASE[p.t].a+(p.a||0)+(p.ta||0)+necro(s,p);const c=p.c,pl=s.pl[c];
- if(p.t!=='k'){a+=souls(s,c);if(EN(s,c)){if(pl==='feralia')a++;if(pl==='micora'&&p.t==='p')a++;if(pl==='brasao'&&i!=null&&adjOwn(s,i,c))a++}if(p.eq==='tomo')a+=Math.min(3,s.hand[c].length);if(p.eq==='lam'&&i!=null)a+=adjN(s,i,c);if(p.eq==='man')a+=necro(s,p)}
- if(s.sand[c]>s.ply)a--;return Math.max(0,a)}
-function MXL(s,p){if(p.t==='k')return 0;let l=BASE[p.t].l+(p.l||0)+(p.tl||0)+souls(s,p.c)+necro(s,p)+(p.eq==='man'?necro(s,p):0);if(p.eq==='lam'){const i=s.b.findIndex(q=>q&&q.id===p.id&&q.c===p.c);if(i>=0)l+=adjN(s,i,p.c)}if(s.pl[p.c]==='ignea')l++;if(s.pl[p.c]==='terrania'&&EN(s,p.c))l++;return l}
-const LIFE=(s,p)=>{const v=MXL(s,p)-(p.d||0);return p.eq==='lam'?Math.max(1,v):v};
+ if(p.t!=='k'){a+=souls(s,c);if(EN(s,c)){if(pl==='feralia')a++;if(pl==='micora'&&p.t==='p')a++;if(pl==='brasao'&&i!=null&&adjOwn(s,i,c))a++}if(p.eq==='tomo')a+=Math.min(3,s.hand[c].length);if(p.eq==='lam')a+=(p.lw||0);if(p.eq==='man')a+=necro(s,p)}
+ if(s.cg===c&&i!=null&&(c==='w'?i<32:i>=32))a++;if(s.sand[c]>s.ply)a--;return Math.max(0,a)}
+function MXL(s,p){if(p.t==='k')return 0;let l=BASE[p.t].l+(p.l||0)+(p.tl||0)+souls(s,p.c)+necro(s,p)+(p.eq==='man'?necro(s,p):0);if(p.eq==='lam')l+=(p.lw||0);if(s.pl[p.c]==='ignea')l++;if(s.pl[p.c]==='terrania'&&EN(s,p.c))l++;return l}
+const LIFE=(s,p)=>{const v=MXL(s,p)-(p.d||0);return v};
 const dmgP=(p,n)=>{const t=Math.min(p.tl||0,n);return{...p,tl:(p.tl||0)-t,d:(p.d||0)+n-t}};
 const flies=(s,p)=>p.eq==='nave'||(s.pl[p.c]==='dracaria'&&p.t!=='p'&&p.t!=='k');
 function mullAll(s,c){const ns=cl(s);ns.deck=s.deck.slice();const n=s.hand[c].length;if(n<=1)return ns;ns.deck.push(...ns.hand[c]);ns.hand[c]=[];shuffle(ns.deck);for(let k=0;k<n-1&&ns.deck.length;k++)ns.hand[c].push(ns.deck.pop());return ns}
@@ -1034,13 +1034,14 @@ function doMove(s,m){const r=resolve(s,m),ns=cl(s),p=s.b[m.f];if(m.spend)for(con
  const f=r.ev.find(e=>e.k==='fight');
  if(f){if(p.eq==='gancho')steal(ns,OP(p.c),p.c);if(p.eq==='balanca')draw(ns,p.c,1);if(ns.pl[p.c]==='corsaria'&&r.ev.some(e=>e.k==='die'&&e.p.c!==p.c))steal(ns,OP(p.c),p.c);ns.fx.push(m.t)}
  ns.ep=-1;ns.epc=null;if(m.dbl){ns.ep=(m.f+m.t)/2;ns.epc=p.c}ns.last=[m.f,m.t];ns.msg=kh?(kh.win?`${NM[p.t]} vence a batalha contra o Rei: o Rei cai`:`O Rei vence a batalha: ${NM[p.t]} sai do tabuleiro e o Rei perde ${kh.n} pontos`)+(m.sc?` (${m.sc})`:''):moveMsg(p,m,r);ns.san=kh?'⚔K':note(p,m,r);if(ks)ns.msg=`${NM[s.b[m.t].t]} vence a batalha: o Rei volta e perde ${ks.n} de vida`+(m.sc?` (${m.sc})`:'');if(kstep)ns.msg+=' · o Rei perde 1 de vida ao andar';if(kd)ns.msg+=' · o Rei estava na defesa e cai';if(m.dal&&m.dal.length&&!ks&&r.ev.filter(e=>e.k==='die').length>1&&r.ev.some(e=>e.k==='win'))ns.msg+=` · ${m.dal.length} defensor${m.dal.length>1?'es':''} também ca${m.dal.length>1?'em':'i'}`;ns.actor=s.turn;CUR=null;{const at=s.turn,dsq=m.ep!==undefined?m.ep:m.t,isA=id=>{for(const c of['w','b']){const z=s.hand[c].find(q=>q.id===id);if(z)return z.k==='A'}return false};const won=m.bt==='win';
- if(m.spend)for(const c of['w','b']){if(ns.th[c]!=='brasao')continue;const nA=(m.spend[c]||[]).filter(isA).length;if(!nA)continue;const win=c===at?won:!won,sq=c===at?m.t:dsq,q=ns.b[sq];if(win&&q&&q.c===c&&q.t!=='k'){ns.b[sq]={...q,a:(q.a||0)+nA};ns.msg+=` · Arena da Glória: +${nA} para sempre`}}
+ if(m.spend)for(const c of['w','b']){if(ns.th[c]!=='brasao')continue;const nA=(m.spend[c]||[]).filter(isA).length;if(!nA)continue;const win=c===at?won:!won,sq=c===at?m.t:dsq,q=ns.b[sq];if(win){const ids=new Set((c===at?[m.f,...(m.al||[])]:[dsq,...(m.dal||[])]).map(j=>s.b[j]&&s.b[j].id).filter(x=>x!=null));let k=0;for(let i=0;i<64;i++){const q=ns.b[i];if(q&&q.c===c&&q.t!=='k'&&ids.has(q.id)){ns.b[i]={...q,a:(q.a||0)+nA};k++}}if(k)ns.msg+=` · Arena da Glória: ${k} peça${k>1?'s':''} +${nA} para sempre`}}
+ if(m.bt){for(const c of['w','b']){const win=c===at?won:!won;if(!win)continue;const ids=new Set((c===at?[m.f,...(m.al||[])]:[dsq,...(m.dal||[])]).map(j=>s.b[j]&&s.b[j].id).filter(x=>x!=null));for(let i=0;i<64;i++){const q=ns.b[i];if(q&&q.c===c&&q.eq==='lam'&&ids.has(q.id)){ns.b[i]={...q,lw:(q.lw||0)+1};ns.msg+=` · Lâmina do Duelista: +1`}}}}
  if(m.al&&m.al.length&&m.bt==='lose'&&ns.th[at]==='brasao'&&ns.mk[at]){ns.mk={...ns.mk,[at]:0};ns.brk=at}
  if(ns.inv&&ns.inv.c===at&&ns.inv.id==null){ns.inv={...ns.inv,id:p.id}}}
  {const mv=s.b[m.f],mc=s.turn,kq=kSq(ns.b,mc);if(mv&&mv.t==='k'&&kq>=0&&ns.b[kq]&&ns.b[kq].id===mv.id)ns.kmv=mc}
  return finish(ns)}
 function promoteAll(ns){for(let i=0;i<8;i++){const a=ns.b[i];if(a&&a.t==='p'&&a.c==='w')ns.b[i]={...a,t:'q',d:0};const z=ns.b[56+i];if(z&&z.t==='p'&&z.c==='b')ns.b[56+i]={...z,t:'q',d:0}}}
-function endTurn(ns){const me=ns.turn,en=OP(me);ns.mgu=null;
+function endTurn(ns){const me=ns.turn,en=OP(me);ns.mgu=null;ns.cg=null;
  for(let i=0;i<64;i++){const p=ns.b[i];if(p&&(p.ta||p.tl||(p.c===me&&p.xn)))ns.b[i]={...p,ta:0,tl:0,xn:p.c===me?0:p.xn}}
  const kin=ns.kmv===me;ns.kmv=null;if((ns.ck===me||kin)&&ns.hp[me]>0&&inCheck(ns,me)){const L=checkL(ns,me);let best=0,bt=null;for(const i of L){const v=ATK(ns,ns.b[i],i);if(v>best){best=v;bt=ns.b[i].t}}if(best>0){const h0=ns.hp[me];khit(ns,me,best);const dh=h0-ns.hp[me];ns.msg+=` · ${kin&&ns.ck!==me?'Rei entrou em xeque':'Continuou em xeque'}: o Rei perde ${dh} (${NM[bt]} ${best})`}}
  ns.ck=null;
@@ -1216,9 +1217,9 @@ function simBattle(s,m,PA,PD){const at=s.turn,df=OP(at);setAI(PA);const al=aiAll
  return{...mm,bt:a>=d?'win':'lose',spend:sp,sc:a+' × '+d}}
 
 // ---------- v85: cartas magicas (A, J, Q, K) por planeta ----------
-const MG={brasao:{A:{n:'Arena da Glória',d:'Na batalha: +1 já nesta batalha. Se vencer, a peça fica com +1 de ataque para sempre.'},
- V:{n:'Lâmina do Duelista',d:'Equipe uma peça: +1 de ataque e +1 de defesa por peça sua nos 8 quadrados em volta dela, para sempre.'},
- D:{n:'Investida',d:'No seu turno: a próxima peça que você mover anda 2 vezes. A segunda jogada pode ser um ataque.'},
+const MG={brasao:{A:{n:'Arena da Glória',d:'Na batalha: +1 já nesta batalha. Se o seu lado vencer, todas as suas peças da batalha, atacando ou defendendo, ganham +1 de ataque para sempre.'},
+ V:{n:'Lâmina do Duelista',d:'Equipe uma peça: ela ganha +1 de ataque e +1 de defesa para sempre a cada batalha que vencer, atacando ou defendendo.'},
+ D:{n:'Carga de Guerra',d:'No seu turno: até o fim do turno, cada peça sua que estiver no lado do adversário do tabuleiro ganha +1 de ataque.'},
  R:{n:'Estandarte de Guerra',d:'Encantamento: todo ataque em conjunto seu ganha +2. Quebra quando um ataque em conjunto seu perde.'}},
  ossario:{A:{n:'Colheita de Almas',d:'Na batalha: o bônus do cemitério das suas peças na batalha conta em dobro.'},
  V:{n:'Manto do Ceifador',d:'Equipe uma peça: +1 por peça do mesmo tipo dela no cemitério, no ataque e na defesa, para sempre.'},
@@ -1226,13 +1227,13 @@ const MG={brasao:{A:{n:'Arena da Glória',d:'Na batalha: +1 já nesta batalha. S
  R:{n:'Exército de Ossos',d:'Encantamento: as peças do adversário que morrem vão para o seu cemitério. Quebra quando uma peça sua morre.'}}};
 for(const pl in MG)for(const k in MG[pl])CD[pl][k]={...CD[pl][k],n:MG[pl][k].n,d:MG[pl][k].d};
 function magV(s,side,m,dal){const pl=s.th[side];if(pl==='brasao')return 1;if(pl!=='ossario')return 0;const dsq=m.ep!==undefined?m.ep:m.t;const ix=side===s.turn?[m.f,...(m.al||[])]:[dsq,...(dal||[])];let n=0;for(const j of ix){const q=s.b[j];if(q&&q.c===side)n+=necro(s,q)}return n}
-function magOK(s,side,c){if(!c||c.k==='n'||c.k==='A')return false;if(s.turn!==side)return false;if(s.mgu===side)return false;if(c.k==='R'&&s.mk[side])return false;if(c.k==='D'&&s.th[side]==='brasao'&&s.inv&&s.inv.c===side)return false;return true}
+function magOK(s,side,c){if(!c||c.k==='n'||c.k==='A')return false;if(s.turn!==side)return false;if(s.mgu===side)return false;if(c.k==='R'&&s.mk[side])return false;if(c.k==='D'&&s.th[side]==='brasao'&&s.cg===side)return false;return true}
 function magTargets(s,side,c,t){const out=[];if(c.k==='V'){for(let i=0;i<64;i++){const q=s.b[i];if(q&&q.c===side&&q.t!=='k'&&!q.eq)out.push(i)}}
  else if(c.k==='D'&&s.th[side]==='ossario'){const rows=side==='w'?[6,7]:[1,0];for(const R of rows)for(let C=0;C<8;C++){const i=R*8+C;if(!s.b[i]&&s.bar[i]===undefined)out.push(i)}}return out}
 function playMagic(s,side,cid,arg){const c=s.hand[side].find(z=>z.id===cid);if(!magOK(s,side,c))return null;if(c.k==='V'&&!magTargets(s,side,c).includes(arg))return null;if(c.k==='D'&&s.th[side]==='ossario'&&!(arg&&magTargets(s,side,c).includes(arg.sq)))return null;const ns=cl(s),pl=s.th[side],nm=MG[pl]&&MG[pl][c.k]?MG[pl][c.k].n:'Mágica';ns.fx=[];
  const k=ns.hand[side].findIndex(z=>z.id===cid);ns.disc.push(ns.hand[side].splice(k,1)[0]);
  if(c.k==='V'){const q=ns.b[arg];if(!q||q.c!==side||q.t==='k')return null;ns.b[arg]={...q,eq:pl==='brasao'?'lam':'man'};ns.fx.push(arg);ns.msg=`${nm} equipada no ${NM[q.t]}`}
- else if(c.k==='D'&&pl==='brasao'){ns.ml=Math.max(ns.ml||1,1)+1;ns.inv={c:side,id:null};ns.msg=`${nm}: a próxima peça que mover anda 2 vezes`}
+ else if(c.k==='D'&&pl==='brasao'){ns.cg=side;for(let i=0;i<64;i++){const q=ns.b[i];if(q&&q.c===side&&(side==='w'?i<32:i>=32))ns.fx.push(i)}ns.msg=`${nm}: +1 de ataque para as peças no lado do adversário até o fim do turno`}
  else if(c.k==='D'){const{t,sq}=arg||{};if(!['p','n','b'].includes(t)||ns.b[sq])return null;ns.b[sq]=mkP(t,side,sq,true);ns.fx.push(sq);ns.spawn=(s.spawn||0)+1;ns.msg=`${nm}: surge ${t==='b'?'um Bispo':t==='n'?'um Cavalo':'um Peão'} em ${SQN(sq)}`}
  else if(c.k==='R'){ns.mk={...ns.mk,[side]:1};ns.msg=`${nm} ativado`}
  ns.mgu=side;ns.mg={side,k:c.k,pl,arg};ns.san=RANK[c.k]+'·'+nm;return ns}
@@ -1240,9 +1241,9 @@ function playMagic(s,side,cid,arg){const c=s.hand[side].find(z=>z.id===cid);if(!
 function aiMagic(s){const me=s.turn,pl=s.th[me];let ns=s;for(let guard=0;guard<4;guard++){const h=ns.hand[me];let done=false;
  for(const c of h){if(!magOK(ns,me,c))continue;let r=null;
   if(c.k==='R')r=playMagic(ns,me,c.id);
-  else if(c.k==='V'){const T=magTargets(ns,me,c);if(T.length){const sc=i=>pl==='brasao'?adjN(ns,i,me)*2+BASE[ns.b[i].t].a:necro(ns,ns.b[i])*3+BASE[ns.b[i].t].a;T.sort((a,b)=>sc(b)-sc(a));r=playMagic(ns,me,c.id,T[0])}}
+  else if(c.k==='V'){const T=magTargets(ns,me,c);if(T.length){const sc=i=>pl==='brasao'?BASE[ns.b[i].t].a*2:necro(ns,ns.b[i])*3+BASE[ns.b[i].t].a;T.sort((a,b)=>sc(b)-sc(a));r=playMagic(ns,me,c.id,T[0])}}
   else if(c.k==='D'&&pl==='ossario'){const T=magTargets(ns,me,c);if(T.length){const t=ns.cap[me].filter(x=>x==='b').length>=ns.cap[me].filter(x=>x==='n').length?'b':'n';const sq=T.sort((a,b)=>Math.abs(C_(a)-3.5)-Math.abs(C_(b)-3.5))[0];r=playMagic(ns,me,c.id,{t,sq})}}
-  else if(c.k==='D'&&pl==='brasao'){if(legal(ns).some(m=>isAttack(ns,m)))r=playMagic(ns,me,c.id)}
+  else if(c.k==='D'&&pl==='brasao'){let n=0;for(let i=0;i<64;i++){const q=ns.b[i];if(q&&q.c===me&&(me==='w'?i<32:i>=32))n++}if(n>=2&&legal(ns).some(m=>isAttack(ns,m)))r=playMagic(ns,me,c.id)}
   if(r){ns=r;done=true;break}}
  if(!done)break}return ns===s?null:ns}
 //ENGINE END
@@ -1915,7 +1916,7 @@ function mgAsk(side,c,extra,go,cancel){MGW=true;const o0=$('mgk');if(o0)o0.remov
 {const o=aiGo;aiGo=function(...a){if($('mgk'))return;if(!OVER&&G&&G.turn!==ME&&MODE==='ai'&&!UI.bt&&!MULL){setAI(LEVELS[LV].p);const r=aiMagic(G);if(r&&r.mg){const sd=r.mg.side,pc=G.hand[sd].find(z=>!r.hand[sd].some(q=>q.id===z.id)&&z.k!=='n');if(pc){BUSY=true;mgAsk(sd,pc,mgTgt(r.mg),()=>{BUSY=false;window.__LM={mg:1,ai:1};window.AIW=1700;commit(r)});return}}}return o.apply(this,a)}}
 function pcFx(p,i){const L=[],pl=G.th[p.c];if(p.eq){const k=p.eq==='lam'||p.eq==='man'?'V':null;L.push(`<b>${EQN[p.eq]||p.eq}</b>${k&&MG[pl]&&MG[pl].V?`<p>${MG[pl].V.d}</p>`:''}`)}
  if(p.a>0)L.push(`<b>Arena da Glória +${p.a}</b><p>Ataque aumentado para sempre.</p>`);
- if(G.inv&&G.inv.c===p.c&&G.inv.id===p.id)L.push(`<b>Investida</b><p>Esta peça ainda move mais uma vez.</p>`);
+ if(G.cg===p.c){const i2=G.b.findIndex(q=>q&&q.id===p.id&&q.c===p.c);if(p.c==='w'?i2<32:i2>=32)L.push(`<b>Carga de Guerra</b><p>+1 de ataque até o fim do turno.</p>`)}if(p.eq==='lam'&&p.lw)L.push(`<b>Vitórias da Lâmina: ${p.lw}</b><p>+${p.lw} de ataque e de defesa.</p>`);
  if(G.mk&&G.mk[p.c]&&MG[pl]&&MG[pl].R)L.push(`<b>${MG[pl].R.n}</b><p>${MG[pl].R.d}</p>`);
  if(G.roots&&G.roots[p.id]>G.ply)L.push('<b>Presa pelas raízes</b><p>Não move neste turno.</p>');
  if(p.lv>1)L.push(`<b>Nível ×${p.lv}</b>`);return L}
@@ -2132,11 +2133,11 @@ const mini=(rows)=>`<div class="tu-mb">${rows.map((r,y)=>r.split('').map((c,x)=>
 const TUT={
  magia:[
   {img:'magia-intro',k:'Cartas mágicas',h:'O Grimório guarda as mágicas',p:'Cada Grimório guarda nas suas cartas as mágicas do próprio mundo. Quando o mundo é convocado, ele as entrega ao povo. Elas chegam à sua mão quando você captura uma peça.'},
-  {img:'carta-a',k:'Ás · instantânea',h:'Arena da Glória',p:'Jogue durante uma batalha, mesmo no meio dela. A sua peça ganha +1 já nessa batalha. Se vencer, fica com +1 de ataque para sempre.',tag:'A'},
-  {img:'carta-j',k:'Valete · equipamento',h:'Lâmina do Duelista',p:'No seu turno, equipe uma peça. Ela ganha +1 de ataque e +1 de defesa para cada peça sua nas 8 casas em volta. O número aparece no selo da peça.',tag:'J'},
-  {img:'carta-q',k:'Dama · feitiço',h:'Investida',p:'No seu turno: a próxima peça que você mover anda 2 vezes. A segunda jogada pode ser um ataque, e outras peças podem entrar junto no ataque.',tag:'Q'},
+  {img:'carta-a',k:'Ás · instantânea',h:'Arena da Glória',p:'Jogue durante uma batalha, atacando ou defendendo. O seu lado ganha +1 já nessa batalha. Se vencer, todas as suas peças que lutaram ganham +1 de ataque para sempre.',tag:'A'},
+  {img:'carta-j',k:'Valete · equipamento',h:'Lâmina do Duelista',p:'No seu turno, equipe uma peça. A cada batalha que ela vencer, atacando ou defendendo, ganha +1 de ataque e +1 de defesa para sempre. O número aparece no selo da peça.',tag:'J'},
+  {img:'carta-q',k:'Dama · feitiço',h:'Carga de Guerra',p:'No seu turno: até o fim do turno, cada peça sua que estiver no lado do adversário do tabuleiro ganha +1 de ataque. Avance antes de usar.',tag:'Q'},
   {img:'carta-k',k:'Rei · encantamento',h:'Estandarte de Guerra',p:'Fica ativo no campo. Todo ataque em conjunto seu ganha +2. Quebra quando um ataque em conjunto seu perde.',tag:'K'},
-  {k:'Como usar',h:'Uma mágica por turno',p:'Toque na carta para ver o efeito e escolher o alvo. Valete, Dama e Rei só no seu turno, e só uma por turno. O Ás é o único que entra no meio da batalha.',demo:'cartas'}],
+  {k:'Como usar',h:'Uma mágica por turno',p:'As mágicas chegam à sua mão quando você captura uma peça. Toque na carta para ver o efeito. Valete, Dama e Rei só no seu turno, uma por turno, sem perder a jogada. O Ás é o único que entra no meio da batalha.',demo:'cartas'}],
  lider:[
   {img:'lider-intro',k:'Poder do líder',h:'Quando o rei chama',p:'Cada Grimório guarda o poder do seu líder. O de Brasão é o ataque em grupo: os guerreiros lutam juntos e somam as forças.'},
   {img:'lider-poder',k:'Ataque em grupo',h:'+1 por peça no ataque',p:'Quando duas ou mais peças suas atacam o mesmo alvo, o ataque soma a força de todas e ganha +1 para cada peça: 2 peças, +2; 3 peças, +3.'},
