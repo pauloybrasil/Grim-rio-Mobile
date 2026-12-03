@@ -254,3 +254,9 @@ body.mz #bat .bc.cxp{background:none!important;border-style:solid!important;bord
 body.mz #bat .bc.cxp small,body.mz #bat .bc.cxp .sum,body.mz #bat .bc.cxp .bp{text-shadow:0 2px 4px #000,0 0 2px #000;opacity:1!important}
 body.mz #bat .bc.cxp.on{filter:drop-shadow(0 0 8px #e2b33caa)}
 body.mz #bat .bc.cxp.lead .sum{color:#ffd65a!important}
+/* v115 escolha dos 16 planetas */
+#lado .lbody.l16{overflow-y:auto}
+#lado .lrow.r16{grid-template-columns:repeat(4,1fr);gap:7px}
+#lado .lfc.sm{aspect-ratio:3/4}
+#lado .lfc.sm b{font-size:10.5px;padding:12px 4px 5px;text-align:center;letter-spacing:.02em}
+#lado .lfc.sm .lin{width:18px;height:18px;font-size:11px;right:4px;top:4px}

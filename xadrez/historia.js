@@ -444,3 +444,63 @@ document.addEventListener('input',e=>{const r=e.target.closest('[data-psz]');if(
 document.addEventListener('click',e=>{if(!e.target.closest('[data-psz0]'))return;e.stopPropagation();PSZ.w=1;PSZ.h=1;pszSalva();document.querySelectorAll('[data-psz="a"]').forEach(r=>r.value=1);pszAp()},true);
 pszAp();
 })();
+
+// ===== v115 — os 16 planetas jogáveis no jogo livre: mágicas do planeta e poder do planeta ligado =====
+(function(){
+const NEW=['verdelia','aurea','feralia','nexo','arcania','ignea','pelagia','micora','terrania','saharion','corsaria','infernia','dracaria','mercantia'];
+const isNew=pl=>NEW.includes(pl);
+const ORD=['brasao','ossario','verdelia','aurea','feralia','nexo','arcania','ignea','pelagia','micora','terrania','saharion','corsaria','infernia','dracaria','mercantia'];
+for(const pl of NEW)if(!ACTIVE.includes(pl))ACTIVE.push(pl);
+const PWR={verdelia:['Raízes Vivas','No começo do seu turno, seu Rei ganha 1 de vida para cada 4 peças suas no tabuleiro (até 20).'],
+ aurea:['Eco Celestial','Quando uma peça sua cai, seu Rei recupera 2 de vida (até 20).'],
+ feralia:['Instinto de Caça','Toda peça sua que derruba outra ganha +1 de ataque para sempre.'],
+ nexo:['Módulo Caído','Quando uma peça sua cai, deixa um módulo na casa. A primeira peça que parar ali pega o módulo: +1 de ataque e +1 de defesa.'],
+ arcania:['Grimório Aberto','Pode guardar até 9 cartas na mão.'],
+ ignea:['Pele de Magma','Todas as suas peças têm +1 de defesa.'],
+ pelagia:['Recuo da Maré','Uma vez por partida, a primeira peça sua que cairia volta para a casa onde começou, se estiver livre.'],
+ micora:['Brotação','Quando um peão seu cai, um peão novo brota na casa onde ele começou, se estiver livre.'],
+ terrania:['Blindagem','As cartas do adversário não podem ter as suas peças como alvo.'],
+ saharion:['Areia nos Olhos','Os peões do adversário não atacam as suas peças com a defesa cheia enquanto a Miragem do Deserto estiver ativa; e suas cartas de areia enfraquecem o ataque inimigo.'],
+ corsaria:['Saque','Quando uma peça sua derruba outra, você rouba 1 carta da mão do adversário.'],
+ infernia:['Sedução','Quando uma peça sua derruba uma peça mais fraca, ela não morre: passa para o seu lado.'],
+ dracaria:['Voo do Dragão','Torre, Bispo e Dama voam por cima das peças. O Cavalo também salta mais longe (3 e 1).'],
+ mercantia:['Imposto','A cada 3 turnos seus, compra 1 carta a mais.']};
+for(const pl of NEW){const p=PM[pl];if(!p)continue;p.pn=PWR[pl][0];p.pd=PWR[pl][1];FAC[pl]=p.r;FINFO[pl]=`<b>${PWR[pl][0]}.</b> ${PWR[pl][1]}`}
+if(PM.brasao){PM.brasao.pn='Ataque em grupo';PM.brasao.pd=FINFO.brasao}if(PM.ossario){PM.ossario.pn='Força do cemitério';PM.ossario.pd=FINFO.ossario}
+// poder do planeta ligado na partida
+{const o=newGame;newGame=function(pw,pb){const s=o.apply(this,arguments);const pl={...s.pl};for(const c of['w','b'])if(isNew(s.th[c])&&!(s.np&&s.np[c]))pl[c]=s.th[c];s.pl=pl;return s}}
+{const o=endTurn;endTurn=function(ns){const me=ns.turn;const r=o.apply(this,arguments);try{if(r.pl[me]==='mercantia'&&r.tn[me]%3===0)draw(r,me,1);if(r.pl[me]==='mercantia'&&EN(r,me)&&r.tn[me]%2===0)draw(r,me,1);if(r.pl[me]==='arcania'&&EN(r,me))draw(r,me,1)}catch(e){}return r}}
+// mágicas dos planetas (texto e efeito do CD)
+function ctx(s,me){const en=OP(me),b=s.b,mine=[],theirs=[],shield=s.pl&&s.pl[en]==='terrania';for(let i=0;i<64;i++){const p=b[i];if(!p)continue;if(p.c===me)mine.push(i);else if(!shield)theirs.push(i)}
+ return{s,me,en,b,mine,theirs,free:i=>i>=0&&i<64&&!b[i]&&s.bar[i]===undefined,rows:me==='w'?[7,6]:[0,1],prow:me==='w'?6:1,adjMine:i=>adjOwn(s,i,me)}}
+function cdOpts(s,me,c){const pl=s.th[me],d=CD[pl]&&CD[pl][c.k];if(!d)return[];const out=[],x=ctx(s,me),mk=(label,steps,fn)=>out.push({label,steps:steps||[],fn});
+ if(c.k==='R'){if(!s.ench[me])mk('encantamento ativo',[],ns=>{ns.ench={...ns.ench,[me]:1}});return out}
+ if(c.k==='V'){if(d.cond&&!d.cond(x))return out;for(const i of x.mine){const p=s.b[i];if(p.t==='k'||p.eq||(d.ok&&!d.ok(p)))continue;mk(`equipad${FEM[p.t]?'a':'o'} ${FEM[p.t]?'na':'no'} ${NM[p.t]} ${SQN(i)}`,['s'+i],ns=>{const q=ns.b[i];ns.b[i]={...q,eq:d.eq,a:(q.a||0)+(d.a||0),l:(q.l||0)+(d.l||0)};if(d.fx)d.fx(ns,i,x);ns.fx.push(i)})}return out}
+ if(d.g){try{d.g(x,mk)}catch(e){}}return out}
+window.cdOpts=cdOpts;window.__cd={ng:(a,b)=>newGame(a,b),ok:(...a)=>magOK(...a),pm:(...a)=>playMagic(...a),ai:s=>aiMagic(s),et:s=>endTurn(s),dm:(s,m)=>doMove(s,m),lg:s=>legal(s)};
+{const o=magOK;magOK=function(s,side,c){const pl=s.th&&s.th[side];if(!isNew(pl))return o.apply(this,arguments);if(!c||c.k==='n'||c.k==='trio'||!CD[pl]||!CD[pl][c.k])return false;if(s.turn!==side||s.mgu===side)return false;if(c.k==='R'&&s.ench[side])return false;return cdOpts(s,side,c).length>0}}
+{const o=playMagic;playMagic=function(s,side,cid,arg){const pl=s.th[side];if(!isNew(pl))return o.apply(this,arguments);const c=s.hand[side].find(z=>z.id===cid);if(!c||!magOK(s,side,c))return null;
+ const opts=cdOpts(s,side,c),op=typeof arg==='number'?opts[arg]:opts[0];if(!op)return null;const ns=cl(s);ns.fx=[];const k=ns.hand[side].findIndex(z=>z.id===cid);ns.disc.push(ns.hand[side].splice(k,1)[0]);
+ try{op.fn(ns)}catch(e){return null}const nm=CD[pl][c.k].n;ns.msg=`${nm}: ${op.label}`;ns.mgu=side;ns.mg={side,k:c.k,pl,arg:null};ns.san=RANK[c.k]+'·'+nm;ns.actor=side;return ns}}
+{const o=btAvail;btAvail=function(side){const L=o.apply(this,arguments);return G&&G.th&&isNew(G.th[side])?L.filter(c=>c.k!=='A'):L}}
+{const o=aiMagic;aiMagic=function(s){const me=s.turn,pl=s.th[me];if(!isNew(pl))return o.apply(this,arguments);let best=null,bv=ev(s)+12;
+ for(const c of s.hand[me]){if(c.k==='n'||!magOK(s,me,c))continue;const n=Math.min(40,cdOpts(s,me,c).length);for(let j=0;j<n;j++){const r=playMagic(s,me,c.id,j);if(!r)continue;let v=ev(r);if(c.k==='R')v+=30;if(c.k==='V')v+=20;if(v>bv){bv=v;best=r}}}return best}}
+// escolha do alvo em uma ou duas etapas
+function cdUse(c){const me=handSide(),pl=G.th[me],opts=cdOpts(G,me,c);if(!opts.length){toast('Agora não dá para usar esta carta');return}
+ const sq=o=>o.steps.filter(z=>z[0]==='s');if(opts.length===1||!sq(opts[0]).length){mgApply(playMagic(G,me,c.id,0));return}
+ const L=opts.map((o,j)=>({j,s:sq(o)})).filter(o=>o.s.length);UI.mg={id:c.id,k:'X',opts:L,n:0,T:[...new Set(L.map(o=>+o.s[0].slice(1)))]};toast('Toque no alvo de '+CD[pl][c.k].n);render()}
+{const o=mgOpen;mgOpen=function(c){const r=o.apply(this,arguments);const me=handSide();if(G&&isNew(G.th[me])){const d=document.getElementById('mgo'),u=d&&d.querySelector('[data-mgu]');if(u)u.addEventListener('click',e=>{e.stopPropagation();mgClose();cdUse(c)},true);
+  const em=d&&d.querySelector('em');if(em&&c.k==='A'&&!UI.bt&&G.turn===me&&G.mgu!==me)em.textContent='Agora não há alvo para esta carta'}return r}}
+{const o=onSq;onSq=function(i){const M=UI.mg;if(M&&M.k==='X'&&!UI.bt){const me=handSide();if(!M.T.includes(i)){UI.mg=null;render();return}const n=M.n,rest=M.opts.filter(z=>z.s[n]==='s'+i),done=rest.filter(z=>z.s.length===n+1);
+  if(done.length||!rest.length){mgApply(playMagic(G,me,M.id,(done[0]||rest[0]||M.opts[0]).j));return}M.opts=rest;M.n=n+1;M.T=[...new Set(rest.map(z=>+z.s[n+1].slice(1)))];toast('Agora toque no segundo alvo');render();return}return o.apply(this,arguments)}}
+// tela de escolha: os 16 planetas
+const CART=pl=>`https://jayfrrquibicrkhcezlk.supabase.co/storage/v1/render/image/public/gemini/referencias/xadrez/cartas-planeta-v1/${NUMS16[pl]}-${pl}.png?width=240&height=320&resize=cover&quality=70`;
+const NUMS16={verdelia:'01',aurea:'02',brasao:'03',feralia:'04',nexo:'05',arcania:'06',ossario:'07',ignea:'08',pelagia:'09',micora:'10',terrania:'11',saharion:'12',corsaria:'13',infernia:'14',dracaria:'15',mercantia:'16'};
+ladoHTML=function(){const card=(who,k)=>`<button class="lfc sm ${LADO[who]===k?'on':''}" data-who="${who}" data-f="${k}" aria-label="${PM[k].n}"><img src="${k==='brasao'?'s/CGUE.webp':k==='ossario'?'s/CNEC.webp':CART(k)}" alt=""><b>${PM[k].n}</b><i class="lin" data-info="${k}">i</i></button>`;
+ return `<div class="topbar"><button class="ico" id="lBack" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="esct">1 jogador</h2><span style="width:40px"></span></div>
+ <div class="lbody l16"><div class="lcor">${['w','b'].map(c=>`<button class="lk ${c} ${LADO.me===c?'on':''}" data-me="${c}" aria-label="${c==='w'?'Brancas':'Pretas'}">${pSVG({t:'k',c},null,'a')}</button>`).join('')}</div>
+ <div class="lsec"><span class="ltag">Você</span><div class="lrow r16">${ORD.map(k=>card('mine',k)).join('')}</div></div>
+ <div class="lsec ai"><span class="ltag">IA</span><div class="lrow r16">${ORD.map(k=>card('ai',k)).join('')}</div></div></div>
+ <div class="escf"><button class="primary" id="lGo">COMEÇAR</button></div><div class="ltip" id="lTip"></div>`};
+ladoTip=function(k,el){const t=document.getElementById('lTip');if(!t)return;t.innerHTML=`<b>${PM[k].n} · ${FAC[k]||PM[k].r}</b>${FINFO[k]||''}`;const r=el.getBoundingClientRect();t.style.left=Math.min(innerWidth-250,Math.max(10,r.left+r.width/2-120))+'px';t.style.top=Math.max(10,r.top-10)+'px';t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),4200)};
+})();
