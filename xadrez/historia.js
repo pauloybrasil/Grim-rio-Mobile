@@ -126,9 +126,9 @@ function restauraLV(){if(LV0!==null){LV=LV0;LV0=null}}
 // ---------- cena narrada ----------
 let CZ=null;
 // sincroniza legenda com a voz: acha as pausas reais do áudio e casa com o fim de cada frase
-const CZT=(()=>{try{return JSON.parse(localStorage.getItem('xg-czt2'))||{}}catch(e){return {}}})();
+const CZT=(()=>{try{return JSON.parse(localStorage.getItem('xg-czt3'))||{}}catch(e){return {}}})();
 async function pausas(c,fs){if(CZT[c]&&CZT[c].n===fs.length)return CZT[c];
- const buf=await (await fetch(AUD(c))).arrayBuffer();const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;const ac=new AC(1,44100,44100);
+ const buf=await (await fetch(AUD((S[c]&&S[c].a)||c))).arrayBuffer();const AC=window.OfflineAudioContext||window.webkitOfflineAudioContext;const ac=new AC(1,44100,44100);
  const ab=await new Promise((ok,no)=>{const r=ac.decodeAudioData(buf,ok,no);if(r&&r.then)r.then(ok,no)});
  const d=ab.getChannelData(0),sr=ab.sampleRate,F=Math.round(sr*.02),n=Math.floor(d.length/F),e=new Float32Array(n);
  for(let i=0;i<n;i++){let s=0;for(let j=i*F,k=j+F;j<k;j++)s+=d[j]*d[j];e[i]=Math.sqrt(s/F)}
@@ -145,7 +145,7 @@ async function pausas(c,fs){if(CZT[c]&&CZT[c].n===fs.length)return CZT[c];
    let v=dp[k][j-1],w=0;const u=dp[k-1][j-1]+C(k-1,j-1);if(u<v){v=u;w=1}const s=dp[k-1][j]+SK;if(s<v){v=s;w=2}dp[k][j]=v;bk[k][j]=w}}
   const pick=new Array(K).fill(-1);let k=K,j=M;while(k>0){const w=bk[k][j];if(w===0&&j>0)j--;else if(w===1){pick[k-1]=j-1;k--;j--}else k--}
   best=exp.map((x,i)=>pick[i]>=0?Math.max(gaps[pick[i]][0]+.05,gaps[pick[i]][1]-.12):x)}else best=exp;
- const r={n:fs.length,ini:Math.max(0,ini-.1),b:best.map(x=>+x.toFixed(2)),dur};CZT[c]=r;try{localStorage.setItem('xg-czt2',JSON.stringify(CZT))}catch(e){}return r}
+ const r={n:fs.length,ini:Math.max(0,ini-.1),b:best.map(x=>+x.toFixed(2)),dur};CZT[c]=r;try{localStorage.setItem('xg-czt3',JSON.stringify(CZT))}catch(e){}return r}
 window.__czP=(c,fs)=>pausas(c,fs);
 function frases(t){return (t.match(/[^.!?]+[.!?]+["”]?|[^.!?]+$/g)||[t]).map(x=>x.trim()).filter(Boolean)}
 function cenas(codes,done,tag){if(CZ)CZ.stop();const s=tela('cena',`<div class="cz" id="cz0"></div><div class="cz" id="cz1"></div><div class="cz-sh"></div><div class="hx-ld" id="czL">CARREGANDO</div>
@@ -164,7 +164,7 @@ function cenas(codes,done,tag){if(CZ)CZ.stop();const s=tela('cena',`<div class="
   sc.i.forEach(f=>{const im=new Image();im.src=IMG(f)});
   const nx=codes[ix+1];if(nx&&S[nx])S[nx].i.forEach(f=>{const im=new Image();im.src=IMG(f)});
   let imgI=-1,frI=-1;mostra(sc.i[0]);imgI=0;q('czL').style.display='none';
-  au=new Audio(AUD(c));au.preload='auto';let dur=Math.max(8,sc.t.length/15),t0=performance.now(),semAudio=false;
+  au=new Audio(AUD(sc.a||c));au.preload='auto';let dur=Math.max(8,sc.t.length/15),t0=performance.now(),semAudio=false;
   au.onloadedmetadata=()=>{if(isFinite(au.duration))dur=au.duration};
   au.onerror=()=>{semAudio=true;t0=performance.now()};
   au.onended=()=>proxima();
