@@ -31,13 +31,25 @@ let P;try{P=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){P=null}
 P=Object.assign({pro:0,br:0,vit:0,der:0,vistas:[],fim:0},P||{});
 const salva=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}lgSobeLogo()};
 // sequência linear das 33 batalhas da rota de Brasão
-const FLAT=[];D.acts.forEach((a,ai)=>a.b.forEach((b,bi)=>FLAT.push({ai,bi,opp:b[0],t:b[1],lv:b[2],rule:b[3]||'pod',fin:!!a.fin})));
-const TOTAL=FLAT.length;
-const preDe=(ai,bi)=>{const a=D.acts[ai];if(a.fin)return bi===0?['F-00','F-BR.1']:['F-BR.'+(bi+1)];return [bi===0?`BR-${ai+1}.00`:`BR-${ai+1}.${String(bi+1).padStart(2,'0')}`]};
-const posDe=ai=>D.acts[ai].fin?['F-BR','F-99']:[`BR-${ai+1}.FIM`];
+// v119 — rotas: Brasão (dados-historia) + Verdélia, Ossário e Nexo (dados-rotas)
+P.rp=P.rp||{};P.fr=P.fr||{};P.tu=P.tu||{};
+const HR=window.HXR||{};for(const id in HR)Object.assign(S,HR[id].S);
+const ACTS0=D.acts;let RID='brasao',ACTS=ACTS0,PRE='BR',FLAT=[],TOTAL=0;
+const RNOME=()=>RID==='brasao'?'Brasão':HR[RID].nome,RSUB=()=>RID==='brasao'?'A Espada na Parede · Guerreiro':HR[RID].sub;
+const PRof=id=>id==='brasao'?P.br:(P.rp[id]||0),PR=()=>PRof(RID),PRset=v=>{if(RID==='brasao')P.br=v;else P.rp[RID]=v};
+const FIMof=id=>id==='brasao'?P.fim:P.fr[id],FIMset=()=>{if(RID==='brasao')P.fim=1;else P.fr[RID]=1};
+const TUOK=k=>RID==='brasao'?(k==='magia'?P.tm:P.tl):P.tu[RID+k],TUSET=k=>{if(RID==='brasao'){if(k==='magia')P.tm=1;else P.tl=1}else P.tu[RID+k]=1};
+const TOTof=id=>(id==='brasao'?ACTS0:HR[id].acts).reduce((n,a)=>n+a.b.length,0);
+function setRota(id){if(id!=='brasao'&&!HR[id])id='brasao';RID=id;P.rota=id;ACTS=id==='brasao'?ACTS0:HR[id].acts;PRE=id==='brasao'?'BR':HR[id].pre;
+ FLAT=[];ACTS.forEach((a,ai)=>a.b.forEach((b,bi)=>FLAT.push({ai,bi,opp:b[0],t:b[1],lv:b[2],rule:b[3]||'pod',fin:!!a.fin})));TOTAL=FLAT.length}
+setRota(P.rota||'brasao');
+const FBM={VE:'verdelia',OS:'ossario',NX:'nexo',BR:'brasao'};
+const BGU=(f,w,h)=>{const m=f.match(/^(?:F-)?(VE|OS|NX)/);return `url("${IMG(f,w,h)}")`+(m?`,url("${CARTA(NUMS[FBM[m[1]]]+'-'+FBM[m[1]],w||720,h||1280)}")`:'')};
+const preDe=(ai,bi)=>{const a=ACTS[ai];if(a.fin)return bi===0?['F-00','F-'+PRE+'.1']:['F-'+PRE+'.'+(bi+1)];return [bi===0?`${PRE}-${ai+1}.00`:`${PRE}-${ai+1}.${String(bi+1).padStart(2,'0')}`]};
+const posDe=ai=>ACTS[ai].fin?['F-'+PRE,'F-99']:[`${PRE}-${ai+1}.FIM`];
 const RULE={sem:'sem poder',mag:'com mágicas',pod:'com poder do líder'};
-const atoDe=i=>i>=TOTAL?D.acts.length-1:FLAT[i].ai;
-function resumo(){if(P.br>=TOTAL)return 'Brasão · história concluída';const f=FLAT[P.br];const a=D.acts[f.ai];return `Brasão · ${a.n} · ${P.br}/${TOTAL}`}
+const atoDe=i=>i>=TOTAL?ACTS.length-1:FLAT[i].ai;
+function resumo(){if(PR()>=TOTAL)return RNOME()+' · história concluída';const f=FLAT[PR()];const a=ACTS[f.ai];return `${RNOME()} · ${a.n} · ${PR()}/${TOTAL}`}
 
 // ---------- menu novo ----------
 const menu=q('menu');
@@ -49,7 +61,7 @@ menu.innerHTML=`<div class="topbar"><button class="ico" id="mPerfil" aria-label=
   <button class="xm-o" id="jogar2">2 jogadores no mesmo aparelho</button>
   <div class="xm-b"><button id="colBtn">${ICO.col}Coleção</button><button id="rankBtn">${ICO.rank}Ranking</button><button id="mRegras2">${ICO.reg}Regras</button><button id="ajBtn">${ICO.aj}Ajustes</button></div>
  </div>`;
-const atualizaMenu=()=>{q('mHist').textContent=resumo();const f=FLAT[Math.min(P.br,TOTAL-1)];const c=preDe(f.ai,f.bi)[0];q('histBtn').style.setProperty('--hxa',`url("${IMG(S[c].i[0],480,300)}")`)};
+const atualizaMenu=()=>{q('mHist').textContent=resumo();const f=FLAT[Math.min(PR(),TOTAL-1)];const c=preDe(f.ai,f.bi)[0];q('histBtn').style.setProperty('--hxa',BGU(S[c].i[0],480,300))};
 atualizaMenu();
 q('mRegras2').onclick=()=>openPanel('regras');q('mRegras').onclick=()=>openPanel('regras');
 q('jogar2').onclick=()=>{HX.run=null;ME='w';autoPick('2p')};
@@ -68,9 +80,9 @@ const HX=window.HX={run:null};
 function abre(k){({modo:telaModo,hist:telaHist,trilha:telaTrilha,colecao:telaCol,ranking:telaRank,ajustes:telaAj})[k]();show(k)}
 {const o=show;show=function(id){const r=o.apply(this,arguments);if(['modo','hist','trilha','colecao','ranking','ajustes'].includes(id))music('menu');else if(id==='cena')muStop(.8);if(id==='menu')atualizaMenu();return r}}
 
-function telaModo(){const f=FLAT[Math.min(P.br,TOTAL-1)];
+function telaModo(){const f=FLAT[Math.min(PR(),TOTAL-1)];
  tela('modo',`${topo('Jogar')}<div class="hx-body"><div class="hx-modo">
- <button class="hx-mc" id="mdH" style="--img:url('${IMG(S[preDe(f.ai,f.bi)[0]].i[0],720,420)}')"><b>História</b><small>${resumo()}</small></button>
+ <button class="hx-mc" id="mdH" style='--img:${BGU(S[preDe(f.ai,f.bi)[0]].i[0],720,420)}'><b>História</b><small>${resumo()}</small></button>
  <button class="hx-mc" id="mdL" style="--img:url('${IMG('P-00-4-tabuleiro-vazio',720,420)}')"><b>Partida livre</b><small>Contra a máquina · escolha o planeta</small></button>
  <button class="hx-mc sm" id="md2" style="--img:url('${IMG('P-00-5-quatro-mundos',720,240)}')"><b>2 jogadores</b><small>No mesmo aparelho</small></button></div></div>`);
  q('mdH').onclick=entraHist;q('mdL').onclick=()=>{HX.run=null;openLado()};q('md2').onclick=()=>{HX.run=null;ME='w';autoPick('2p')}}
@@ -79,31 +91,31 @@ function entraHist(){if(!P.pro){cenas(['P-00'],()=>{P.pro=1;salva();abre('hist')
 function telaHist(){const rot=[['brasao','Guerreiro','Brasão'],['verdelia','Elfa','Verdélia'],['ossario','Necromante','Ossário'],['nexo','Ciborgue','Nexo']];
  tela('hist',`${topo('História','Escolha a rota')}<div class="hx-body">
  <button class="hx-pro" id="hPro" style="background-image:url('${IMG('P-00-1-galaxia',720,300)}')"><span class="hx-play">${ICO.play}</span><span><b>Prólogo</b><small>O Ano da Convocação</small></span></button>
- <div class="hx-rg">${rot.map(([id,cl,n])=>{const on=id==='brasao',pc=on?Math.round(P.br/TOTAL*100):0;return `<button class="hx-rc ${on?'on':'lk'}" data-rota="${id}" style="--ts:${RG[id][1]};background-image:url('${cartaDe(id)}')">${on?'':`<span class="hx-lock">${ICO.lock}</span>`}<b>${cl}</b><small>${on?(P.br>=TOTAL?'Concluída':`${n} · ${P.br}/${TOTAL}`):`${n} · em breve`}</small>${on?`<div class="bar"><i style="width:${pc}%"></i></div>`:''}</button>`}).join('')}</div></div>`);
+ <div class="hx-rg">${rot.map(([id,cl,n])=>{const on=id==='brasao'||!!HR[id],T0=on?TOTof(id):1,pr=on?PRof(id):0,pc=Math.round(pr/T0*100);return `<button class="hx-rc ${on?'on':'lk'} ${id===RID?'cur':''}" data-rota="${id}" style="--ts:${RG[id][1]};background-image:url('${cartaDe(id)}')">${on?'':`<span class="hx-lock">${ICO.lock}</span>`}<b>${cl}</b><small>${on?(pr>=T0?'Concluída':`${n} · ${pr}/${T0}`):`${n} · em breve`}</small>${on?`<div class="bar"><i style="width:${pc}%"></i></div>`:''}</button>`}).join('')}</div></div>`);
  q('hPro').onclick=()=>cenas(['P-00'],()=>abre('hist'),'Prólogo');
- q('hist').querySelectorAll('[data-rota]').forEach(b=>b.onclick=()=>{if(b.dataset.rota==='brasao')abre('trilha');else toast('Esta rota chega nas próximas versões')})}
+ q('hist').querySelectorAll('[data-rota]').forEach(b=>b.onclick=()=>{const id=b.dataset.rota;if(id==='brasao'||HR[id]){setRota(id);salva();atualizaMenu();abre('trilha')}else toast('Esta rota chega nas próximas versões')})}
 
-function telaTrilha(){let h=topo('Brasão','A Espada na Parede · Guerreiro','hist')+'<div class="hx-body" id="trB"><div class="hx-tut"><button data-tu="magia"><b>A J Q K</b><span>Cartas mágicas</span></button><button data-tu="lider"><b>+1</b><span>Poder do líder</span></button></div>';let k=0;
- D.acts.forEach((a,ai)=>{const lk=k>P.br;const c0=preDe(ai,0);h+=`<div class="hx-act ${lk?'lk':''}" style="background-image:url('${IMG(S[c0[c0.length-1]].i[0],720,360)}')"><small>${a.n}</small><b>${a.t}</b></div><div class="hx-nodes">`;
-  a.b.forEach((b,bi)=>{const i=k++;const st=i<P.br?'ok':i===P.br?'cur':'lk';const tag=a.fin?['Primeiro rei','Segundo rei','Último rei'][bi]:(ai===0?RULE[b[3]]:'Batalha '+(bi+1));
+function telaTrilha(){let h=topo(RNOME(),RSUB(),'hist')+'<div class="hx-body" id="trB"><div class="hx-tut"><button data-tu="magia"><b>A J Q K</b><span>Cartas mágicas</span></button><button data-tu="lider"><b>+1</b><span>Poder do líder</span></button></div>';let k=0;
+ ACTS.forEach((a,ai)=>{const lk=k>PR();const c0=preDe(ai,0);h+=`<div class="hx-act ${lk?'lk':''}" style='background-image:${BGU(S[c0[c0.length-1]].i[0],720,360)}'><small>${a.n}</small><b>${a.t}</b></div><div class="hx-nodes">`;
+  a.b.forEach((b,bi)=>{const i=k++;const st=i<PR()?'ok':i===PR()?'cur':'lk';const tag=a.fin?['Primeiro rei','Segundo rei','Último rei'][bi]:(ai===0?RULE[b[3]]:'Batalha '+(bi+1));
    h+=`<button class="hx-n ${st}" data-i="${i}"><span class="c">${st==='ok'?ICO.ok.replace('<svg','<svg width="20" height="20"'):bi+1}</span><span class="x"><b>${b[1]}</b><small>${tag}</small></span>${st==='cur'?'<span class="go">LUTAR</span>':st==='ok'?`<span class="ar">${ICO.play}</span>`:''}</button>`});
   h+='</div>'});
- h+=`<div class="hx-end">${P.br>=TOTAL?'Rota concluída':'Fim da rota de Brasão'}</div></div>`;
+ h+=`<div class="hx-end">${PR()>=TOTAL?'Rota concluída':'Fim da rota de '+RNOME()}</div></div>`;
  const s=tela('trilha',h);
  s.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>noTrilha(+b.dataset.i));s.querySelectorAll('[data-tu]').forEach(b=>b.onclick=()=>tutorial(b.dataset.tu,()=>abre('trilha')));
  setTimeout(()=>{const c=s.querySelector('.hx-n.cur'),bd=q('trB');if(c&&bd)bd.scrollTop+=c.getBoundingClientRect().top-bd.getBoundingClientRect().top-bd.clientHeight/2},60)}
-function noTrilha(i){if(i>P.br){toast('Vença a batalha anterior para liberar');return}const f=FLAT[i];
- if(i===P.br){cenas(preDe(f.ai,f.bi),()=>missao(i),D.acts[f.ai].n+' · '+f.t);return}
- pop(`<h4>${f.t}</h4><button class="primary" data-o="c">Rever a cena</button><button class="sec" data-o="j">Jogar de novo</button>${f.bi===D.acts[f.ai].b.length-1?'<button class="sec" data-o="f">Rever o fim do ato</button>':''}<button class="sec" data-o="x">Fechar</button>`,o=>{if(o==='c')cenas(preDe(f.ai,f.bi),()=>abre('trilha'),D.acts[f.ai].n);else if(o==='j')missao(i);else if(o==='f')cenas(posDe(f.ai),()=>abre('trilha'),D.acts[f.ai].n)})}
+function noTrilha(i){if(i>PR()){toast('Vença a batalha anterior para liberar');return}const f=FLAT[i];
+ if(i===PR()){cenas(preDe(f.ai,f.bi),()=>missao(i),ACTS[f.ai].n+' · '+f.t);return}
+ pop(`<h4>${f.t}</h4><button class="primary" data-o="c">Rever a cena</button><button class="sec" data-o="j">Jogar de novo</button>${f.bi===ACTS[f.ai].b.length-1?'<button class="sec" data-o="f">Rever o fim do ato</button>':''}<button class="sec" data-o="x">Fechar</button>`,o=>{if(o==='c')cenas(preDe(f.ai,f.bi),()=>abre('trilha'),ACTS[f.ai].n);else if(o==='j')missao(i);else if(o==='f')cenas(posDe(f.ai),()=>abre('trilha'),ACTS[f.ai].n)})}
 function pop(html,fn){const d=document.createElement('div');d.className='hx-pop';d.innerHTML=`<div>${html}</div>`;document.body.appendChild(d);d.onclick=e=>{const b=e.target.closest('[data-o]');if(b||e.target===d){d.remove();if(b&&b.dataset.o!=='x')fn(b.dataset.o)}}}
 
 // ---------- batalha da história ----------
 let LV0=null;
 const MOTIVO=["Skarn, chefe dos Bárbaros, subiu a escadaria e exigiu o Grimório de Brasão. Pela lei antiga, quem vencer no tabuleiro fica com o livro. Defenda o Grimório sem tirar a espada da parede.", "A Pele e Pintura voltou com o dobro de guerreiros, envergonhada da derrota. Vença de novo, ainda sem tirar a espada da parede.", "O Grimório entregou à Escrivã as cartas mágicas de Brasão. O Gelo Vivo desce o fiorde: pela primeira vez, lute com as mágicas. Elas chegam à sua mão quando você captura uma peça.", "O Gelo Vivo não sente as mágicas e ataca de novo. Segure a muralha enquanto Tibo descobre por que os Bárbaros olham o céu com medo.", "O Grimório revelou o poder do líder: os guerreiros lutam juntos. Skarn vem com os Corvos ver se Aldren é mesmo um líder. Ataque com mais de uma peça no mesmo alvo para somar as forças.", "Com o poder do líder desperto, Aldren chamou as cinco tribos para a última partida. Vença para unir Bárbaros e castelo contra a Fome.", "Mortos de Ossário marcham pelas geleiras com Vaelith, o Profeta, que quer oferecer o Grimório de Brasão à Fome. Detenha os mortos no fiorde.", "Morvane, a Necromante-Mor, apareceu no gelo dizendo que caça o Profeta. Para Brasão, quem anda com os mortos é inimigo: vença e prenda Morvane.", "Vaelith voltou com ainda mais mortos. Com Morvane presa na cripta, Brasão defende o castelo sozinho.", "Aldren libertou Morvane para lutar ao lado de Brasão por uma tarde. Enfrente Vaelith e o exército dos mortos e expulse o Profeta do fiorde.", "Os drones de Nexo encheram o céu: a Diretora Sora-7 quer comprar o Grimório e Aldren recusou. Derrube os drones antes que varram Brasão.", "Os drones voltaram de noite e levaram Bram, o gigante. Lute contra eles antes que levem mais alguém.", "Nexo quer trocar Bram pelo Grimório. Pelo drone caído, Tibo achou o caminho: enfrente a guarda de Nexo e descubra onde o gigante está preso.", "Bram está vivo nos porões da Diretora. Com os túneis dos Mutantes de Kesh, vença a guarda e traga o gigante de volta.", "Uma comitiva de Verdélia desceu no fiorde. Os Bárbaros viram os Anões de machado e atacaram antes de qualquer palavra. Vença para fazer todos pararem e conversar.", "Ysolde, a Voz da Árvore, diz que veio em paz, mas Skarn lembra que o Profeta também falou de paz. Enfrente Ysolde para medir a palavra dela.", "O teste da honra: Bram por Brasão contra Durgan, o ferreiro dos Anões, sem truques. Vença para mostrar a força de Brasão.", "O Grimório foi achado aberto, com uma folha verde entre as páginas. Os Bárbaros culpam Verdélia, e Aldren cede ao medo do povo: expulse a comitiva.", "Com a espada na mão, Aldren abriu o portal atrás dos drones. Derrube as estações de Nexo que espionam Brasão.", "Na última estação, Eco, a mente do Grimório de Nexo, avisa que a Chave não vai salvar ninguém. Vença a guarda da estação para ouvir o resto.", "A Chave precisa dos quatro Grimórios e entregaria os outros mundos à Fome. Ataque os tubos e máquinas que alimentam a Chave.", "A guarda da Diretora persegue Kesh e os Mutantes. Brasão deve o gigante a eles: fique na frente e proteja os Mutantes.", "Aldren foi a Verdélia pedir perdão a Ysolde, mas os Orcs não aceitam. Vença sem humilhar ninguém e mostre que o rei veio em paz.", "Grosha Dente-de-Musgo desafia Aldren: só um rei que luta de frente pode ser perdoado. Vença o duelo com honra.", "Brasão e Verdélia marcham juntos contra os tubos que sugam a seiva da Árvore-Mãe. Derrube a guarda de Nexo que protege os tubos.", "Sora-7 descobriu a aliança e mandou a guarda defender o último tubo. Destrua-o e devolva a seiva à Árvore-Mãe.", "Vaelith vendeu a Nexo a página roubada, e Morvane chamou Aldren às criptas. Os mortos que guardam as escadas não deixam ninguém passar: abra caminho.", "Os Cultistas que sobraram defendem as escadas de osso. Vença-os para chegar até Morvane.", "Morvane revelou o segundo verso: no fim do ano, os quatro reis vão se enfrentar e o mundo do último a cair será devorado. Ela quer testar se Aldren foge do fim.", "Antes de partir, Morvane pediu uma última partida com todo o poder de Ossário, a mesma que jogarão no Tabuleiro Vazio. Mostre que Brasão está pronto.", "No Tabuleiro Vazio, o mundo do rei que cair por último será devorado. Aldren começa por Sora-7, para provar que um povo unido vale mais que um cálculo.", "Agora Ysolde. Aldren deve a ela um perdão e uma vida, e ela avisou que não vai facilitar.", "Só resta Morvane. Se ela cair por último, Ossário será devorado, e ela exige que Aldren lute como quem honra."];
-function missao(i,ok){if(!ok){const k=(i>=2&&!P.tm)?'magia':(i>=4&&!P.tl)?'lider':null;if(k){tutorial(k,()=>{if(k==='magia')P.tm=1;else P.tl=1;salva();missao(i,(k==='lider'||i<4||P.tl)?1:0)});return}}const f=FLAT[i],a=D.acts[f.ai],cs=preDe(f.ai,f.bi),sc=S[cs[cs.length-1]],img=sc&&sc.i[sc.i.length-1];
+function missao(i,ok){if(!ok){const k=(i>=2&&!TUOK('magia'))?'magia':(i>=4&&!TUOK('lider'))?'lider':null;if(k){tutorial(k,()=>{TUSET(k);salva();missao(i,(k==='lider'||i<4||TUOK('lider'))?1:0)});return}}const f=FLAT[i],a=ACTS[f.ai],cs=preDe(f.ai,f.bi),sc=S[cs[cs.length-1]],img=sc&&sc.i[sc.i.length-1];
  const tag=a.fin?['Primeiro rei','Segundo rei','Último rei'][f.bi]:(f.ai===0?RULE[f.rule]:'');
- const s=tela('missao',`<div class="ms-bg" style="background-image:url('${img?IMG(img,720,1280):''}')"></div><div class="ms-sh"></div>
- <div class="ms-c"><small>${a.n} · Batalha ${f.bi+1} de ${a.b.length}</small><h2>${f.t}</h2>${tag?`<span class="ms-tg">${tag}</span>`:''}<p>${MOTIVO[i]||''}</p>
+ const s=tela('missao',`<div class="ms-bg" style='background-image:${img?BGU(img,720,1280):"none"}'></div><div class="ms-sh"></div>
+ <div class="ms-c"><small>${a.n} · Batalha ${f.bi+1} de ${a.b.length}</small><h2>${f.t}</h2>${tag?`<span class="ms-tg">${tag}</span>`:''}<p>${(RID==='brasao'?MOTIVO:HR[RID].MOT)[i]||''}</p>
  <button class="primary" id="msGo">LUTAR</button><button class="sec" id="msVt">Trilha</button></div>`);
  s.className='scr';show('missao');q('msGo').onclick=()=>lutar(i);q('msVt').onclick=()=>abre('trilha')}
 
@@ -128,28 +140,35 @@ const TUT={
 function tuDemo(d){if(d==='p1')return mini(['....','..T.','....','.N..']);if(d==='p2')return mini(['....','..T.','.P.P','.N..']);
  if(d==='p3')return `<div class="tu-sum"><span><img src="${PCI('n')}">3</span><b>+</b><span><img src="${PCI('p')}">1</span><b>+</b><span><img src="${PCI('p')}">1</span><b>+3</b><b>=</b><em>8</em></div>`;
  if(d==='cartas')return `<div class="tu-cs">${['A','J','Q','K'].map(x=>`<span>${x}</span>`).join('')}</div>`;return ''}
-function tutorial(k,done){const L=TUT[k];let ix=0;const s=tela('tutor',`<div class="tu-bg" id="tuBg"></div><div class="tu-sh"></div><button class="cz-sk tu-sk" id="tuSk">Pular</button><div class="tu-c" id="tuC"></div>`);s.className='scr';show('tutor');
+function tutorial(k,done){const L=RID==='brasao'?TUT[k]:tutR(k);let ix=0;const s=tela('tutor',`<div class="tu-bg" id="tuBg"></div><div class="tu-sh"></div><button class="cz-sk tu-sk" id="tuSk">Pular</button><div class="tu-c" id="tuC"></div>`);s.className='scr';show('tutor');
  const fim=()=>{done&&done()};q('tuSk').onclick=fim;
- const pinta=()=>{const L2=L[ix],bg=q('tuBg');bg.style.backgroundImage=L2.img?`url("${TIMG(L2.img)}")`:'';bg.classList.toggle('vz',!L2.img);
+ const pinta=()=>{const L2=L[ix],bg=q('tuBg');const u0=L2.img?`url("${TIMG(L2.img)}")`:L2.img0&&S[PRE+(k==='magia'?'-1.03':'-1.05')]?BGU(S[PRE+(k==='magia'?'-1.03':'-1.05')].i[0]):'';bg.style.backgroundImage=u0;bg.classList.toggle('vz',!u0);
   q('tuC').innerHTML=`<div class="tu-dots">${L.map((_,i)=>`<i class="${i===ix?'on':''}"></i>`).join('')}</div>${L2.tag?`<span class="tu-tag">${L2.tag}</span>`:''}<small>${L2.k}</small><h2>${L2.h}</h2>${L2.demo?tuDemo(L2.demo):''}<p>${L2.p}</p><div class="tu-bt">${ix>0?'<button class="sec" id="tuV">Voltar</button>':''}<button class="primary" id="tuN">${ix<L.length-1?'PRÓXIMO':'ENTENDI'}</button></div>`;
   q('tuN').onclick=()=>{if(ix<L.length-1){ix++;pinta()}else fim()};const v=q('tuV');if(v)v.onclick=()=>{ix--;pinta()};
   q('tuC').classList.remove('in');void q('tuC').offsetWidth;q('tuC').classList.add('in')};pinta()}
 window.hxTutorial=tutorial;
-{const o0=cenas;cenas=function(codes,done,tag){const k=codes.includes('BR-1.03')?'magia':codes.includes('BR-1.05')?'lider':null;
- if(!k)return o0.apply(this,arguments);return o0.call(this,codes,()=>tutorial(k,()=>{if(k==='magia')P.tm=1;else P.tl=1;salva();done&&done()}),tag)}}
+function tutR(k){const pl=RID,c=(typeof CD!=='undefined'&&CD[pl])||{},pm=PM[pl]||{},nm=RNOME();
+ const sl=(x,tag,kk)=>{const m=c[x]||{};return {k:kk,h:m.n||'',p:m.d||'',tag}};
+ if(k==='magia')return [{img0:1,k:'Cartas mágicas',h:'O Grimório guarda as mágicas',p:`O Grimório de ${nm} guarda nas suas cartas as mágicas do próprio mundo. Quando o mundo é convocado, ele as entrega ao povo. Elas chegam à sua mão quando você captura uma peça.`},
+  sl('A','A','Ás · instantânea'),sl('V','J','Valete · equipamento'),sl('D','Q','Dama · feitiço'),sl('R','K','Rei · encantamento'),
+  {k:'Como usar',h:'Uma mágica por turno',p:'Toque na carta para ver o efeito. Valete, Dama e Rei só no seu turno, uma por turno, sem perder a jogada. O Ás é o único que entra no meio da batalha.',demo:'cartas'}];
+ return [{img0:1,k:'Poder do líder',h:pm.pn||'Poder do líder',p:pm.pd||''},
+  {k:'No tabuleiro',h:'O poder fica sempre ligado',p:`O poder de ${nm} vale em toda batalha desta rota a partir de agora. Toque no selo do planeta durante a partida para ver de novo o que ele faz.`}]}
+{const o0=cenas;cenas=function(codes,done,tag){const k=codes.includes(PRE+'-1.03')?'magia':codes.includes(PRE+'-1.05')?'lider':null;
+ if(!k)return o0.apply(this,arguments);return o0.call(this,codes,()=>tutorial(k,()=>{TUSET(k);salva();done&&done()}),tag)}}
 
 
-function lutar(i){const f=FLAT[i];HX.run={i,rule:f.rule,opp:f.opp};if(LV0===null)LV0=LV;LV=Math.min(4,f.lv);ME='w';MODE='ai';PICK={step:2,w:'brasao',b:f.opp,cur:null};startGame();
- setTimeout(()=>dia(D.acts[f.ai].n+' · Batalha '+(f.bi+1),f.t+(f.ai===0?' · '+RULE[f.rule]:'')),400)}
+function lutar(i){const f=FLAT[i];HX.run={i,rule:f.rule,opp:f.opp};if(LV0===null)LV0=LV;LV=Math.min(4,f.lv);ME='w';MODE='ai';PICK={step:2,w:RID,b:f.opp,cur:null};startGame();
+ setTimeout(()=>dia(ACTS[f.ai].n+' · Batalha '+(f.bi+1),f.t+(f.ai===0?' · '+RULE[f.rule]:'')),400)}
 {const o=newGame;newGame=function(pw,pb){const s=o(pw,pb);if(HX.run){const r=HX.run.rule;if(r==='sem'){s.deck=s.deck.filter(c=>c.k==='n');for(const c of['w','b']){const n=s.hand[c].length;s.hand[c]=s.hand[c].filter(x=>x.k==='n');draw(s,c,n-s.hand[c].length)}}if(r==='sem'||r==='mag')s.np={w:1,b:1}}return s}}
 {const o=endScreen;endScreen=function(st){const r=o.apply(this,arguments);const fim=q('fim');fim.classList.toggle('hxm',!!HX.run);
  if(HX.run){const ganhou=q('fimT').textContent==='Vitória';const i=HX.run.i,f=FLAT[i];
-  if(!HX.run.reg){HX.run.reg=1;if(ganhou){P.vit++;if(i===P.br)P.br++}else P.der++;salva()}
+  if(!HX.run.reg){HX.run.reg=1;if(ganhou){P.vit++;if(i===PR())PRset(PR()+1)}else P.der++;salva()}
   let b=q('hxCont');if(!b){b=document.createElement('button');b.id='hxCont';b.className='primary hx-fb';b.style.maxWidth='280px';fim.insertBefore(b,q('denovo'))}
   b.style.display=ganhou?'':'none';b.textContent=i+1>=TOTAL&&ganhou?'VER O FINAL':'CONTINUAR';
   q('denovo').textContent=ganhou?'JOGAR DE NOVO':'TENTAR DE NOVO';q('voltar').textContent='Trilha';
-  b.onclick=()=>{vfClear();OVER=true;const fimAto=f.bi===D.acts[f.ai].b.length-1;const seg=()=>{if(i+1<TOTAL&&P.br===i+1){const n=FLAT[i+1];cenas(preDe(n.ai,n.bi),()=>missao(i+1),D.acts[n.ai].n+' · '+n.t)}else{HX.run=null;abre('trilha')}};
-   if(fimAto)cenas(posDe(f.ai),()=>{if(D.acts[f.ai].fin){P.fim=1;salva();HX.run=null;abre('trilha')}else seg()},D.acts[f.ai].n+' · fim');else seg()};
+  b.onclick=()=>{vfClear();OVER=true;const fimAto=f.bi===ACTS[f.ai].b.length-1;const seg=()=>{if(i+1<TOTAL&&PR()===i+1){const n=FLAT[i+1];cenas(preDe(n.ai,n.bi),()=>missao(i+1),ACTS[n.ai].n+' · '+n.t)}else{HX.run=null;abre('trilha')}};
+   if(fimAto)cenas(posDe(f.ai),()=>{if(ACTS[f.ai].fin){FIMset();salva();HX.run=null;abre('trilha')}else seg()},ACTS[f.ai].n+' · fim');else seg()};
  }else{q('denovo').textContent='REVANCHE';q('voltar').textContent='Menu'}
  return r}}
 {const v=q('voltar');const o=v.onclick;v.onclick=function(){if(HX.run){vfClear();OVER=true;HX.run=null;restauraLV();abre('trilha');return}return o&&o.apply(this,arguments)}}
@@ -191,7 +210,7 @@ function cenas(codes,done,tag){if(CZ)CZ.stop();const s=tela('cena',`<div class="
  q('czS').onclick=e=>{e.stopPropagation();termina()};
  q('czG').onclick=e=>{e.stopPropagation();termina()};
  s.onclick=()=>{if(!au||fim)return;if(au.paused){au.play().catch(()=>{});s.classList.remove('pz')}else{au.pause();s.classList.add('pz')}};
- function mostra(f){const a=q('cz'+lay),b=q('cz'+(lay^1));const w=f.startsWith('w:');b.classList.toggle('wd',w);b.style.setProperty('--bg',`url("${IMG(f)}")`);b.style.backgroundImage=`url("${IMG(f)}")`;b.classList.remove('kb');void b.offsetWidth;b.classList.add('on','kb');a.classList.remove('on');lay^=1}
+ function mostra(f){const a=q('cz'+lay),b=q('cz'+(lay^1));const w=f.startsWith('w:');b.classList.toggle('wd',w);b.style.setProperty('--bg',BGU(f));b.style.backgroundImage=BGU(f);b.classList.remove('kb');void b.offsetWidth;b.classList.add('on','kb');a.classList.remove('on');lay^=1}
  function toca(){const c=codes[ix],sc=S[c];if(!sc){proxima();return}
   q('czT').textContent=tag||'';const fs=frases(sc.t),tot=fs.reduce((x,y)=>x+y.length,0);let acc=0;const cut=fs.map(f=>{const a=acc/tot;acc+=f.length;return a});let tb=null;pausas(c,fs).then(r=>{if(codes[ix]===c)tb=r}).catch(()=>{});
   sc.i.forEach(f=>{const im=new Image();im.src=IMG(f)});
@@ -216,11 +235,11 @@ window.__hx={get G(){return G},mut(fn){G=fn(G);refresh()},get LV(){return LV},ge
 
 // ---------- coleção ----------
 function telaCol(){const ord=['brasao','ossario','verdelia','nexo','aurea','feralia','arcania','ignea','pelagia','micora','terrania','saharion','corsaria','infernia','dracaria','mercantia'];
- const todas=Object.keys(S),vis=todas.filter(c=>P.vistas.includes(c));const pc=Math.round(P.br/TOTAL*100);
+ const todas=Object.keys(S),vis=todas.filter(c=>P.vistas.includes(c));const pc=Math.round(PR()/TOTAL*100);
  tela('colecao',`${topo('Coleção',`${vis.length} de ${todas.length} cenas`)}<div class="hx-body">
- <div class="hx-pr"><b>Rota do Guerreiro</b><small>${P.br} de ${TOTAL} batalhas · ${P.vit} vitórias · ${P.der} derrotas</small><div class="bar"><i style="width:${pc}%"></i></div></div>
+ <div class="hx-pr"><b>Rota de ${RNOME()}</b><small>${PR()} de ${TOTAL} batalhas · ${P.vit} vitórias · ${P.der} derrotas</small><div class="bar"><i style="width:${pc}%"></i></div></div>
  <div class="hx-sec">Planetas</div><div class="hx-g4">${ord.map(id=>{const on=ACTIVE.includes(id);return `<button class="hx-pc ${on?'':'lk'}" data-pl="${id}" style="background-image:url('${CARTA(NUMS[id]+'-'+id,200,300)}')"><small>${PM[id].n}</small></button>`}).join('')}</div>
- <div class="hx-sec">Cenas da história</div><div class="hx-g3">${todas.map(c=>{const on=P.vistas.includes(c);return `<button class="hx-sc ${on?'':'lk'}" data-sc="${c}" ${on?`style="background-image:url('${IMG(S[c].i[0],240,426)}')"`:''}></button>`}).join('')}</div></div>`);
+ <div class="hx-sec">Cenas da história</div><div class="hx-g3">${todas.map(c=>{const on=P.vistas.includes(c);return `<button class="hx-sc ${on?'':'lk'}" data-sc="${c}" ${on?`style='background-image:${BGU(S[c].i[0],240,426)}'`:''}></button>`}).join('')}</div></div>`);
  const s=q('colecao');
  s.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{const id=b.dataset.pl;if(!ACTIVE.includes(id)){toast(PM[id].n+' chega nas próximas versões');return}zoom(CARTA(NUMS[id]+'-'+id,720,1080))});
  s.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const c=b.dataset.sc;if(!P.vistas.includes(c)){toast('Cena ainda não liberada');return}cenas([c],()=>abre('colecao'),'Coleção')})}
@@ -231,17 +250,17 @@ window.hxAjMz=()=>{if(q('ajustes')&&q('ajustes').classList.contains('on'))telaAj
 function telaAj(){const it=[['pcs','Peças: tamanho, temas e visual',ICO.pcs],['tab','Tabuleiro',ICO.tab],['niv','Nível do oponente',ICO.niv],['som','Som e música',ICO.som],['log','Log de partida',ICO.log]];
  tela('ajustes',`${topo('Ajustes')}<div class="hx-body"><div class="hx-aj">${window.hxMzHTML?window.hxMzHTML():''}${it.map(([k,n,i])=>`<button data-aj="${k}">${i}${n}</button>`).join('')}<button id="ajZera">${ICO.back}Recomeçar a história</button></div></div>`);
  q('ajustes').querySelectorAll('[data-aj]').forEach(b=>b.onclick=()=>{try{openPanel(b.dataset.aj)}catch(e){toast('Abra uma partida para ver este ajuste')}});
- q('ajZera').onclick=()=>pop('<h4>Recomeçar a história de Brasão?</h4><button class="primary" data-o="s">Recomeçar</button><button class="sec" data-o="x">Cancelar</button>',()=>{P={pro:0,br:0,vit:0,der:0,vistas:[],fim:0};salva();atualizaMenu();toast('História recomeçada')})}
+ q('ajZera').onclick=()=>pop('<h4>Recomeçar todas as histórias?</h4><button class="primary" data-o="s">Recomeçar</button><button class="sec" data-o="x">Cancelar</button>',()=>{P={pro:0,br:0,vit:0,der:0,vistas:[],fim:0,rp:{},fr:{},tu:{}};setRota(RID);salva();atualizaMenu();toast('História recomeçada')})}
 
 // ---------- ranking (login com Google) ----------
 const LG={user:null,lista:null};
 function sb(){try{if(!window.supabase)return null;return window.__sb||(window.__sb=supabase.createClient(SB,SBK))}catch(e){return null}}
-const pontos=()=>P.br*20+P.vit*5+(P.fim?200:0);
+const pontos=()=>(P.br+Object.values(P.rp||{}).reduce((a,b)=>a+b,0))*20+P.vit*5+(P.fim?200:0)+Object.values(P.fr||{}).filter(Boolean).length*200;
 async function lgEntrar(){const c=sb();if(!c){toast('Sem conexão com o servidor');return}const {error}=await c.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)toast('Não deu para entrar: '+error.message)}
 async function lgSobe(){const c=sb();if(!c||!LG.user)return;const m=LG.user.user_metadata||{};await c.from('gm_xadrez_jogadores').upsert({id:LG.user.id,nome:String(m.full_name||m.name||'Jogador').slice(0,40),foto:m.avatar_url||null,pontos:pontos(),vit:P.vit,der:P.der,batalhas:P.br,atos:P.br>=6?(P.br>=18?(P.br>=30?3:2):1):0,progresso:P,atualizado:new Date().toISOString()})}
 let lgT=0;function lgSobeLogo(){clearTimeout(lgT);lgT=setTimeout(()=>lgSobe().catch(()=>{}),1200)}
 async function lgBaixa(){const c=sb();if(!c||!LG.user)return;const {data}=await c.from('gm_xadrez_jogadores').select('progresso').eq('id',LG.user.id).maybeSingle();
- if(data&&data.progresso){const r=data.progresso;if((r.br||0)>P.br){P.br=r.br;P.pro=1}P.vit=Math.max(P.vit,r.vit||0);P.der=Math.max(P.der,r.der||0);P.fim=P.fim||r.fim||0;P.vistas=[...new Set([...P.vistas,...(r.vistas||[])])];try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}atualizaMenu()}await lgSobe()}
+ if(data&&data.progresso){const r=data.progresso;if((r.br||0)>P.br){P.br=r.br;P.pro=1}P.vit=Math.max(P.vit,r.vit||0);P.der=Math.max(P.der,r.der||0);P.fim=P.fim||r.fim||0;if(r.rp)for(const k in r.rp)P.rp[k]=Math.max(P.rp[k]||0,r.rp[k]);if(r.fr)Object.assign(P.fr,r.fr);P.vistas=[...new Set([...P.vistas,...(r.vistas||[])])];try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}atualizaMenu()}await lgSobe()}
 async function lgLista(){const c=sb();if(!c)return;const {data}=await c.from('gm_xadrez_jogadores').select('id,nome,foto,pontos,vit,batalhas').order('pontos',{ascending:false}).limit(50);LG.lista=data||[];if(q('ranking').classList.contains('on'))telaRank()}
 function telaRank(){let h=topo('Ranking','Pontos da História');
  if(!LG.user)h+=`<div class="hx-body"><div class="hx-vz"><b>Entre para aparecer no ranking</b><p>Com a conta Google, seu progresso na História fica salvo e você vê a sua posição entre os outros jogadores.</p><button class="primary" id="rkE" style="max-width:300px;height:50px;font-size:17px">ENTRAR COM GOOGLE</button></div><div class="hx-pr"><b>${pontos()} pontos</b><small>${P.br} batalhas da história · ${P.vit} vitórias</small></div></div>`;
@@ -250,7 +269,7 @@ function telaRank(){let h=topo('Ranking','Pontos da História');
 (function(){const c=sb();if(!c)return;try{c.auth.onAuthStateChange((ev,s)=>{const u=s&&s.user||null,novo=u&&(!LG.user||LG.user.id!==u.id);LG.user=u;if(novo)setTimeout(async()=>{await lgBaixa();await lgLista()},0)})}catch(e){}})();
 
 // teste rápido: ?hx=N libera até a batalha N
-try{const m=location.search.match(/[?&]hx=(\d+)/);if(m){P.br=Math.min(TOTAL,+m[1]);P.pro=1;salva();atualizaMenu()}}catch(e){}
+try{const m=location.search.match(/[?&]hx=(\d+)/);if(m){const r2=location.search.match(/[?&]rota=(\w+)/);if(r2)setRota(r2[1]);PRset(Math.min(TOTAL,+m[1]));P.pro=1;salva();atualizaMenu()}}catch(e){}
 })();
 
 // ===== v96 — mesa viva de Brasão e Ossário no jogo (fundo, moldura, casas, elementos e peças novas) =====
