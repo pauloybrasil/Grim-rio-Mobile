@@ -543,8 +543,8 @@ ladoTip=function(k,el){const t=document.getElementById('lTip');if(!t)return;t.in
 
 // ===== v116 — mágicas e poderes ALINHADOS PARA O XADREZ (conversa de 02/12) =====
 (function(){
-const AL=['verdelia','aurea','feralia','nexo','arcania','ignea','pelagia','micora','terrania','saharion','corsaria'];
-const isAL=pl=>AL.includes(pl),PLKEEP=['feralia','nexo','arcania'];
+const AL=['verdelia','aurea','feralia','nexo','arcania','ignea','pelagia','micora','terrania','saharion','corsaria','mercantia','infernia'];
+const isAL=pl=>AL.includes(pl),PLKEEP=['feralia','nexo','arcania','infernia'];
 const half=(c,i)=>c==='w'?i>=32:i<32,cheb=(a,b)=>Math.max(Math.abs(R_(a)-R_(b)),Math.abs(C_(a)-C_(b)));
 const all=(s,f)=>{const L=[];for(let i=0;i<64;i++){const p=s.b[i];if(p&&f(p,i))L.push(i)}return L};
 const own=(s,me)=>all(s,p=>p.c===me&&p.t!=='k');
@@ -565,32 +565,34 @@ const modsIn=(s,side,B)=>btIds(B,side).reduce((x,j)=>x+((s.b[j]&&s.b[j].mods)||0
 const pawnOut=(s,side,B)=>{const ids=btIds(B,side);return all(s,(p,i)=>p.c===side&&p.t==='p'&&!ids.includes(i))};
 function brk(ns,c){if(ns.ench[c]){ns.ench={...ns.ench,[c]:0};ns.brk=c}}
 const NMq=t=>NM[t];
+const COIN=(s,c)=>(s.coin&&s.coin[c])||0;
+const addCoin=(ns,c,n)=>{ns.coin={...(ns.coin||{w:0,b:0}),[c]:Math.max(0,COIN(ns,c)+n)}};
 // ---- as cartas de cada planeta ----
 const T={
-verdelia:{A:{n:'Seiva das Elfas',d:'Na batalha: +2 para o seu lado.',v:()=>2},
- V:{n:'Coração de Âmbar',d:'Cada batalha que a peça equipada vencer devolve 2 de vida ao seu Rei.',eq:'ambar'},
- D:{n:'Retorno à Terra',d:'As raízes devolvem a vida: seu Rei recupera 3 de vida.',ok:(s,me)=>s.hp[me]<KMAX(s,me),fx:(ns,me)=>heal(ns,me,3)},
- R:{n:'Crônica das Raízes',d:'Enquanto ativo, seu Rei recupera 1 de vida no começo de cada turno seu.'}},
-aurea:{A:{n:'Luz da Aurora',d:'Na batalha: +2 para o seu lado. Se o seu lado vencer, seu Rei recupera 2 de vida.',v:()=>2},
- V:{n:'Lança da Aurora',d:'A peça equipada aguenta 1 batalha perdida: em vez de cair, fica de pé com 1 de defesa.',eq:'lanca',fx:(ns,me,i)=>{ns.b[i]={...ns.b[i],lan:1}}},
+verdelia:{A:{n:'Seiva das Elfas',d:'Na batalha: +1 para cada peça sua na batalha, e o seu Rei recupera 2 de vida.',v:(s,side,B)=>btIds(B,side).length,on:side=>{G.hp={...G.hp,[side]:Math.min(KMAX(G,side),G.hp[side]+2)}}},
+ V:{n:'Coração de Âmbar',d:'Cada batalha que a peça equipada vencer devolve 1 de vida ao seu Rei.',eq:'ambar'},
+ D:{n:'Elo com a Vida',d:'Até o começo do seu próximo turno, cada peça que cair, sua ou do adversário, dá 1 de vida ao seu Rei.',fx:(ns,me)=>{ns.elo={c:me,ply:ns.ply}}},
+ R:{n:'Árvore-Mãe',d:'Enquanto ativo, seu Rei ganha 1 de vida no começo de cada turno seu. Quebra quando o seu Rei leva dano.'}},
+aurea:{A:{n:'Resgate',d:'Na batalha: se o seu lado perder, a sua peça principal não cai: volta para a casa dela com 1 de defesa.',v:()=>0},
+ V:{n:'Lança da Aurora',d:'A peça equipada aguenta 1 batalha perdida: em vez de cair, fica de pé com 1 de defesa, e a lança some.',eq:'lanca',fx:(ns,me,i)=>{ns.b[i]={...ns.b[i],lan:1}}},
  D:{n:'Trégua Celestial',d:'A luz cobre o campo: até o seu próximo turno, ninguém ataca ninguém.',fx:ns=>{ns.truce=ns.ply+2}},
  R:{n:'Livro da Lei',d:'Enquanto ativo, peça sua que cai volta 3 turnos depois na casa onde começou (ou na casa livre mais perto). Quebra quando você derruba uma peça do adversário.'}},
-feralia:{A:{n:'Bote',d:'Na batalha, quando você ataca: +2.',v:(s,side,B)=>side===B.at?2:0},
- V:{n:'Presa do Primeiro Lobo',d:'Cada peça que a equipada derrubar dá +1 de defesa a ela, para sempre.',eq:'presa'},
- D:{n:'Marca da Presa',tg:'enemy',d:'Marque uma peça do adversário: neste turno, cada peça sua que atacar ela ganha +2.',fx:(ns,me,i)=>{ns.mark={id:ns.b[i].id,ply:ns.ply}}},
- R:{n:'Uivo da Matilha',d:'Enquanto ativo, atacando juntas, suas peças ganham +1 por companheira. Quebra quando uma peça sua cai.'}},
+feralia:{A:{n:'Bote',d:'Na batalha: +2 se a sua peça for mais fraca que a do adversário.',v:(s,side,B)=>{const a=ATK(s,B.A,B.m.f),d=dVal(s,B.D);return side===B.at?(a<d?2:0):(d<a?2:0)},ok:(s,side,B)=>{const a=ATK(s,B.A,B.m.f),d=dVal(s,B.D);return side===B.at?a<d:d<a}},
+ V:{n:'Presa do Primeiro Lobo',d:'Depois de derrubar uma peça, a equipada pode jogar de novo uma vez no mesmo turno.',eq:'presa'},
+ D:{n:'Marca da Presa',tg:'enemy',d:'Marque uma peça do adversário: neste turno, cada peça sua que atacar ela ganha +1.',fx:(ns,me,i)=>{ns.mark={id:ns.b[i].id,ply:ns.ply}}},
+ R:{n:'Uivo da Matilha',d:'Enquanto ativo, atacando juntas, suas peças ganham +1 por companheira. Quebra quando um ataque em conjunto seu perde.'}},
 nexo:{A:{n:'Sobrecarga',d:'Na batalha: +1 por módulo acoplado nas suas peças da batalha (no mínimo +1).',v:(s,side,B)=>Math.max(1,modsIn(s,side,B))},
- V:{n:'Chip-Semente',d:'A peça equipada ganha +1 de ataque para cada módulo acoplado nela.',eq:'chip'},
- D:{n:'Sincronizar',d:'Neste turno, cada peça sua com módulo ganha +2 de ataque.',ok:(s,me)=>own(s,me).some(i=>s.b[i].mods),fx:(ns,me)=>{for(const i of own(ns,me)){const q=ns.b[i];if(q.mods)ns.b[i]={...q,ta:(q.ta||0)+2}}}},
- R:{n:'Código-Fonte',d:'Enquanto ativo, cada módulo pego dá +2/+2 em vez de +1/+1.'}},
+ V:{n:'Instalar Módulo',d:'A peça equipada ganha +1 de ataque para cada módulo acoplado nela.',eq:'chip'},
+ D:{n:'Sincronizar',d:'Passa todos os módulos de uma peça sua para outra peça sua.',two:1,ok:(s,me)=>own(s,me).some(i=>s.b[i].mods),fx:(ns,me,i,j)=>{const a=ns.b[i],b=ns.b[j],n=a.mods||0,g=a.mb||n;ns.b[i]={...a,mods:0,mb:0,a:(a.a||0)-g,l:(a.l||0)-g};ns.b[j]={...b,mods:(b.mods||0)+n,mb:(b.mb||0)+g,a:(b.a||0)+g,l:(b.l||0)+g};ns.fx.push(i,j)}},
+ R:{n:'Código-Fonte',d:'Enquanto ativo, cada módulo pego dá +2/+2 em vez de +1/+1. Quebra quando uma peça sua com módulo cai.'}},
 arcania:{A:{n:'Vidência',d:'Na batalha: compra 2 cartas na hora, que já podem entrar na mesma batalha.',v:()=>0,on:side=>draw(G,side,2)},
  V:{n:'Tomo Encantado',d:'A peça equipada ganha +1 de ataque para cada carta na sua mão.',eq:'tomo'},
- D:{n:'Lição Arcana',d:'Traz para a sua mão a última carta mágica do cemitério.',ok:s=>s.disc.some(c=>c.k!=='n'&&c.k!=='trio'),fx:(ns,me)=>{for(let k=ns.disc.length-1;k>=0;k--)if(ns.disc[k].k!=='n'&&ns.disc[k].k!=='trio'){ns.hand[me].push(ns.disc.splice(k,1)[0]);break}}},
- R:{n:'Biblioteca de Arcânia',d:'Enquanto ativo, compra 1 carta no começo de cada turno seu (até 8 na mão).'}},
+ D:{n:'Lição Arcana',d:'Traz para a sua mão a última carta que foi para o cemitério, letra ou número.',ok:s=>s.disc.length>0,fx:(ns,me)=>{ns.hand[me].push(ns.disc.pop())}},
+ R:{n:'Biblioteca de Arcânia',d:'Enquanto ativo, compra 1 carta no começo de cada turno seu. Quebra quando a sua mão chega a 8 cartas.'}},
 ignea:{A:{n:'Casca de Pedra',d:'Na batalha, quando você defende: +3.',v:(s,side,B)=>side===B.df?3:0},
  V:{n:'Couraça de Magma',d:'Cada vez que a equipada é atacada e fica de pé, ganha +1 de defesa para sempre.',eq:'couraca'},
  D:{n:'Avanço do Colosso',d:'Neste turno, suas peças atacam usando a defesa no lugar do ataque.',fx:(ns,me)=>{ns.colo={c:me,ply:ns.ply}}},
- R:{n:'Grande Forja',d:'Enquanto ativo, no começo de cada turno seu a peça com menos defesa ganha +1 de defesa para sempre. Quebra quando uma peça sua cai.'}},
+ R:{n:'Grande Forja',d:'Enquanto ativo, no começo de cada turno seu todas as suas peças ganham +1 de defesa para sempre. Quebra quando uma peça sua cai.'}},
 pelagia:{A:{n:'Redemoinho',d:'Na batalha: a carta mais forte que o adversário jogou volta para a mão dele e não pode voltar nesta batalha.',v:()=>0,ok:(s,side,B)=>(side===B.at?B.cd:B.ca).length>0,on:(side,B)=>{const L=side===B.at?B.cd:B.ca;if(!L.length)return;let k=0;L.forEach((c,x)=>{if(c.v>L[k].v)k=x});const c=L.splice(k,1)[0];if(side===B.at)B.d-=c.v;else B.a-=c.v;B.lock=[...(B.lock||[]),c.id];toast('Redemoinho: '+c.v+' volta para a mão do adversário')}},
  V:{n:'Pérola da Maré',d:'Se a equipada perder a batalha, as cartas que você jogou nela voltam para a sua mão.',eq:'perola'},
  D:{n:'Maré Alta',tg:'any',d:'Qualquer peça, sua ou do adversário (menos o Rei), volta para a casa onde começou, se estiver livre.',ok:(s,me,i)=>{const p=s.b[i];return p.home!=null&&p.home!==i&&!s.b[p.home]&&s.bar[p.home]===undefined},fx:(ns,me,i)=>{const p=ns.b[i];ns.b[p.home]=p;ns.b[i]=null;ns.fx.push(p.home)}},
@@ -607,12 +609,20 @@ saharion:{A:{n:'Miragem',d:'Na batalha na sua metade do tabuleiro: as cartas do 
  V:{n:'Manto de Areia',d:'Enquanto estiver na sua metade do tabuleiro, a equipada não pode ser atacada.',eq:'manto'},
  D:{n:'Tempestade de Areia',d:'Até o seu próximo turno, na sua metade do tabuleiro, as peças do adversário não se juntam para defender.',fx:(ns,me)=>{ns.storm={c:me,ply:ns.ply}}},
  R:{n:'Areia Movediça',d:'Enquanto ativo, na sua metade do tabuleiro as peças do adversário andam só 1 casa. Quebra quando uma peça sua cai.'}},
-corsaria:{A:{n:'Abordagem',d:'Na batalha: o prisioneiro mais forte do porão entra na luta, soma a força dele e depois fica do seu lado no tabuleiro.',v:(s,side)=>porVal(s,side),ok:(s,side)=>POR(s,side).length>0&&freeBack(s,side)>=0},
- V:{n:'Gancho do Saqueador',d:'A equipada ganha +1 de ataque por prisioneiro no seu porão (até +3).',eq:'gancho2'},
- D:{n:'Motim no Porão',d:'O prisioneiro mais forte do porão entra no tabuleiro do seu lado, na primeira casa livre de trás.',ok:(s,me)=>POR(s,me).length>0&&freeBack(s,me)>=0,fx:(ns,me)=>{freePris(ns,me)}},
- R:{n:'Bandeira Negra',d:'Enquanto ativo, no começo de cada turno seu um prisioneiro entra do seu lado: primeiro os peões, depois cavalos e bispos, depois torres e por último a dama.'}}};
+corsaria:{A:{n:'Abordagem',d:'Na batalha: o prisioneiro mais forte do porão luta do seu lado, soma a força dele e depois vai para o cemitério.',v:(s,side)=>porVal(s,side),ok:(s,side)=>POR(s,side).length>0},
+ V:{n:'Gancho do Saqueador',d:'A equipada ganha +1 de ataque por prisioneiro no seu porão.',eq:'gancho2'},
+ D:{n:'Recrutar Prisioneiro',d:'O prisioneiro mais forte do porão entra como peça sua numa casa livre das suas duas primeiras fileiras.',ok:(s,me)=>POR(s,me).length>0&&freeBack(s,me)>=0,fx:(ns,me)=>{freePris(ns,me)}},
+ R:{n:'Bandeira Negra',d:'Enquanto ativo, no começo de cada turno seu um prisioneiro entra do seu lado: primeiro os peões, depois cavalos e bispos, depois torres e por último a dama. Quebra quando o porão fica vazio.'}},
+mercantia:{A:{n:'Suborno',d:'Na batalha: você paga todas as suas moedas e cada moeda vale +1 para o seu lado.',v:(s,side)=>COIN(s,side),ok:(s,side)=>COIN(s,side)>0,on:side=>{G.coin={...(G.coin||{w:0,b:0}),[side]:0}}},
+ V:{n:'Balança de Ouro',d:'Toda vez que a peça equipada vence uma batalha, você ganha 2 moedas.',eq:'balanca2'},
+ D:{n:'Contratar Mercenário',d:'Neste turno, tudo na loja custa metade.',fx:(ns,me)=>{ns.merc={c:me,ply:ns.ply}}},
+ R:{n:'Rota Comercial',d:'Enquanto ativo, você ganha 1 moeda no começo de cada turno seu. Quebra quando você perde uma peça de valor 3 ou mais.'}},
+infernia:{A:{n:'Barganha',d:'Na batalha: o seu Rei paga 2 de vida e o seu lado ganha +4.',v:(s,side)=>4,ok:(s,side)=>s.hp[side]>3,on:side=>{G.hp={...G.hp,[side]:Math.max(1,G.hp[side]-2)}}},
+ V:{n:'Garra de Kharos',d:'No começo de cada turno seu, o seu Rei paga 1 de vida e a peça equipada ganha +1 de ataque para sempre (se o Rei tiver mais de 3).',eq:'garra'},
+ D:{n:'Contrato Infernal',d:'O Rei do adversário perde 3 de vida e o seu perde 1.',ok:(s,me)=>s.hp[me]>2,fx:(ns,me)=>{const e=OP(me);ns.hp={...ns.hp,[e]:Math.max(1,ns.hp[e]-3),[me]:Math.max(1,ns.hp[me]-1)}}},
+ R:{n:'Inferno',d:'Enquanto ativo, cada peça do adversário que cai tira 1 de vida do Rei dele. Quebra quando o seu Rei leva dano.'}},};
 for(const pl of AL)for(const k of['A','V','D','R'])if(CD[pl]&&CD[pl][k]){CD[pl][k]={...CD[pl][k],n:T[pl][k].n,d:T[pl][k].d};delete CD[pl][k].g}
-const PW={verdelia:['Raízes Vivas','Uma vez por turno, seu Rei pode passar 1 de vida para uma peça sua, que ganha +1 de defesa para sempre (botão de raiz ao lado da mão).'],
+const PW={verdelia:['Seiva do Rei','O seu Rei começa com 15 de vida. No seu turno, ele pode passar pontos de vida para as suas peças: cada ponto dá +1 de ataque e +1 de defesa para sempre (botão de raiz ao lado da mão).'],
  aurea:['Bênção da Aurora','Seu Rei começa com 30 de vida (10 a mais).'],
  feralia:['Instinto de Caça','Toda peça sua que derruba outra ganha +1 de ataque para sempre.'],
  nexo:['Módulo Caído','Quando uma peça sua cai, deixa um módulo na casa. A primeira peça sua que pisar ali acopla o módulo: +1/+1.'],
@@ -622,10 +632,12 @@ const PW={verdelia:['Raízes Vivas','Uma vez por turno, seu Rei pode passar 1 de
  micora:['Brotação','Quando você perde uma peça, nasce um Peão-Esporo seu na primeira casa de peão livre (da esquerda para a direita). Sem casa livre, um Peão-Esporo que esteja numa casa de peão ganha +2.'],
  terrania:['Explosão','Peça sua derrubada explode: a peça que derrubou perde 1 de ataque para sempre.'],
  saharion:['Calor do Deserto','Peças do adversário na sua metade do tabuleiro perdem 1 de ataque.'],
+ mercantia:['Imposto','Você ganha 1 moeda por peça do adversário que derrubar e 1 moeda a cada 3 turnos seus. As moedas compram cartas, peças e força na loja (botão de moeda ao lado da mão).'],
+ infernia:['Sedução','Quando uma peça sua derruba uma peça mais fraca, ela não cai: passa para o seu lado.'],
  corsaria:['Porão','As peças do adversário que você derruba vão para o seu porão, não para o cemitério dele. Algumas cartas soltam os prisioneiros para lutar do seu lado.']};
 for(const pl of AL){const p=PM[pl];if(!p)continue;p.pn=PW[pl][0];p.pd=PW[pl][1];FINFO[pl]=`<b>${PW[pl][0]}.</b> ${PW[pl][1]}`}
 // ---- partida ----
-{const o=newGame;newGame=function(){const s=o.apply(this,arguments);const pl={...s.pl},hp={...s.hp};for(const c of['w','b']){const t=s.th[c];if(isAL(t)&&!PLKEEP.includes(t))pl[c]='nenhum';if(t==='aurea'&&!(s.np&&s.np[c]))hp[c]=KHP+10}s.pl=pl;s.hp=hp;s.porao={w:[],b:[]};s.ret=[];return s}}
+{const o=newGame;newGame=function(){const s=o.apply(this,arguments);const pl={...s.pl},hp={...s.hp};for(const c of['w','b']){const t=s.th[c];if(isAL(t)&&!PLKEEP.includes(t))pl[c]='nenhum';if(t==='aurea'&&!(s.np&&s.np[c]))hp[c]=KHP+10;if(t==='verdelia'&&!(s.np&&s.np[c]))hp[c]=15}s.coin={w:0,b:0};s.pl=pl;s.hp=hp;s.porao={w:[],b:[]};s.ret=[];return s}}
 {const o=ATK;ATK=function(s,p,i){let a=o.apply(this,arguments);if(!p||p.t==='k'||!s.th)return a;const c=p.c,e=OP(c);
  if(s.th[c]==='ignea')a-={p:1,n:1,b:1,r:2,q:3}[p.t]||0;
  if(i!=null&&s.th[e]==='saharion'&&half(e,i))a-=1;
@@ -634,29 +646,29 @@ for(const pl of AL){const p=PM[pl];if(!p)continue;p.pn=PW[pl][0];p.pd=PW[pl][1];
 {const o=MXL;MXL=function(s,p){let l=o.apply(this,arguments);if(p&&p.t!=='k'&&s.th&&s.th[p.c]==='ignea')l+={p:1,n:1,b:1,r:2,q:3}[p.t]||0;return l}}
 {const o=bBase;bBase=function(s,m){const r=o.apply(this,arguments);const A=r.A,D=r.D;if(!A||!D||!s.th)return r;const at=A.c,n=1+(m.al||[]).filter(j=>s.b[j]).length;
  if(A.t==='k'&&s.th[at]==='ignea')r.a=Math.max(0,r.a-5);if(D.t==='k'&&s.th[D.c]==='ignea')r.d+=5;
- if(s.th[at]==='feralia'){if(s.mark&&s.mark.id===D.id&&s.mark.ply===s.ply)r.a+=2*n;if(EN(s,at)&&n>1)r.a+=n-1}return r}}
+ if(s.th[at]==='feralia'){if(s.mark&&s.mark.id===D.id&&s.mark.ply===s.ply)r.a+=n;if(EN(s,at)&&n>1)r.a+=n-1}return r}}
 const tgtEnemy=(s,m)=>{const d=m.ep!==undefined?m.ep:m.t,q=s.b[d];return q&&q.c!==s.turn};
 {const o=legal;legal=function(s){let L=o.apply(this,arguments);if(!s.th)return L;const me=s.turn,e=OP(me);
  if(s.truce&&s.truce>s.ply)L=L.filter(m=>!tgtEnemy(s,m));
  if(s.th[e]==='saharion'&&EN(s,e))L=L.filter(m=>m.cs||!(half(e,m.f)||half(e,m.t))||cheb(m.f,m.t)<=1);
  L=L.filter(m=>{const d=m.ep!==undefined?m.ep:m.t,q=s.b[d];return!(q&&q.c!==me&&q.eq==='manto'&&half(q.c,d))});return L}}
 {const o=defOpts;defOpts=function(s,m){const r=o.apply(this,arguments);const dsq=m.ep!==undefined?m.ep:m.t,D=s.b[dsq];if(D&&s.storm&&s.storm.c!==D.c&&s.ply<=s.storm.ply+1&&half(s.storm.c,dsq))return[];return r}}
-{const o=onDeath;onDeath=function(ns,p,sq){const c=p.c,e=OP(c),b1=ns.cap[c].length,b2=ns.cap[e].length;o.apply(this,arguments);if(!ns.th||p.t==='k')return;
+{const o=onDeath;onDeath=function(ns,p,sq){const c=p.c,e=OP(c),b1=ns.cap[c].length,b2=ns.cap[e].length;o.apply(this,arguments);if(!ns.th||p.t==='k')return;if(ns.elo&&ns.ply<=ns.elo.ply+1)heal(ns,ns.elo.c,1);
  if(ns.th[e]==='corsaria'){ns.cap[c]=ns.cap[c].slice(0,b1);ns.cap[e]=ns.cap[e].slice(0,b2);ns.porao={...(ns.porao||{w:[],b:[]}),[e]:[...POR(ns,e),p.t]}}
  if(ns.th[c]==='micora'&&!p.sp)spawnSpore(ns,c);
  if(ns.th[c]==='aurea'&&EN(ns,c)&&p.home!=null)ns.ret=[...(ns.ret||[]),{c,t:p.t,home:p.home,at:ns.ply+6}]}}
 function post(s,m,ns){const at=s.turn,df=OP(at),A=s.b[m.f],dsq=m.ep!==undefined?m.ep:m.t,D=s.b[dsq];
- if(s.mod&&s.mod[m.t]!==undefined&&ns.mod[m.t]===undefined&&ns.b[m.t]){const q=ns.b[m.t];ns.b[m.t]={...q,mods:(q.mods||0)+1}}
+ if(s.mod&&s.mod[m.t]!==undefined&&ns.mod[m.t]===undefined&&ns.b[m.t]){const q=ns.b[m.t],ow=s.mod[m.t],g=ns.pl[ow]==='nexo'&&EN(s,ow)?2:1;ns.b[m.t]={...q,mods:(q.mods||0)+1,mb:(q.mb||0)+g}}
  if(!D||D.c===at||m.cs)return;
  const ids=new Set(ns.b.filter(Boolean).map(q=>q.id)),lost={w:[],b:[]};for(let i=0;i<64;i++){const q=s.b[i];if(q&&q.t!=='k'&&!ids.has(q.id))lost[q.c].push(q)}
  const atkOn=ns.b[m.t]&&A&&ns.b[m.t].id===A.id,won=m.bt==='win'||(m.bt===undefined&&lost[df].some(q=>q.id===D.id));
  const spentA=c=>(m.spend&&m.spend[c]||[]).filter(id=>{const z=s.hand[c].find(q=>q.id===id);return z&&z.k==='A'}).length;
  for(const c of['w','b']){const n=spentA(c);if(!n||!isAL(s.th[c]))continue;const t=s.th[c],sw=c===at?won:!won;
-  if(t==='aurea'&&sw)heal(ns,c,2);
+  if(t==='aurea'&&!sw){const P=c===at?A:D,ok0=c===at?m.f:(P&&P.home!=null&&!ns.b[P.home]&&ns.bar[P.home]===undefined?P.home:freeBack(ns,c));if(P&&P.t!=='k'&&ok0>=0&&!ns.b[ok0]&&!ns.b.some(q=>q&&q.id===P.id)){ns.b[ok0]={...P,d:Math.max(0,MXL(ns,P)-1)};const cp=ns.cap[c],k2=cp.lastIndexOf(P.t);if(k2>=0)ns.cap[c]=cp.filter((_,x)=>x!==k2);else{const pr=POR(ns,OP(c)),k3=pr.lastIndexOf(P.t);if(k3>=0)ns.porao={...ns.porao,[OP(c)]:pr.filter((_,x)=>x!==k3)}}ns.fx.push(ok0);ns.msg+=' · Resgate: a peça volta para casa'}}
   if(t==='terrania'){const B={at,m,dal:m.dal||[]};const P=pawnOut(ns,c,B);if(P.length){const j=P[0],q=ns.b[j];ns.b[j]=null;onDeath(ns,q,j)}}
-  if(t==='corsaria')freePris(ns,c)}
+  if(t==='corsaria'){const Lp=POR(ns,c);if(Lp.length){const tt=['q','r','b','n','p'].find(x=>Lp.includes(x)),k=Lp.indexOf(tt);ns.porao={...ns.porao,[c]:Lp.filter((_,x)=>x!==k)};ns.cap[OP(c)]=[...ns.cap[OP(c)],tt]}}}
  // equipamentos
- if(won&&A&&A.eq==='ambar')heal(ns,at,2);if(!won&&D.eq==='ambar')heal(ns,df,2);
+ if(won&&A&&A.eq==='ambar')heal(ns,at,1);if(!won&&D.eq==='ambar')heal(ns,df,1);if(won&&A&&A.eq==='balanca2')addCoin(ns,at,2);if(!won&&D.eq==='balanca2')addCoin(ns,df,2);if(s.th[at]==='feralia'&&EN(s,at)&&(m.al||[]).length&&!won)brk(ns,at);
  if(!won&&D.eq==='couraca'){for(let i=0;i<64;i++){const q=ns.b[i];if(q&&q.id===D.id){ns.b[i]={...q,l:(q.l||0)+1};break}}}
  const back=(c,ids2)=>{for(const id of ids2){const k=ns.disc.findIndex(z=>z.id===id);if(k>=0)ns.hand[c].push(ns.disc.splice(k,1)[0])}};
  if(!won&&A&&A.eq==='perola')back(at,(m.spend&&m.spend[at])||[]);if(won&&D.eq==='perola')back(df,(m.spend&&m.spend[df])||[]);
@@ -666,28 +678,36 @@ function post(s,m,ns){const at=s.turn,df=OP(at),A=s.b[m.f],dsq=m.ep!==undefined?
   if(s.th[c]==='terrania'&&c===df&&atkOn){const q=ns.b[m.t];ns.b[m.t]={...q,a:(q.a||0)-1}}
   if(c===df&&atkOn&&lost[c].some(q=>q.eq==='granada')){const q=ns.b[m.t];ns.b[m.t]=null;onDeath(ns,q,m.t)}
   if(s.th[o]==='terrania'&&EN(s,o)&&o===at)ns.hp={...ns.hp,[c]:Math.max(1,ns.hp[c]-lost[c].length)};
-  if(['feralia','ignea','saharion','pelagia','terrania'].includes(s.th[c]))brk(ns,c);
+  if(['ignea','saharion','pelagia','terrania'].includes(s.th[c]))brk(ns,c);
+  if(s.th[c]==='nexo'&&lost[c].some(q=>q.mods))brk(ns,c);if(s.th[c]==='mercantia'&&lost[c].some(q=>VAL[q.t]>=3))brk(ns,c);if(s.th[o]==='mercantia')addCoin(ns,o,lost[c].length);
   if(s.th[c]==='micora'&&lost[c].some(q=>q.sp))brk(ns,c);
-  if(s.th[o]==='aurea'&&o===at)brk(ns,o)}}
+  if(s.th[o]==='aurea'&&o===at)brk(ns,o)}
+ for(const c of['w','b'])if(['verdelia','infernia'].includes(s.th[c])&&ns.hp[c]<s.hp[c])brk(ns,c)}
 {const o=doMove;doMove=function(s,m){const ns=o.apply(this,arguments);if(s.th&&(isAL(s.th.w)||isAL(s.th.b)))try{post(s,m,ns)}catch(e){console.error('post',e)}return ns}}
 {const o=endTurn;endTurn=function(ns){const me=ns.turn;
- if(ns.th&&ns.th[me]==='verdelia'&&!human(me)&&ns.hp[me]>12&&ns.vg!==ns.ply){let bi=-1,bv=-1;for(const i of own(ns,me)){const v=ATK(ns,ns.b[i],i);if(v>bv){bv=v;bi=i}}if(bi>=0){const q=ns.b[bi];ns.b[bi]={...q,l:(q.l||0)+1};ns.hp={...ns.hp,[me]:ns.hp[me]-1}}}
+ if(ns.th&&ns.th[me]==='verdelia'&&!human(me)&&ns.hp[me]>12&&ns.vg!==ns.ply){let bi=-1,bv=-1;for(const i of own(ns,me)){const v=ATK(ns,ns.b[i],i);if(v>bv){bv=v;bi=i}}if(bi>=0){const q=ns.b[bi];ns.b[bi]={...q,a:(q.a||0)+1,l:(q.l||0)+1};ns.hp={...ns.hp,[me]:ns.hp[me]-1}}}
+ if(ns.th&&ns.th[me]==='mercantia'&&!human(me))aiShop(ns,me);const hp0=ns.hp[me];
  const r=o.apply(this,arguments);if(!r.th)return r;const en=r.turn,t=r.th[en];
  try{if(EN(r,en)){if(t==='verdelia')heal(r,en,1);
-  if(t==='ignea'){let bi=-1,bv=1e9;for(const i of own(r,en)){const v=LIFE(r,r.b[i]);if(v<bv){bv=v;bi=i}}if(bi>=0){const q=r.b[bi];r.b[bi]={...q,l:(q.l||0)+1}}}
-  if(t==='micora')spawnSpore(r,en);if(t==='corsaria')freePris(r,en,1);if(t==='arcania')draw(r,en,1)}
+  if(t==='ignea'){for(const i of own(r,en)){const q=r.b[i];r.b[i]={...q,l:(q.l||0)+1}}}
+  if(t==='mercantia')addCoin(r,en,1);
+  if(t==='micora')spawnSpore(r,en);if(t==='corsaria'){freePris(r,en,1);if(!POR(r,en).length)brk(r,en)}if(t==='arcania'){draw(r,en,1);if(r.hand[en].length>=8)brk(r,en)}}
+  if(t==='mercantia'&&r.tn[en]%3===0)addCoin(r,en,1);
+  for(const i of own(r,en)){const q=r.b[i];if(q.eq==='garra'&&r.hp[en]>3){r.b[i]={...q,a:(q.a||0)+1};r.hp={...r.hp,[en]:r.hp[en]-1}}}
+  if(['verdelia','infernia'].includes(r.th[me])&&r.hp[me]<hp0)brk(r,me);
   if(r.ret&&r.ret.length){const keep=[];for(const z of r.ret){if(z.c!==en||z.at>r.ply){keep.push(z);continue}let j=!r.b[z.home]&&r.bar[z.home]===undefined?z.home:-1;if(j<0){let bd=99;for(let i=0;i<64;i++)if(!r.b[i]&&r.bar[i]===undefined){const d=cheb(i,z.home);if(d<bd){bd=d;j=i}}}if(j>=0){r.b[j]=mkP(z.t,en,z.home,true);r.fx.push(j)}}r.ret=keep}
   if(t==='pelagia'&&!human(en)&&r.deck.length>1){const c=r.deck[r.deck.length-1];if(c.k==='n'&&c.v<6)r.deck.unshift(r.deck.pop())}}catch(e){console.error('fim',e)}return r}}
 // ---- cartas: quando dá para usar, alvos e efeito ----
 function xOpts(s,me,c){const sp=T[s.th[me]]&&T[s.th[me]][c.k];if(!sp)return[];const out=[];
  if(c.k==='R'){if(!s.ench[me])out.push({label:'encantamento ativo',sq:null});return out}
  if(c.k==='V'){for(const i of own(s,me)){const p=s.b[i];if(!p.eq)out.push({label:`equipad${FEM[p.t]?'a':'o'} ${FEM[p.t]?'na':'no'} ${NM[p.t]} ${SQN(i)}`,sq:i})}return out}
+ if(c.k==='D'&&sp.two){if(sp.ok&&!sp.ok(s,me))return out;const O=own(s,me);for(const i of O)if(s.b[i].mods)for(const j of O)if(j!==i)out.push({label:`${NM[s.b[i].t]} ${SQN(i)} → ${NM[s.b[j].t]} ${SQN(j)}`,sq:i,sq2:j});return out}
  if(c.k==='D'){const L=sp.tg==='enemy'?enemyT(s,me):sp.tg==='mine'?own(s,me):sp.tg==='any'?[...own(s,me),...enemyT(s,me)]:null;
   if(!L){if(!sp.ok||sp.ok(s,me))out.push({label:'',sq:null});return out}for(const i of L)if(!sp.ok||sp.ok(s,me,i))out.push({label:`${NM[s.b[i].t]} ${SQN(i)}`,sq:i});return out}return out}
 {const o=magOK;magOK=function(s,side,c){const pl=s.th&&s.th[side];if(!isAL(pl))return o.apply(this,arguments);if(!c||c.k==='n'||c.k==='trio'||c.k==='A')return false;if(s.turn!==side||s.mgu===side)return false;return xOpts(s,side,c).length>0}}
 {const o=playMagic;playMagic=function(s,side,cid,arg){const pl=s.th[side];if(!isAL(pl))return o.apply(this,arguments);const c=s.hand[side].find(z=>z.id===cid);if(!c||!magOK(s,side,c))return null;
  const L=xOpts(s,side,c),op=typeof arg==='number'?L[arg]:L[0];if(!op)return null;const sp=T[pl][c.k],ns=cl(s);ns.fx=[];const k=ns.hand[side].findIndex(z=>z.id===cid);ns.disc.push(ns.hand[side].splice(k,1)[0]);
- try{if(c.k==='R')ns.ench={...ns.ench,[side]:1};else if(c.k==='V'){const q=ns.b[op.sq];ns.b[op.sq]={...q,eq:sp.eq};if(sp.fx)sp.fx(ns,side,op.sq);ns.fx.push(op.sq)}else sp.fx(ns,side,op.sq)}catch(e){console.error(e);return null}
+ try{if(c.k==='R')ns.ench={...ns.ench,[side]:1};else if(c.k==='V'){const q=ns.b[op.sq];ns.b[op.sq]={...q,eq:sp.eq};if(sp.fx)sp.fx(ns,side,op.sq);ns.fx.push(op.sq)}else sp.fx(ns,side,op.sq,op.sq2)}catch(e){console.error(e);return null}
  ns.msg=`${sp.n}${op.label?': '+op.label:''}`;ns.mgu=side;ns.mg={side,k:c.k,pl,arg:null};ns.san=RANK[c.k]+'·'+sp.n;ns.actor=side;return ns}}
 {const o=btAvail;btAvail=function(side){const B=UI.bt;if(!B||!G||!isAL(G.th[side]))return o.apply(this,arguments);const u=[...B.ca,...B.cd].map(c=>c.id),lk=B.lock||[];const sp=T[G.th[side]].A;
  return G.hand[side].filter(c=>!u.includes(c.id)&&!lk.includes(c.id)&&(c.k==='n'||(c.k==='A'&&(!sp.ok||sp.ok(G,side,B))))).map(c=>{if(c.k==='A')c.v=sp.v(G,side,B);return c})}}
@@ -698,17 +718,48 @@ function xOpts(s,me,c){const sp=T[s.th[me]]&&T[s.th[me]][c.k];if(!sp)return[];co
  for(const c of s.hand[me]){if(c.k==='n'||!magOK(s,me,c))continue;const n=Math.min(30,xOpts(s,me,c).length);for(let j=0;j<n;j++){const r=playMagic(s,me,c.id,j);if(!r)continue;let v=ev(r);if(c.k==='R')v+=35;if(c.k==='V')v+=20;if(v>bv){bv=v;best=r}}}return best}}
 // ---- tela: escolher alvo, botão de Raízes (Verdélia), Maré Vista e mão aberta ----
 function xUse(c){const me=handSide(),L=xOpts(G,me,c);if(!L.length){toast('Agora não dá para usar esta carta');return}if(L.length===1||L[0].sq==null){mgApply(playMagic(G,me,c.id,0));return}
- UI.mg={id:c.id,k:'Y',L,T:L.map(z=>z.sq)};toast('Toque no alvo de '+T[G.th[me]][c.k].n);render()}
+ UI.mg={id:c.id,k:'Y',L,T:[...new Set(L.map(z=>z.sq))]};toast('Toque no alvo de '+T[G.th[me]][c.k].n);render()}
 {const o=mgOpen;mgOpen=function(c){const r=o.apply(this,arguments);const me=handSide();if(G&&isAL(G.th[me])){const d=document.getElementById('mgo'),u=d&&d.querySelector('[data-mgu]');if(u)u.addEventListener('click',e=>{e.stopPropagation();mgClose();xUse(c)},true);
   const em=d&&d.querySelector('em');if(em&&c.k==='A')em.textContent='O Ás se joga dentro da batalha'}return r}}
-{const o=onSq;onSq=function(i){const M=UI.mg;if(M&&M.k==='Y'&&!UI.bt){const me=handSide(),j=M.L.findIndex(z=>z.sq===i);if(j<0){UI.mg=null;render();return}mgApply(playMagic(G,me,M.id,j));return}
- if(M&&M.k==='RZ'&&!UI.bt){const me=handSide();if(!M.T.includes(i)){UI.mg=null;render();return}const ns=cl(G),q=ns.b[i];ns.b[i]={...q,l:(q.l||0)+1};ns.hp={...ns.hp,[me]:ns.hp[me]-1};ns.vg=ns.ply;ns.fx=[i];ns.msg=`Raízes Vivas: o Rei passa 1 de vida para ${FEM[q.t]?'a':'o'} ${NM[q.t]} ${SQN(i)} (+1 de defesa)`;UI.mg=null;window.__LM={mg:1};commit(ns);return}
+{const o=onSq;onSq=function(i){const M=UI.mg;if(M&&M.k==='Y'&&!UI.bt&&M.st2){const me=handSide(),j=M.all.findIndex(z=>z.sq===M.st2&&z.sq2===i);UI.mg=null;if(j<0){render();return}mgApply(playMagic(G,me,M.id,j));return}
+ if(M&&M.k==='Y'&&!UI.bt&&M.L.some(z=>z.sq2!=null)){const R2=M.L.filter(z=>z.sq===i);if(!R2.length){UI.mg=null;render();return}UI.mg={...M,st2:i,all:M.L,T:R2.map(z=>z.sq2)};toast('Agora toque na peça que recebe os módulos');render();return}
+ if(M&&M.k==='Y'&&!UI.bt){const me=handSide(),j=M.L.findIndex(z=>z.sq===i);if(j<0){UI.mg=null;render();return}mgApply(playMagic(G,me,M.id,j));return}
+ if(M&&M.k==='RZ'&&!UI.bt){const me=handSide();if(!M.T.includes(i)){UI.mg=null;render();return}const ns=cl(G),q=ns.b[i];ns.b[i]={...q,a:(q.a||0)+1,l:(q.l||0)+1};ns.hp={...ns.hp,[me]:ns.hp[me]-1};ns.fx=[i];ns.msg=`Seiva do Rei: o Rei passa 1 de vida para ${FEM[q.t]?'a':'o'} ${NM[q.t]} ${SQN(i)} (+1 de ataque e +1 de defesa)`;UI.mg=null;window.__LM={mg:1};commit(ns);return}
  return o.apply(this,arguments)}}
+let PRESA=null;
+{const o=doMove;doMove=function(s,m){const A=s.b[m.f],dsq=m.ep!==undefined?m.ep:m.t,D=s.b[dsq];PRESA=A&&A.eq==='presa'&&D&&D.c!==A.c&&D.t!=='k'&&m.bt!=='lose'&&!(s.inv&&s.inv.presa)?{c:A.c,id:A.id}:null;try{return o.apply(this,arguments)}finally{PRESA=null}}}
+{const o=finish;finish=function(ns){if(PRESA&&ns.b.some(q=>q&&q.id===PRESA.id)){ns.ml=2;ns.inv={c:PRESA.c,id:PRESA.id,presa:1};ns.msg+=' · Presa do Primeiro Lobo: joga de novo';PRESA=null}return o.apply(this,arguments)}}
+// ---- loja de Mercantia ----
+const SHOP=[{k:'carta',n:'Comprar 1 carta',c:2},{k:'cem',n:'Última carta do cemitério',c:3},{k:'atk',n:'+1 de ataque para sempre numa peça',c:3},{k:'p',n:'Peão novo na primeira fileira',c:4},{k:'nb',n:'Cavalo ou Bispo novo na primeira fileira',c:6},{k:'mag',n:'Carta mágica do cemitério, para usar já',c:8}];
+const price=(s,c,it)=>s.merc&&s.merc.c===c&&s.merc.ply===s.ply?Math.ceil(it.c/2):it.c;
+function row1(s,c){const r=c==='w'?56:0,L=[];for(let k=0;k<8;k++){const j=r+k;if(!s.b[j]&&s.bar[j]===undefined)L.push(j)}return L}
+function shopOK(s,c,it){if(COIN(s,c)<price(s,c,it))return false;if(it.k==='cem')return s.disc.length>0;if(it.k==='atk')return own(s,c).length>0;if(it.k==='p'||it.k==='nb')return row1(s,c).length>0;if(it.k==='mag')return s.disc.some(z=>z.k!=='n'&&z.k!=='trio');return s.deck.length>0}
+function shopDo(s,c,it,arg){if(!shopOK(s,c,it))return null;const ns=cl(s);ns.fx=[];addCoin(ns,c,-price(s,c,it));
+ if(it.k==='carta'){ns.hand[c].push(ns.deck.pop());ns.msg='Loja: compra 1 carta'}
+ else if(it.k==='cem'){ns.hand[c].push(ns.disc.pop());ns.msg='Loja: a última carta do cemitério volta para a mão'}
+ else if(it.k==='atk'){const q=ns.b[arg];if(!q||q.c!==c||q.t==='k')return null;ns.b[arg]={...q,a:(q.a||0)+1};ns.fx.push(arg);ns.msg=`Loja: ${NM[q.t]} ${SQN(arg)} ganha +1 de ataque para sempre`}
+ else if(it.k==='p'||it.k==='nb'){const sq=arg&&arg.sq,tp=it.k==='p'?'p':(arg&&arg.t)||'n';if(!row1(s,c).includes(sq))return null;ns.b[sq]=mkP(tp,c,sq,true);ns.fx.push(sq);ns.msg=`Loja: ${NM[tp]} novo em ${SQN(sq)}`}
+ else if(it.k==='mag'){for(let k=ns.disc.length-1;k>=0;k--)if(ns.disc[k].k!=='n'&&ns.disc[k].k!=='trio'){ns.hand[c].push(ns.disc.splice(k,1)[0]);break}if(ns.mgu===c)ns.mgu=null;ns.msg='Loja: carta mágica do cemitério volta e já pode ser usada'}
+ ns.actor=c;return ns}
+function aiShop(ns,c){for(let g=0;g<4;g++){const O=own(ns,c);let done=false;
+  if(COIN(ns,c)>=price(ns,c,SHOP[2])&&O.length){let bi=O[0],bv=-1;for(const i of O){const v=ATK(ns,ns.b[i],i);if(v>bv){bv=v;bi=i}}const r=shopDo(ns,c,SHOP[2],bi);if(r){Object.assign(ns,{b:r.b,coin:r.coin});done=true}}
+  if(!done)break}}
+let shB=null;
+function shRender(){if(!G||OVER){if(shB)shB.style.display='none';return}const me=handSide();const on=G.th[me]==='mercantia'&&human(me);
+ if(!shB){shB=document.createElement('button');shB.id='shB';shB.setAttribute('aria-label','Loja de Mercantia');shB.onclick=e=>{e.stopPropagation();shOpen()};document.body.appendChild(shB)}
+ shB.style.display=on?'grid':'none';if(on)shB.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v10M14.4 9.4c0-1.1-1-1.7-2.4-1.7s-2.4.7-2.4 1.8c0 2.5 4.9 1.5 4.9 4 0 1.2-1.1 1.8-2.5 1.8s-2.4-.6-2.4-1.8"/></svg><b>'+COIN(G,me)+'</b>'}
+function shOpen(){const me=handSide();const old=$('shO');if(old)old.remove();const my=G.turn===me&&!UI.bt&&!OVER&&!BUSY;const d=document.createElement('div');d.id='shO';
+ d.innerHTML=`<div class="sho"><b>Loja de Mercantia</b><small>${COIN(G,me)} moeda${COIN(G,me)===1?'':'s'}${G.merc&&G.merc.c===me&&G.merc.ply===G.ply?' · tudo pela metade neste turno':''}</small>${SHOP.map((it,k)=>`<button data-sh="${k}" ${my&&shopOK(G,me,it)?'':'disabled'}><span>${it.n}</span><i>${price(G,me,it)}</i></button>`).join('')}${my?'':'<em>A loja abre no seu turno</em>'}<button class="sec" data-shx="1">Fechar</button></div>`;
+ document.body.appendChild(d);d.onclick=e=>{if(e.target===d||e.target.closest('[data-shx]')){d.remove();return}const b=e.target.closest('[data-sh]');if(!b||b.disabled)return;const it=SHOP[+b.dataset.sh];d.remove();
+  if(it.k==='atk'){UI.mg={k:'SH',it,T:own(G,me)};toast('Toque na peça que ganha +1 de ataque');render();return}
+  if(it.k==='p'||it.k==='nb'){const go=t=>{UI.mg={k:'SH',it,tp:t,T:row1(G,me)};toast('Toque na casa da primeira fileira');render()};if(it.k==='p')go('p');else{const q=document.createElement('div');q.id='shO';q.innerHTML=`<div class="sho"><b>Escolha a peça</b>${['n','b'].map(t=>`<button data-tp="${t}"><span>${NM[t]}</span></button>`).join('')}</div>`;document.body.appendChild(q);q.onclick=ev=>{const z=ev.target.closest('[data-tp]');q.remove();if(z)go(z.dataset.tp)}}return}
+  const r=shopDo(G,me,it);if(r){window.__LM={mg:1};commit(r)}}}
+{const o=onSq;onSq=function(i){const M=UI.mg;if(M&&M.k==='SH'&&!UI.bt){const me=handSide();UI.mg=null;if(!M.T.includes(i)){render();return}const r=shopDo(G,me,M.it,M.it.k==='atk'?i:{sq:i,t:M.tp});if(r){window.__LM={mg:1};commit(r)}else render();return}return o.apply(this,arguments)}}
 window.__x={atk:(s,p,i)=>ATK(s,p,i),mxl:(s,p)=>MXL(s,p),lg:s=>legal(s),bb:(s,m)=>bBase(s,m)};
 let pwB=null;
-function pwRender(){if(!G||OVER){if(pwB)pwB.style.display='none';return}const me=handSide(),ok=G.th[me]==='verdelia'&&G.turn===me&&human(me)&&!UI.bt&&G.vg!==G.ply&&G.hp[me]>1;
- if(!pwB){pwB=document.createElement('button');pwB.id='pwB';pwB.setAttribute('aria-label','Raízes Vivas');pwB.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V11"/><path d="M12 11c0-4 3-7 7-7 0 4-3 7-7 7z"/><path d="M12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/><path d="M12 21c-2 0-3.5-1-4.5-2M12 21c2 0 3.5-1 4.5-2"/></svg>';
-  pwB.onclick=e=>{e.stopPropagation();const me=handSide();const L=own(G,me);if(!L.length)return;UI.mg={k:'RZ',T:L};toast('Raízes Vivas: toque na peça que recebe 1 de vida do Rei (+1 de defesa)');render()};document.body.appendChild(pwB)}
+function pwRender(){if(!G||OVER){if(pwB)pwB.style.display='none';return}const me=handSide(),ok=G.th[me]==='verdelia'&&G.turn===me&&human(me)&&!UI.bt&&G.hp[me]>2;
+ if(!pwB){pwB=document.createElement('button');pwB.id='pwB';pwB.setAttribute('aria-label','Seiva do Rei');pwB.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V11"/><path d="M12 11c0-4 3-7 7-7 0 4-3 7-7 7z"/><path d="M12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/><path d="M12 21c-2 0-3.5-1-4.5-2M12 21c2 0 3.5-1 4.5-2"/></svg>';
+  pwB.onclick=e=>{e.stopPropagation();const me=handSide();const L=own(G,me);if(!L.length)return;UI.mg={k:'RZ',T:L};toast('Seiva do Rei: toque na peça que recebe 1 de vida do Rei (+1 de ataque e +1 de defesa)');render()};document.body.appendChild(pwB)}
  pwB.style.display=ok?'grid':'none'}
 let mvB=null;
 function mareVista(){if(!G||OVER||UI.bt)return;const me=G.turn;if(G.th[me]!=='pelagia'||!human(me)||G.mvp===G.ply||!G.deck.length)return;G.mvp=G.ply;const c=G.deck[G.deck.length-1],ci=cardInfo(G.th[me],c);
@@ -716,5 +767,5 @@ function mareVista(){if(!G||OVER||UI.bt)return;const me=G.turn;if(G.th[me]!=='pe
  mvB.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k==='0'){G.deck.unshift(G.deck.pop());toast('A carta desceu para o fundo do baralho')}mvB.remove();mvB=null;render()};document.body.appendChild(mvB)}
 function maoAberta(){if(!G||MODE==='2p')return;const me=ME,o=OP(me);if(G.th[me]!=='pelagia'||!EN(G,me))return;const h=$('oHand');if(!h)return;const L=G.hand[o];
  h.innerHTML=L.slice(0,9).map((c,i)=>`<i class="aberta" style="--k:${i-(Math.min(9,L.length)-1)/2}"><b>${c.k==='n'?c.v:RANK[c.k]||'?'}</b></i>`).join('')}
-{const o=render;render=function(){const r=o.apply(this,arguments);try{pwRender();maoAberta();setTimeout(mareVista,400)}catch(e){}return r}}
+{const o=render;render=function(){const r=o.apply(this,arguments);try{pwRender();shRender();maoAberta();setTimeout(mareVista,400)}catch(e){}return r}}
 })();
