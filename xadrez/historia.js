@@ -769,3 +769,27 @@ function maoAberta(){if(!G||MODE==='2p')return;const me=ME,o=OP(me);if(G.th[me]!
  h.innerHTML=L.slice(0,9).map((c,i)=>`<i class="aberta" style="--k:${i-(Math.min(9,L.length)-1)/2}"><b>${c.k==='n'?c.v:RANK[c.k]||'?'}</b></i>`).join('')}
 {const o=render;render=function(){const r=o.apply(this,arguments);try{pwRender();shRender();maoAberta();setTimeout(mareVista,400)}catch(e){}return r}}
 })();
+
+// ===== v124 — 2 jogadores no mesmo aparelho: código de 3 caracteres por jogador, tela de passar a vez e tabuleiro virado =====
+(function(){
+let P2C={w:null,b:null};window.P2V=null;let LOCK=null;
+const PLN=c=>(G&&PM[G.th[c]]?PM[G.th[c]].n:'');
+function codeBox(title,sub,btn,onOk,check){const o=document.getElementById('p2k');if(o)o.remove();const d=document.createElement('div');d.id='p2k';
+ d.innerHTML=`<div class="p2c"><b>${title}</b><small>${sub}</small><input id="p2i" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="•••"><em id="p2e"></em><button class="primary" id="p2ok" disabled>${btn}</button></div>`;
+ document.body.appendChild(d);const i=document.getElementById('p2i'),ok=document.getElementById('p2ok'),er=document.getElementById('p2e');
+ const norm=()=>{i.value=i.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);ok.disabled=i.value.length!==3;er.textContent=''};
+ i.addEventListener('input',norm);setTimeout(()=>i.focus(),80);
+ const go=()=>{if(i.value.length!==3)return;if(check&&!check(i.value)){er.textContent='Código errado';i.value='';ok.disabled=true;d.querySelector('.p2c').animate([{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'none'}],{duration:260});return}d.remove();onOk(i.value)};
+ ok.onclick=go;i.addEventListener('keydown',e=>{if(e.key==='Enter')go()});return d}
+// abrir o modo: escolha de verdade dos dois planetas (antes escolhia sozinho Brasão x Ossário)
+document.addEventListener('click',e=>{const b=e.target.closest('#md2,#jogar2');if(!b)return;e.stopPropagation();e.preventDefault();HX.run=null;ME='w';P2C={w:null,b:null};window.P2V=null;startPick('2p')},true);
+// ao escolher o planeta, cada jogador cria o código
+document.addEventListener('click',e=>{const b=e.target.closest('#nGo');if(!b||MODE!=='2p'||b.disabled)return;const side=PICK.step===0?'w':'b';if(P2C[side])return;e.stopPropagation();e.preventDefault();
+ codeBox(`Jogador ${side==='w'?1:2} · ${side==='w'?'Claras':'Escuras'}`,'Crie um código de 3 letras ou números. Ele destrava a sua vez durante a partida. Não deixe o outro ver.','Guardar código',v=>{P2C[side]=v;b.click()})},true);
+let LAFT=null;function lockFor(side,after){if(after)LAFT=after;if(LOCK===side)return;LOCK=side;const d=codeBox(`Vez das ${side==='w'?'Claras':'Escuras'}`,`${PLN(side)} · passe o aparelho. Pode abrir? Digite o seu código.`,'Abrir',()=>{LOCK=null;window.P2V=side;const f=LAFT;LAFT=null;if(f)f();else try{render()}catch(e){}},v=>v===P2C[side]);d.classList.add('cover')}
+// mulligan: cada um só vê a própria mão depois do código
+{const o=mullOpen;mullOpen=function(c){if(MODE==='2p'&&P2C[c]&&window.P2V!==c){const m=document.getElementById('mul');if(m)m.remove();return lockFor(c,()=>o(c))}return o.apply(this,arguments)}}
+// toda vez que a vez (ou a vez na batalha) passa para o outro, cobre a tela e pede o código
+{const o=render;render=function(){const r=o.apply(this,arguments);try{if(MODE==='2p'&&G&&!OVER&&!MULL&&P2C.w&&P2C.b){const hs=handSide();if(hs!==window.P2V)lockFor(hs)}}catch(e){}return r}}
+{const o=startGame;startGame=function(){window.P2V=null;LOCK=null;const k=document.getElementById('p2k');if(k)k.remove();return o.apply(this,arguments)}}
+})();
