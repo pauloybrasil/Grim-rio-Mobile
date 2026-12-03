@@ -290,7 +290,7 @@ function folha(s){if(FL[s.u])return FL[s.u];return FL[s.u]=new Promise((ok,no)=>
   const g=c2.getContext('2d');const O=cx.getImageData(x0,y0,w,h),o=O.data;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const gx=x+x0;if(gx<runs[i][0]-1||gx>runs[i][1]+1)o[(y*w+x)*4+3]=0}
   g.putImageData(O,0,0);out[tp]=c2.toDataURL('image/webp',.92)});ok(out)}catch(e){no(e)}};im.src=s.u})}
-function pcImg(s,t){if(s.k)return `mz/pc-${s.k}${t}.webp`;const f=FL[s.u];if(f&&f.v)return f.v[t];if(!f)folha(s).then(v=>{FL[s.u].v=v;if(G)render();const pr=document.querySelector('.mzsG');if(pr)pr.outerHTML=mzsHTML()}).catch(()=>{});return null}
+function pcImg(s,t){if(s.k)return `mz/pc-${s.k}${t}.webp`;const f=FL[s.u];if(f&&f.v)return f.v[t];if(!f)folha(s).then(v=>{FL[s.u].v=v;if(G)render();const pr=document.querySelector('.mzsG');if(pr)pr.outerHTML=mzsHTML();clearTimeout(FL._r);FL._r=setTimeout(()=>window.mzLadoRe&&mzLadoRe(),120)}).catch(()=>{});return null}
 const temaDe=pl=>{const L=MZS[pl];return L?L[MZ.s[pl]||0]||L[0]:null};
 window.MZIMG=p=>{if(!MZ.on||!MZ.pc||!G||!G.th||!p||!p.t||!p.c)return null;const pl=vp(p.c),s=temaDe(pl);if(!s)return null;
  const h=pcImg(s,p.t);if(!h)return null;let d=0;if(vp(OP(p.c))===pl){const L=lados();if(L&&p.c===L.top)d=1}return{h,z:MZH[p.t],sx:s.sx,d}};
@@ -336,6 +336,17 @@ window.mzMesa=mesa;
 function caixa(){const bs=document.querySelectorAll('#bat .bc');if(!bs.length)return;bs.forEach(el=>{const c=el.classList.contains('w')?'w':el.classList.contains('b')?'b':null;const pl=MZ.on&&G&&c?vp(c):'';
  if(!pl||!PNUM[pl]){el.classList.remove('cxp');return}const u=`url("${SBR}caixa-batalha-v1/${PNUM[pl]}.png?width=640&quality=88")`;if(el.dataset.cx!==pl){el.dataset.cx=pl;el.style.setProperty('--cx',u)}el.classList.add('cxp');const w=el.getBoundingClientRect().width;if(w>40){const bw=`${(w*.358).toFixed(1)}px ${(w*.15).toFixed(1)}px ${(w*.179).toFixed(1)}px`;if(el.dataset.bw!==bw){el.dataset.bw=bw;el.style.setProperty('border-width',bw,'important')}}})}
 window.mzCaixa=caixa;
+// v117 — paleta do planeta na tela de escolha: peças e casas ligadas ao planeta escolhido
+const sqp=(A,k)=>A.a?`url(${A[k]}) center/cover`:`url(${A.strip}) ${k==='a'?A.lx:100-A.lx}% 28.57%/200% 800%`;
+window.mzPal=(who,pl)=>{if(!MZS[pl])return'';const A=assets(pl);
+ const pc=MZS[pl].map((s,i)=>{const k=pcImg(s,'k'),n=pcImg(s,'n'),on=(MZ.s[pl]||0)===i;return `<button class="lpb ${on?'on':''}" data-mzp="${pl}:${i}" aria-label="${s.n}">${k?`<img src="${k}" alt=""><img src="${n||k}" alt="">`:'<i class="mzsL"></i>'}</button>`}).join('');
+ const sq=A?`<button class="lpt ${MZ.sq?'on':''}" data-mzpq="1" aria-label="Casas do planeta"><i style="background:${sqp(A,'a')}"></i><i style="background:${sqp(A,'b')}"></i><i style="background:${sqp(A,'b')}"></i><i style="background:${sqp(A,'a')}"></i></button>`:'';
+ const tb=`<button class="lpt cl ${MZ.sq?'':'on'}" data-mzpq="0" aria-label="Cores do tabuleiro"><i></i><i class="d"></i><i class="d"></i><i></i></button>`;
+ return `<div class="lpal" data-pal="${who}">${pc}<span class="lpsep"></span>${sq}${tb}</div>`};
+const ladoRe=()=>{const sc=q('lado');if(sc&&sc.querySelector('.lpal')&&typeof ladoHTML==='function'){const y=sc.querySelector('.lbody')?sc.querySelector('.lbody').scrollTop:0;sc.innerHTML=ladoHTML();const b=sc.querySelector('.lbody');if(b)b.scrollTop=y}};
+window.mzLadoRe=ladoRe;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mzp],[data-mzpq]');if(b){e.stopPropagation();if(b.dataset.mzp){const[pl,i]=b.dataset.mzp.split(':');MZ.s[pl]=+i}else MZ.sq=+b.dataset.mzpq;MZ.on=1;MZ.pc=1;salva();ladoRe();return}
+ if(e.target.closest('#lGo')){MZ.v={m:'',a:''};MZ.on=1;MZ.pc=1;salva()}},true);
 {const o=render;render=function(){const r=o.apply(this,arguments);try{mesa()}catch(e){}try{caixa()}catch(e){}return r}}
 {const o=show;show=function(id){const r=o.apply(this,arguments);try{mesa()}catch(e){}return r}}
 addEventListener('resize',()=>{try{mesa()}catch(e){}});
@@ -499,8 +510,8 @@ const NUMS16={verdelia:'01',aurea:'02',brasao:'03',feralia:'04',nexo:'05',arcani
 ladoHTML=function(){const card=(who,k)=>`<button class="lfc sm ${LADO[who]===k?'on':''}" data-who="${who}" data-f="${k}" aria-label="${PM[k].n}"><img src="${k==='brasao'?'s/CGUE.webp':k==='ossario'?'s/CNEC.webp':CART(k)}" alt=""><b>${PM[k].n}</b><i class="lin" data-info="${k}">i</i></button>`;
  return `<div class="topbar"><button class="ico" id="lBack" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 class="esct">1 jogador</h2><span style="width:40px"></span></div>
  <div class="lbody l16"><div class="lcor">${['w','b'].map(c=>`<button class="lk ${c} ${LADO.me===c?'on':''}" data-me="${c}" aria-label="${c==='w'?'Brancas':'Pretas'}">${pSVG({t:'k',c},null,'a')}</button>`).join('')}</div>
- <div class="lsec"><span class="ltag">Você</span><div class="lrow r16">${ORD.map(k=>card('mine',k)).join('')}</div></div>
- <div class="lsec ai"><span class="ltag">IA</span><div class="lrow r16">${ORD.map(k=>card('ai',k)).join('')}</div></div></div>
+ <div class="lsec"><span class="ltag">Você</span><div class="lrow r16">${ORD.map(k=>card('mine',k)).join('')}</div>${window.mzPal?mzPal('mine',LADO.mine):''}</div>
+ <div class="lsec ai"><span class="ltag">IA</span><div class="lrow r16">${ORD.map(k=>card('ai',k)).join('')}</div>${window.mzPal?mzPal('ai',LADO.ai):''}</div></div>
  <div class="escf"><button class="primary" id="lGo">COMEÇAR</button></div><div class="ltip" id="lTip"></div>`};
 ladoTip=function(k,el){const t=document.getElementById('lTip');if(!t)return;t.innerHTML=`<b>${PM[k].n} · ${FAC[k]||PM[k].r}</b>${FINFO[k]||''}`;const r=el.getBoundingClientRect();t.style.left=Math.min(innerWidth-250,Math.max(10,r.left+r.width/2-120))+'px';t.style.top=Math.max(10,r.top-10)+'px';t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),4200)};
 })();

@@ -268,3 +268,15 @@ body.mz #bat .bc.cxp.lead .sum{color:#ffd65a!important}
 #mvB small{display:block;color:#8fd0dc;letter-spacing:.08em;text-transform:uppercase;font-size:11px;margin-bottom:6px}#mvB b{display:block;font-size:20px;margin-bottom:12px}
 #mvB button{margin:0 5px;padding:9px 14px;border-radius:10px;border:1px solid #fff3;background:#203039;color:#e8f4f6;font:inherit}
 #oHand i.aberta{display:grid;place-items:center}#oHand i.aberta b{font:700 13px/1 system-ui;color:#fff;text-shadow:0 1px 2px #000}
+
+/* v117 — paleta do planeta na escolha */
+#lado .lpal{display:flex;gap:6px;align-items:center;margin-top:8px;padding:6px;border-radius:12px;background:rgba(0,0,0,.28);overflow-x:auto;scrollbar-width:none}
+#lado .lpal::-webkit-scrollbar{display:none}
+#lado .lpb{flex:0 0 auto;display:flex;align-items:flex-end;justify-content:center;gap:0;width:58px;height:50px;padding:3px;border-radius:9px;border:1.5px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
+#lado .lpb img{height:42px;width:auto;max-width:28px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
+#lado .lpb img+img{height:34px;margin-left:-3px}
+#lado .lpb.on,#lado .lpt.on{border-color:var(--gold,#e0b84f);box-shadow:0 0 0 1px var(--gold,#e0b84f),0 0 10px rgba(224,184,79,.45)}
+#lado .lpsep{flex:0 0 1px;align-self:stretch;background:rgba(255,255,255,.14);margin:0 2px}
+#lado .lpt{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;width:44px;height:44px;padding:3px;gap:0;border-radius:9px;border:1.5px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
+#lado .lpt i{display:block;border-radius:1px}
+#lado .lpt.cl i{background:var(--sl,#ecebd0)}#lado .lpt.cl i.d{background:var(--sd,#779a58)}
