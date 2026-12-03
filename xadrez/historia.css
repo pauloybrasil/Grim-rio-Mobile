@@ -280,3 +280,4 @@ body.mz #bat .bc.cxp.lead .sum{color:#ffd65a!important}
 #lado .lpt{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;width:44px;height:44px;padding:3px;gap:0;border-radius:9px;border:1.5px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
 #lado .lpt i{display:block;border-radius:1px}
 #lado .lpt.cl i{background:var(--sl,#ecebd0)}#lado .lpt.cl i.d{background:var(--sd,#779a58)}
+.hx-ud{box-shadow:inset 0 0 0 1px rgba(201,162,90,.55)}.hx-ud.lk{filter:grayscale(.85) brightness(.7)}
