@@ -289,11 +289,11 @@ function folha(s){if(FL[s.u])return FL[s.u];return FL[s.u]=new Promise((ok,no)=>
   x0=Math.max(0,xa-3);x1=Math.min(W,xb+4);y0=Math.max(0,y0-3);y1=Math.min(H,y1+4);const w=x1-x0,h=y1-y0,c2=document.createElement('canvas');c2.width=w;c2.height=h;
   const g=c2.getContext('2d');const O=cx.getImageData(x0,y0,w,h),o=O.data;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const gx=x+x0;if(gx<runs[i][0]-1||gx>runs[i][1]+1)o[(y*w+x)*4+3]=0}
-  g.putImageData(O,0,0);out[tp]=c2.toDataURL('image/webp',.92)});ok(out)}catch(e){no(e)}};im.src=s.u})}
+  g.putImageData(O,0,0);out[tp]=c2.toDataURL('image/webp',.92);(out.ar||(out.ar={}))[tp]=w/h});ok(out)}catch(e){no(e)}};im.src=s.u})}
 function pcImg(s,t){if(s.k)return `mz/pc-${s.k}${t}.webp`;const f=FL[s.u];if(f&&f.v)return f.v[t];if(!f)folha(s).then(v=>{FL[s.u].v=v;if(G)render();const pr=document.querySelector('.mzsG');if(pr)pr.outerHTML=mzsHTML();clearTimeout(FL._r);FL._r=setTimeout(()=>window.mzLadoRe&&mzLadoRe(),120)}).catch(()=>{});return null}
 const temaDe=pl=>{const L=MZS[pl];return L?L[MZ.s[pl]||0]||L[0]:null};
 window.MZIMG=p=>{if(!MZ.on||!MZ.pc||!G||!G.th||!p||!p.t||!p.c)return null;const pl=vp(p.c),s=temaDe(pl);if(!s)return null;
- const h=pcImg(s,p.t);if(!h)return null;let d=0;if(vp(OP(p.c))===pl){const L=lados();if(L&&p.c===L.top)d=1}return{h,z:MZH[p.t],sx:s.sx,d}};
+ const h=pcImg(s,p.t);if(!h)return null;let d=0;if(vp(OP(p.c))===pl){const L=lados();if(L&&p.c===L.top)d=1}const f=FL[s.u],ar=f&&f.v&&f.v.ar?f.v.ar[p.t]:0;return{h,z:MZH[p.t],sx:s.sx,d,ar}};
 // mesa, moldura e casas dos planetas sem arte própria: vêm das folhas mesas-v1, molduras-v1 e tabuleiros-v1
 const XA={};
 function assets(pl){if(MZA[pl])return MZA[pl];if(!PNUM[pl])return null;if(XA[pl])return XA[pl];const n=PNUM[pl];

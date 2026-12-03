@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xadrez de Grimório v117</title>
+<title>Xadrez de Grimório v118</title>
 
 
 <style>
@@ -811,7 +811,7 @@ body.review #duelo .dock .actions,body.review #duelo .hint{opacity:.35;pointer-e
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #bat .bx.still{animation:none!important}.mzn circle{fill:#15100d;stroke:#f3dca6;stroke-width:2.5}.mzn text{font:800 19px var(--fd);fill:#fff;text-anchor:middle;dominant-baseline:central}.mzn.up text,.mzn.a text{fill:#ffd94a}.mzn.dn text,.mzn.hurt text{fill:#ff6b66}.mzn.up circle{stroke:#ffd94a}.mzn.dn circle,.mzn.hurt circle{stroke:#ff6b66}#bat .sc{transition:none}
 </style>
-<link rel="stylesheet" href="historia.css?v=117">
+<link rel="stylesheet" href="historia.css?v=118">
 <script src="dados-historia.js?v=107"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -1275,7 +1275,7 @@ const PSETS=[{n:'Ouro e aço',d:'Ouro com rubis contra aço escuro com chama vio
 const PFX={brasao:'b',ossario:'o'};const PZ={p:70,b:82,r:80,n:84,q:90,k:95},PY=t=>97-Math.max(0,(100-PZ[t])*.3);
 let PSTY=5;try{const v=localStorage.getItem('xg-tema3');if(v!==null)PSTY=Math.min(5,Math.max(0,+v||0))}catch(e){}
 let PNEW=(()=>{try{const v=localStorage.getItem('xg-pnew');return v===null?-1:+v}catch(e){return -1}})();
-const pSVG=(p,num,kind,set)=>{const mz=set==null&&window.MZIMG?window.MZIMG(p):null;if(mz)return `<svg viewBox="0 0 100 100" class="pc ${p.c} pim p7 mzp ${mz.d?'mzd':''}" aria-hidden="true"><image href="${mz.h}" x="0" y="${94-mz.z}" width="100" height="${mz.z}" preserveAspectRatio="xMidYMid meet" transform="translate(50 50) scale(${mz.sx} 1) translate(-50 -50)"/>${num!=null?`<g class="mzn ${kind}"><circle cx="80" cy="80" r="15"/><text x="80" y="80">${num}</text></g>`:''}</svg>`;const s=set!=null?set:PSTY,nw=set==null&&PNEW>=0||set!=null&&set>=100,ni=set!=null&&set>=100?set-100:PNEW;return `<svg viewBox="0 0 100 100" class="pc ${p.c} pim p7" aria-hidden="true"><image href="${nw?`pc/n${ni}${p.t}.webp" filter="url(#pk${p.c})`:`pc/h${s+1}${p.c==='w'?'w':'k'}${p.t}.webp`}" x="-7" y="${PY(p.t)-(!nw&&p.c==='w'&&p.t==='b'?90:PZ[p.t])}" width="114" height="${!nw&&p.c==='w'&&p.t==='b'?90:PZ[p.t]}" preserveAspectRatio="xMidYMax meet"/>${num!=null?`<text x="50" y="${NY[p.t]+9}" class="nm ${kind}">${num}</text>`:''}</svg>`};
+const pSVG=(p,num,kind,set)=>{const mz=set==null&&window.MZIMG?window.MZIMG(p):null;if(mz)return `<svg viewBox="0 0 100 100" class="pc ${p.c} pim p7 mzp ${mz.d?'mzd':''}" aria-hidden="true">${mz.ar?(()=>{const W=Math.min(118,mz.z*mz.ar*1.12);return `<image href="${mz.h}" x="${(50-W/2).toFixed(1)}" y="${94-mz.z}" width="${W.toFixed(1)}" height="${mz.z}" preserveAspectRatio="none"/>`})():`<image href="${mz.h}" x="0" y="${94-mz.z}" width="100" height="${mz.z}" preserveAspectRatio="xMidYMid meet" transform="translate(50 50) scale(${mz.sx} 1) translate(-50 -50)"/>`}${num!=null?`<g class="mzn ${kind}"><circle cx="80" cy="80" r="15"/><text x="80" y="80">${num}</text></g>`:''}</svg>`;const s=set!=null?set:PSTY,nw=set==null&&PNEW>=0||set!=null&&set>=100,ni=set!=null&&set>=100?set-100:PNEW;return `<svg viewBox="0 0 100 100" class="pc ${p.c} pim p7" aria-hidden="true"><image href="${nw?`pc/n${ni}${p.t}.webp" filter="url(#pk${p.c})`:`pc/h${s+1}${p.c==='w'?'w':'k'}${p.t}.webp`}" x="-7" y="${PY(p.t)-(!nw&&p.c==='w'&&p.t==='b'?90:PZ[p.t])}" width="114" height="${!nw&&p.c==='w'&&p.t==='b'?90:PZ[p.t]}" preserveAspectRatio="xMidYMax meet"/>${num!=null?`<text x="50" y="${NY[p.t]+9}" class="nm ${kind}">${num}</text>`:''}</svg>`};
 const icon=id=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[id]}</svg>`;
 const ROCK='<svg class="rock" viewBox="0 0 100 100"><path d="M10 84L20 40 42 20 68 24 88 50 86 86z" fill="#2b1c18" stroke="#ff7a2f" stroke-width="3"/><path d="M26 66l16-14 12 10 16-16M44 34l6 12" fill="none" stroke="#ffa040" stroke-width="3.5" stroke-linecap="round"/></svg>';
 const VINE='<svg class="vine" viewBox="0 0 100 100"><path d="M8 96c14-20 6-34 26-40s30 10 40-6 6-24 18-30M20 98c10-10 30-8 40-22" fill="none" stroke="#3f9a4a" stroke-width="5" stroke-linecap="round"/><path d="M34 56c-6-6-4-12 2-14M70 52c6-4 12-2 12 4M58 78c0 6 6 8 10 6" fill="#62c46f" stroke="#2c6e35" stroke-width="2"/></svg>';
@@ -2308,11 +2308,11 @@ function folha(s){if(FL[s.u])return FL[s.u];return FL[s.u]=new Promise((ok,no)=>
   x0=Math.max(0,xa-3);x1=Math.min(W,xb+4);y0=Math.max(0,y0-3);y1=Math.min(H,y1+4);const w=x1-x0,h=y1-y0,c2=document.createElement('canvas');c2.width=w;c2.height=h;
   const g=c2.getContext('2d');const O=cx.getImageData(x0,y0,w,h),o=O.data;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const gx=x+x0;if(gx<runs[i][0]-1||gx>runs[i][1]+1)o[(y*w+x)*4+3]=0}
-  g.putImageData(O,0,0);out[tp]=c2.toDataURL('image/webp',.92)});ok(out)}catch(e){no(e)}};im.src=s.u})}
+  g.putImageData(O,0,0);out[tp]=c2.toDataURL('image/webp',.92);(out.ar||(out.ar={}))[tp]=w/h});ok(out)}catch(e){no(e)}};im.src=s.u})}
 function pcImg(s,t){if(s.k)return `mz/pc-${s.k}${t}.webp`;const f=FL[s.u];if(f&&f.v)return f.v[t];if(!f)folha(s).then(v=>{FL[s.u].v=v;if(G)render();const pr=document.querySelector('.mzsG');if(pr)pr.outerHTML=mzsHTML();clearTimeout(FL._r);FL._r=setTimeout(()=>window.mzLadoRe&&mzLadoRe(),120)}).catch(()=>{});return null}
 const temaDe=pl=>{const L=MZS[pl];return L?L[MZ.s[pl]||0]||L[0]:null};
 window.MZIMG=p=>{if(!MZ.on||!MZ.pc||!G||!G.th||!p||!p.t||!p.c)return null;const pl=vp(p.c),s=temaDe(pl);if(!s)return null;
- const h=pcImg(s,p.t);if(!h)return null;let d=0;if(vp(OP(p.c))===pl){const L=lados();if(L&&p.c===L.top)d=1}return{h,z:MZH[p.t],sx:s.sx,d}};
+ const h=pcImg(s,p.t);if(!h)return null;let d=0;if(vp(OP(p.c))===pl){const L=lados();if(L&&p.c===L.top)d=1}const f=FL[s.u],ar=f&&f.v&&f.v.ar?f.v.ar[p.t]:0;return{h,z:MZH[p.t],sx:s.sx,d,ar}};
 // mesa, moldura e casas dos planetas sem arte própria: vêm das folhas mesas-v1, molduras-v1 e tabuleiros-v1
 const XA={};
 function assets(pl){if(MZA[pl])return MZA[pl];if(!PNUM[pl])return null;if(XA[pl])return XA[pl];const n=PNUM[pl];
