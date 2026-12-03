@@ -296,12 +296,12 @@ function camada(){const d=q('duelo');let L=q('mzFx');if(!L){L=document.createEle
 function fr(){const f=q('mzFr');return f&&f.style.display!=='none'?f.getBoundingClientRect():null}
 // ---- posiciona capacete e manopla perto da moldura ----
 function posElems(){const d=q('duelo');if(!d)return;let E=q('mzElmo'),M=q('mzLuva');const ok=on()&&G.th&&(G.th.w==='brasao'||G.th.b==='brasao');
- if(!ok){if(E)E.style.display='none';if(M)M.style.display='none';return}
+ if(!ok){if(E)E.style.display='none';if(M)M.style.display='none';const hn=q('hint');if(hn)hn.style.paddingLeft='';return}
  camada();if(!E){E=document.createElement('img');E.id='mzElmo';E.src='mz/el-elmo.webp';E.draggable=false;E.alt='';d.appendChild(E);elmo(E)}
  if(!M){M=document.createElement('img');M.id='mzLuva';M.src='mz/el-luva.webp';M.draggable=false;M.alt='';d.appendChild(M)}
  E.style.display='';M.style.display='';const r=fr(),dr=d.getBoundingClientRect();if(!r)return;
- const W=r.width,ew=W*.135,lw=W*.18;
- Object.assign(E.style,{left:(r.left-ew*.22)+'px',top:(r.bottom-ew*1.3)+'px',width:ew+'px'});
+ const W=r.width,ew=W*.2,lw=W*.18;
+ const bb=q('board').getBoundingClientRect(),hn=q('hint'),hr=hn&&hn.getBoundingClientRect(),eh=ew*1.53,bot=hr&&hr.height?hr.bottom:bb.bottom+eh*.8;Object.assign(E.style,{left:Math.max(2,r.left-ew*.05)+'px',top:(bot-eh)+'px',width:ew+'px'});if(hn)hn.style.paddingLeft=(ew*.95)+'px';
  if(!M.dataset.busy)Object.assign(M.style,{left:(r.right-lw*.78)+'px',top:(r.bottom-lw*1.0)+'px',width:lw+'px'})}
 {const o=render;render=function(){const r=o.apply(this,arguments);try{posElems()}catch(e){}return r}}
 addEventListener('resize',()=>{try{posElems()}catch(e){}});

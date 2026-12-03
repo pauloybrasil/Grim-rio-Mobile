@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xadrez de Grimório v103</title>
+<title>Xadrez de Grimório v104</title>
 
 
 <style>
@@ -929,8 +929,8 @@ function adjOwn(s,i,c){return KG.some(([a,d])=>{const R=R_(i)+a,C=C_(i)+d;return
 function ATK(s,p,i){if(p.t==='k')return Math.max(0,s.hp[p.c]);let a=BASE[p.t].a+(p.a||0)+(p.ta||0)+necro(s,p);const c=p.c,pl=s.pl[c];
  if(p.t!=='k'){a+=souls(s,c);if(EN(s,c)){if(pl==='feralia')a++;if(pl==='micora'&&p.t==='p')a++;if(pl==='brasao'&&i!=null&&adjOwn(s,i,c))a++}if(p.eq==='tomo')a+=Math.min(3,s.hand[c].length);if(p.eq==='lam'&&i!=null)a+=adjN(s,i,c);if(p.eq==='man')a+=necro(s,p)}
  if(s.sand[c]>s.ply)a--;return Math.max(0,a)}
-function MXL(s,p){if(p.t==='k')return 0;let l=BASE[p.t].l+(p.l||0)+(p.tl||0)+souls(s,p.c)+necro(s,p)+(p.eq==='man'?necro(s,p):0);if(s.pl[p.c]==='ignea')l++;if(s.pl[p.c]==='terrania'&&EN(s,p.c))l++;return l}
-const LIFE=(s,p)=>MXL(s,p)-(p.d||0);
+function MXL(s,p){if(p.t==='k')return 0;let l=BASE[p.t].l+(p.l||0)+(p.tl||0)+souls(s,p.c)+necro(s,p)+(p.eq==='man'?necro(s,p):0);if(p.eq==='lam'){const i=s.b.findIndex(q=>q&&q.id===p.id&&q.c===p.c);if(i>=0)l+=adjN(s,i,p.c)}if(s.pl[p.c]==='ignea')l++;if(s.pl[p.c]==='terrania'&&EN(s,p.c))l++;return l}
+const LIFE=(s,p)=>{const v=MXL(s,p)-(p.d||0);return p.eq==='lam'?Math.max(1,v):v};
 const dmgP=(p,n)=>{const t=Math.min(p.tl||0,n);return{...p,tl:(p.tl||0)-t,d:(p.d||0)+n-t}};
 const flies=(s,p)=>p.eq==='nave'||(s.pl[p.c]==='dracaria'&&p.t!=='p'&&p.t!=='k');
 function mullAll(s,c){const ns=cl(s);ns.deck=s.deck.slice();const n=s.hand[c].length;if(n<=1)return ns;ns.deck.push(...ns.hand[c]);ns.hand[c]=[];shuffle(ns.deck);for(let k=0;k<n-1&&ns.deck.length;k++)ns.hand[c].push(ns.deck.pop());return ns}
@@ -1217,7 +1217,7 @@ function simBattle(s,m,PA,PD){const at=s.turn,df=OP(at);setAI(PA);const al=aiAll
 
 // ---------- v85: cartas magicas (A, J, Q, K) por planeta ----------
 const MG={brasao:{A:{n:'Arena da Glória',d:'Na batalha: +1 já nesta batalha. Se vencer, a peça fica com +1 de ataque para sempre.'},
- V:{n:'Lâmina do Duelista',d:'Equipe uma peça: +1 de ataque por peça sua nos 8 quadrados em volta dela, para sempre.'},
+ V:{n:'Lâmina do Duelista',d:'Equipe uma peça: +1 de ataque e +1 de defesa por peça sua nos 8 quadrados em volta dela, para sempre.'},
  D:{n:'Investida',d:'No seu turno: a próxima peça que você mover anda 2 vezes. A segunda jogada pode ser um ataque.'},
  R:{n:'Estandarte de Guerra',d:'Encantamento: todo ataque em conjunto seu ganha +2. Quebra quando um ataque em conjunto seu perde.'}},
  ossario:{A:{n:'Colheita de Almas',d:'Na batalha: o bônus do cemitério das suas peças na batalha conta em dobro.'},
@@ -2314,12 +2314,12 @@ function camada(){const d=q('duelo');let L=q('mzFx');if(!L){L=document.createEle
 function fr(){const f=q('mzFr');return f&&f.style.display!=='none'?f.getBoundingClientRect():null}
 // ---- posiciona capacete e manopla perto da moldura ----
 function posElems(){const d=q('duelo');if(!d)return;let E=q('mzElmo'),M=q('mzLuva');const ok=on()&&G.th&&(G.th.w==='brasao'||G.th.b==='brasao');
- if(!ok){if(E)E.style.display='none';if(M)M.style.display='none';return}
+ if(!ok){if(E)E.style.display='none';if(M)M.style.display='none';const hn=q('hint');if(hn)hn.style.paddingLeft='';return}
  camada();if(!E){E=document.createElement('img');E.id='mzElmo';E.src='mz/el-elmo.webp';E.draggable=false;E.alt='';d.appendChild(E);elmo(E)}
  if(!M){M=document.createElement('img');M.id='mzLuva';M.src='mz/el-luva.webp';M.draggable=false;M.alt='';d.appendChild(M)}
  E.style.display='';M.style.display='';const r=fr(),dr=d.getBoundingClientRect();if(!r)return;
- const W=r.width,ew=W*.135,lw=W*.18;
- Object.assign(E.style,{left:(r.left-ew*.22)+'px',top:(r.bottom-ew*1.3)+'px',width:ew+'px'});
+ const W=r.width,ew=W*.2,lw=W*.18;
+ const bb=q('board').getBoundingClientRect(),hn=q('hint'),hr=hn&&hn.getBoundingClientRect(),eh=ew*1.53,bot=hr&&hr.height?hr.bottom:bb.bottom+eh*.8;Object.assign(E.style,{left:Math.max(2,r.left-ew*.05)+'px',top:(bot-eh)+'px',width:ew+'px'});if(hn)hn.style.paddingLeft=(ew*.95)+'px';
  if(!M.dataset.busy)Object.assign(M.style,{left:(r.right-lw*.78)+'px',top:(r.bottom-lw*1.0)+'px',width:lw+'px'})}
 {const o=render;render=function(){const r=o.apply(this,arguments);try{posElems()}catch(e){}return r}}
 addEventListener('resize',()=>{try{posElems()}catch(e){}});
