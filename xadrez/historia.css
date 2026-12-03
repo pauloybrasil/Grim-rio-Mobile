@@ -260,3 +260,11 @@ body.mz #bat .bc.cxp.lead .sum{color:#ffd65a!important}
 #lado .lfc.sm{aspect-ratio:3/4}
 #lado .lfc.sm b{font-size:10.5px;padding:12px 4px 5px;text-align:center;letter-spacing:.02em}
 #lado .lfc.sm .lin{width:18px;height:18px;font-size:11px;right:4px;top:4px}
+/* v116 */
+#pwB{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom) + 190px);z-index:60;width:46px;height:46px;border-radius:50%;display:none;place-items:center;border:1px solid #7ad07a99;background:radial-gradient(circle at 40% 35%,#2f5a2a,#14250f);color:#bff3a8;box-shadow:0 0 14px #6fd06a66}
+#pwB svg{width:26px;height:26px}
+#mvB{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:#0008}
+#mvB .mvc{background:#141b22;border:1px solid #6fc6d499;border-radius:14px;padding:16px 18px;min-width:240px;text-align:center;color:#e8f4f6;box-shadow:0 10px 40px #000a}
+#mvB small{display:block;color:#8fd0dc;letter-spacing:.08em;text-transform:uppercase;font-size:11px;margin-bottom:6px}#mvB b{display:block;font-size:20px;margin-bottom:12px}
+#mvB button{margin:0 5px;padding:9px 14px;border-radius:10px;border:1px solid #fff3;background:#203039;color:#e8f4f6;font:inherit}
+#oHand i.aberta{display:grid;place-items:center}#oHand i.aberta b{font:700 13px/1 system-ui;color:#fff;text-shadow:0 1px 2px #000}
