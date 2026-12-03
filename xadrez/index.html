@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xadrez de Grimório v121</title>
+<title>Xadrez de Grimório v122</title>
 
 
 <style>
@@ -2112,7 +2112,7 @@ function entraHist(){if(!P.pro){cenas(['P-00'],()=>{P.pro=1;salva();abre('hist')
 function telaHist(){const rot=[['brasao','Guerreiro','Brasão'],['verdelia','Elfa','Verdélia'],['ossario','Necromante','Ossário'],['nexo','Ciborgue','Nexo']];
  tela('hist',`${topo('História','Escolha a rota')}<div class="hx-body">
  <button class="hx-pro" id="hPro" style="background-image:url('${IMG('P-00-1-galaxia',720,300)}')"><span class="hx-play">${ICO.play}</span><span><b>Prólogo</b><small>O Ano da Convocação</small></span></button>
- ${(()=>{const ok4=['brasao','verdelia','ossario','nexo'].every(id=>FIMof(id));const pr=PRof('duelo');return `<button class="hx-pro hx-ud ${ok4?'':'lk'}" id="hUD" style="background-image:url('${IMG('UD-1',720,300)}')"><span class="hx-play">${ok4?ICO.play:ICO.lock}</span><span><b>O Último Duelo</b><small>${ok4?(pr>=1?'Concluído':'Verdélia contra Nexo'):'Termine as quatro rotas'}</small></span></button>`})()}<div class="hx-rg">${rot.map(([id,cl,n])=>{const on=id==='brasao'||!!HR[id],T0=on?TOTof(id):1,pr=on?PRof(id):0,pc=Math.round(pr/T0*100);return `<button class="hx-rc ${on?'on':'lk'} ${id===RID?'cur':''}" data-rota="${id}" style="--ts:${RG[id][1]};background-image:url('${cartaDe(id)}')">${on?'':`<span class="hx-lock">${ICO.lock}</span>`}<b>${cl}</b><small>${on?(pr>=T0?'Concluída':`${n} · ${pr}/${T0}`):`${n} · em breve`}</small>${on?`<div class="bar"><i style="width:${pc}%"></i></div>`:''}</button>`}).join('')}</div></div>`);
+ ${(()=>{const ok4=['brasao','verdelia','ossario','nexo'].every(id=>FIMof(id));const pr=PRof('duelo');return `<button class="hx-pro hx-ud ${ok4?'':'lk'}" id="hUD" style="background-image:url('${IMG('UD-1-v2',720,300)}')"><span class="hx-play">${ok4?ICO.play:ICO.lock}</span><span><b>O Último Duelo</b><small>${ok4?(pr>=1?'Concluído':'Verdélia contra Nexo'):'Termine as quatro rotas'}</small></span></button>`})()}<div class="hx-rg">${rot.map(([id,cl,n])=>{const on=id==='brasao'||!!HR[id],T0=on?TOTof(id):1,pr=on?PRof(id):0,pc=Math.round(pr/T0*100);return `<button class="hx-rc ${on?'on':'lk'} ${id===RID?'cur':''}" data-rota="${id}" style="--ts:${RG[id][1]};background-image:url('${cartaDe(id)}')">${on?'':`<span class="hx-lock">${ICO.lock}</span>`}<b>${cl}</b><small>${on?(pr>=T0?'Concluída':`${n} · ${pr}/${T0}`):`${n} · em breve`}</small>${on?`<div class="bar"><i style="width:${pc}%"></i></div>`:''}</button>`}).join('')}</div></div>`);
  q('hPro').onclick=()=>cenas(['P-00'],()=>abre('hist'),'Prólogo');q('hUD').onclick=()=>{if(!['brasao','verdelia','ossario','nexo'].every(id=>FIMof(id))){toast('Termine as quatro rotas para liberar');return}setRota('duelo');salva();atualizaMenu();abre('trilha')};
  q('hist').querySelectorAll('[data-rota]').forEach(b=>b.onclick=()=>{const id=b.dataset.rota;if(id==='brasao'||HR[id]){setRota(id);salva();atualizaMenu();abre('trilha')}else toast('Esta rota chega nas próximas versões')})}
 
