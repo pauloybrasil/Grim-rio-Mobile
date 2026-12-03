@@ -332,7 +332,11 @@ function mesa(){const d=q('duelo');if(!d)return;const on=MZ.on&&G&&G.th&&d.class
  const rw=w.getBoundingClientRect(),rb=b.getBoundingClientRect(),S=rb.width/0.788;
  fr.style.width=S+'px';fr.style.height=S+'px';fr.style.left=(rb.left-rw.left+rb.width/2-S/2)+'px';fr.style.top=(rb.top-rw.top+rb.height/2-S/2)+'px'}
 window.mzMesa=mesa;
-{const o=render;render=function(){const r=o.apply(this,arguments);try{mesa()}catch(e){}return r}}
+// v113 — caixa da batalha com a moldura do planeta de cada lado
+function caixa(){const bs=document.querySelectorAll('#bat .bc');if(!bs.length)return;bs.forEach(el=>{const c=el.classList.contains('w')?'w':el.classList.contains('b')?'b':null;const pl=MZ.on&&G&&c?vp(c):'';
+ if(!pl||!PNUM[pl]){el.classList.remove('cxp');return}const u=`url("${SBR}caixa-batalha-v1/${PNUM[pl]}.png?width=640&quality=88")`;if(el.dataset.cx!==pl){el.dataset.cx=pl;el.style.setProperty('--cx',u)}el.classList.add('cxp')})}
+window.mzCaixa=caixa;
+{const o=render;render=function(){const r=o.apply(this,arguments);try{mesa()}catch(e){}try{caixa()}catch(e){}return r}}
 {const o=show;show=function(id){const r=o.apply(this,arguments);try{mesa()}catch(e){}return r}}
 addEventListener('resize',()=>{try{mesa()}catch(e){}});
 // ajustes: liga/desliga e escolhe as peças de Brasão
