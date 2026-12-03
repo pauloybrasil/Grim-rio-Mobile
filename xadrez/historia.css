@@ -234,3 +234,7 @@ body.mz #board .sq .pc.mzp{scale:calc(1.45*var(--pW,1)) calc(1.45*var(--pH,1))}
 .hx-tut{display:flex;gap:10px;margin:4px 0 14px}
 .hx-tut button{flex:1;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(21,16,13,.8);box-shadow:inset 0 0 0 1px #e6c27a66;color:#f0e6d2;text-align:left}
 .hx-tut b{font:800 14px var(--fd);color:#e6c27a;white-space:nowrap}.hx-tut span{font:600 12px Inter,sans-serif}
+
+/* v110 previa igual ao tabuleiro, capacete menor */
+.tprev .sq .pc.mzp{width:100%;height:100%;scale:calc(1.45*var(--pW,1)) calc(1.45*var(--pH,1));transform-origin:50% 80%;overflow:visible;position:relative;z-index:2}
+body.mz .tprev{overflow:visible;padding-top:22px;background:none}

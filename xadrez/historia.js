@@ -330,8 +330,8 @@ function posElems(){const d=q('duelo');if(!d)return;let E=q('mzElmo'),M=q('mzLuv
  camada();if(!E){E=document.createElement('img');E.id='mzElmo';E.src='mz/el-elmo.webp';E.draggable=false;E.alt='';d.appendChild(E);elmo(E)}
  if(!M){M=document.createElement('img');M.id='mzLuva';M.src='mz/el-luva.webp';M.draggable=false;M.alt='';d.appendChild(M)}
  E.style.display='';M.style.display='';const r=fr(),dr=d.getBoundingClientRect();if(!r)return;
- const W=r.width,ew=W*.2,lw=W*.18;
- const bb=q('board').getBoundingClientRect(),hn=q('hint'),hr=hn&&hn.getBoundingClientRect(),eh=ew*1.53,bot=hr&&hr.height?hr.bottom:bb.bottom+eh*.8;Object.assign(E.style,{left:Math.max(2,r.left-ew*.05)+'px',top:(bot-eh)+'px',width:ew+'px'});if(hn)hn.style.paddingLeft=(ew*.95)+'px';
+ const W=r.width,ew=W*.13,lw=W*.18;
+ const bb=q('board').getBoundingClientRect(),hn=q('hint');Object.assign(E.style,{left:Math.max(2,r.left+W*.01)+'px',top:(bb.bottom+2)+'px',width:ew+'px'});if(hn)hn.style.paddingLeft=(ew*.95)+'px';
  if(!M.dataset.busy)Object.assign(M.style,{left:(r.right-lw*.78)+'px',top:(r.bottom-lw*1.0)+'px',width:lw+'px'})}
 {const o=render;render=function(){const r=o.apply(this,arguments);try{posElems()}catch(e){}return r}}
 addEventListener('resize',()=>{try{posElems()}catch(e){}});

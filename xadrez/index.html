@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xadrez de Grimório v109</title>
+<title>Xadrez de Grimório v110</title>
 
 
 <style>
@@ -811,7 +811,7 @@ body.review #duelo .dock .actions,body.review #duelo .hint{opacity:.35;pointer-e
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #bat .bx.still{animation:none!important}.mzn circle{fill:#15100d;stroke:#f3dca6;stroke-width:2.5}.mzn text{font:800 19px var(--fd);fill:#fff;text-anchor:middle;dominant-baseline:central}.mzn.up text,.mzn.a text{fill:#ffd94a}.mzn.dn text,.mzn.hurt text{fill:#ff6b66}.mzn.up circle{stroke:#ffd94a}.mzn.dn circle,.mzn.hurt circle{stroke:#ff6b66}#bat .sc{transition:none}
 </style>
-<link rel="stylesheet" href="historia.css?v=109">
+<link rel="stylesheet" href="historia.css?v=110">
 <script src="dados-historia.js?v=107"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -2349,8 +2349,8 @@ function posElems(){const d=q('duelo');if(!d)return;let E=q('mzElmo'),M=q('mzLuv
  camada();if(!E){E=document.createElement('img');E.id='mzElmo';E.src='mz/el-elmo.webp';E.draggable=false;E.alt='';d.appendChild(E);elmo(E)}
  if(!M){M=document.createElement('img');M.id='mzLuva';M.src='mz/el-luva.webp';M.draggable=false;M.alt='';d.appendChild(M)}
  E.style.display='';M.style.display='';const r=fr(),dr=d.getBoundingClientRect();if(!r)return;
- const W=r.width,ew=W*.2,lw=W*.18;
- const bb=q('board').getBoundingClientRect(),hn=q('hint'),hr=hn&&hn.getBoundingClientRect(),eh=ew*1.53,bot=hr&&hr.height?hr.bottom:bb.bottom+eh*.8;Object.assign(E.style,{left:Math.max(2,r.left-ew*.05)+'px',top:(bot-eh)+'px',width:ew+'px'});if(hn)hn.style.paddingLeft=(ew*.95)+'px';
+ const W=r.width,ew=W*.13,lw=W*.18;
+ const bb=q('board').getBoundingClientRect(),hn=q('hint');Object.assign(E.style,{left:Math.max(2,r.left+W*.01)+'px',top:(bb.bottom+2)+'px',width:ew+'px'});if(hn)hn.style.paddingLeft=(ew*.95)+'px';
  if(!M.dataset.busy)Object.assign(M.style,{left:(r.right-lw*.78)+'px',top:(r.bottom-lw*1.0)+'px',width:lw+'px'})}
 {const o=render;render=function(){const r=o.apply(this,arguments);try{posElems()}catch(e){}return r}}
 addEventListener('resize',()=>{try{posElems()}catch(e){}});
