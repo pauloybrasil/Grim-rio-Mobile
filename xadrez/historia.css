@@ -68,7 +68,7 @@
 .hx-n.cur .c{background:#d9594c;color:#fff;box-shadow:0 0 0 4px rgba(217,89,76,.25),0 0 22px rgba(217,89,76,.6);animation:hxPulse 1.6s ease-in-out infinite}
 .hx-n.cur .x b{color:#ffd9a0}
 .hx-n.lk{opacity:.45}
-.hx-n .go{flex:none;height:36px;padding:0 16px;background:linear-gradient(180deg,#e6cf93,#a9873f);color:#15100d;font:800 13px var(--fd);letter-spacing:.14em;clip-path:polygon(8% 0,92% 0,100% 50%,92% 100%,8% 100%,0 50%)}
+.hx-n .go{flex:none;height:36px;padding:0 16px 0 calc(16px + .14em)!important;display:inline-flex!important;align-items:center;justify-content:center;line-height:1!important;margin:0;box-sizing:border-box;background:linear-gradient(180deg,#e6cf93,#a9873f);color:#15100d;font:800 13px var(--fd);letter-spacing:.14em;clip-path:polygon(8% 0,92% 0,100% 50%,92% 100%,8% 100%,0 50%)}
 .hx-n .ar{flex:none;width:30px;height:30px;display:grid;place-items:center;color:var(--gold)}
 .hx-n .ar svg{width:16px;height:16px}
 @keyframes hxPulse{50%{box-shadow:0 0 0 7px rgba(217,89,76,.12),0 0 30px rgba(217,89,76,.8)}}
@@ -223,3 +223,9 @@ body.mz #board .sq .pc.mzp{scale:calc(1.45*var(--pW,1)) calc(1.45*var(--pH,1))}
 .tu-sum{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0;color:#fff;font:800 22px var(--fd)}
 .tu-sum span{display:flex;flex-direction:column;align-items:center;gap:2px}.tu-sum img{height:54px}.tu-sum b{color:#e6c27a}.tu-sum em{font-style:normal;color:#ffd94a;font-size:30px}
 .tu-cs{display:flex;gap:8px;justify-content:center;margin:6px 0}.tu-cs span{width:46px;height:64px;border-radius:7px;background:linear-gradient(160deg,#fbf4e3,#d9c9a3);color:#8d1c1f;font:800 26px var(--fd);display:grid;place-items:center;box-shadow:0 4px 14px #000a,0 0 0 2px #e6c27a}
+
+/* v106 imagens largas na narracao */
+#cena .wd{background-image:none!important;overflow:hidden}
+#cena .wd::before,#cena .wd::after{content:"";position:absolute;inset:0;background-image:var(--bg);background-repeat:no-repeat}
+#cena .wd::before{inset:-40px;background-size:cover;background-position:center;filter:blur(24px) brightness(.45) saturate(1.2)}
+#cena .wd::after{background-size:auto 50%;background-position:center 36%;-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
