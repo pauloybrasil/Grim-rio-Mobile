@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xadrez de Grimório v102</title>
+<title>Xadrez de Grimório v103</title>
 
 
 <style>
@@ -809,6 +809,7 @@ body.review #duelo .dock .actions,body.review #duelo .hint{opacity:.35;pointer-e
 .mulhint{display:none}
 #board .sq.kdz{box-shadow:inset 0 0 0 3px rgba(230,60,50,.85),inset 0 0 18px rgba(230,60,50,.55)!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#bat .bx.still{animation:none!important}.mzn circle{fill:#15100d;stroke:#f3dca6;stroke-width:2.5}.mzn text{font:800 19px var(--fd);fill:#fff;text-anchor:middle;dominant-baseline:central}.mzn.up text,.mzn.a text{fill:#ffd94a}.mzn.dn text,.mzn.hurt text{fill:#ff6b66}.mzn.up circle{stroke:#ffd94a}.mzn.dn circle,.mzn.hurt circle{stroke:#ff6b66}#bat .sc{transition:none}
 </style>
 <link rel="stylesheet" href="historia.css?v=102">
 <script src="dados-historia.js?v=102"></script>
@@ -1175,7 +1176,7 @@ const STK={p:1,n:2,b:2,r:3,q:4,k:5};
 function bBase(s,m){const A=s.b[m.f],dsq=m.ep!==undefined?m.ep:m.t,D=s.b[dsq];let a=ATK(s,A,m.f);for(const j of m.al||[])if(s.b[j])a+=ATK(s,s.b[j],j);a+=grupo(s,A.c,1+(m.al||[]).filter(j=>s.b[j]).length);let d=D.t==='k'?s.hp[D.c]:LIFE(s,D);for(const j of m.dal||[])if(s.b[j])d+=dVal(s,s.b[j]);return{a,d,A,D}}
 function defOpts(s,m){const dsq=m.ep!==undefined?m.ep:m.t,D=s.b[dsq];if(!D)return[];const t=cl(s);t.turn=D.c;t.b=s.b.slice();t.b[dsq]={t:'p',c:OP(D.c),id:-9,d:0};const out=[];for(const z of legal(t)){if(z.t!==dsq||z.f===dsq||z.fu||z.cs||out.includes(z.f))continue;const p=s.b[z.f];if(!p||p.c!==D.c||(p.t==='k'&&D.t==='k'))continue;out.push(z.f)}return out}
 const dVal=(s,p)=>p.t==='k'?Math.max(0,s.hp[p.c]):LIFE(s,p);
-function allyOpts(s,m){const out=[];for(const z of legal(s)){if(z.t!==m.t||z.f===m.f||z.fu||z.cs||z.shoot||out.includes(z.f))continue;const p=s.b[z.f];if(!p||p.t==='k'||!isAttack(s,z))continue;out.push(z.f)}return out}
+function allyOpts(s,m){const out=[];for(const z of legal(s.inv&&s.inv.id!=null?{...s,inv:null}:s)){if(z.t!==m.t||z.f===m.f||z.fu||z.cs||z.shoot||out.includes(z.f))continue;const p=s.b[z.f];if(!p||p.t==='k'||!isAttack(s,z))continue;out.push(z.f)}return out}
 const bLead=(a,d)=>a>=d?'a':'d';
 function aiBid(hand,need,budget){if(need<=0)return[];const hs=hand.slice().sort((x,y)=>x.v-y.v);const one=hs.find(c=>c.v>=need);if(one)return budget>=1?[one.id]:null;
  const out=[];let t=0;for(const c of hs.slice().reverse()){out.push(c);t+=c.v;if(t>=need)break}return t>=need&&out.length<=budget?out.map(c=>c.id):null}
@@ -1273,7 +1274,7 @@ const PSETS=[{n:'Ouro e aço',d:'Ouro com rubis contra aço escuro com chama vio
 const PFX={brasao:'b',ossario:'o'};const PZ={p:70,b:82,r:80,n:84,q:90,k:95},PY=t=>97-Math.max(0,(100-PZ[t])*.3);
 let PSTY=5;try{const v=localStorage.getItem('xg-tema3');if(v!==null)PSTY=Math.min(5,Math.max(0,+v||0))}catch(e){}
 let PNEW=(()=>{try{const v=localStorage.getItem('xg-pnew');return v===null?-1:+v}catch(e){return -1}})();
-const pSVG=(p,num,kind,set)=>{const mz=set==null&&window.MZIMG?window.MZIMG(p):null;if(mz)return `<svg viewBox="0 0 100 100" class="pc ${p.c} pim p7 mzp ${mz.d?'mzd':''}" aria-hidden="true"><image href="${mz.h}" x="0" y="${94-mz.z}" width="100" height="${mz.z}" preserveAspectRatio="xMidYMid meet" transform="translate(50 50) scale(${mz.sx} 1) translate(-50 -50)"/>${num!=null?`<text x="50" y="${NY[p.t]+9}" class="nm ${kind}">${num}</text>`:''}</svg>`;const s=set!=null?set:PSTY,nw=set==null&&PNEW>=0||set!=null&&set>=100,ni=set!=null&&set>=100?set-100:PNEW;return `<svg viewBox="0 0 100 100" class="pc ${p.c} pim p7" aria-hidden="true"><image href="${nw?`pc/n${ni}${p.t}.webp" filter="url(#pk${p.c})`:`pc/h${s+1}${p.c==='w'?'w':'k'}${p.t}.webp`}" x="-7" y="${PY(p.t)-(!nw&&p.c==='w'&&p.t==='b'?90:PZ[p.t])}" width="114" height="${!nw&&p.c==='w'&&p.t==='b'?90:PZ[p.t]}" preserveAspectRatio="xMidYMax meet"/>${num!=null?`<text x="50" y="${NY[p.t]+9}" class="nm ${kind}">${num}</text>`:''}</svg>`};
+const pSVG=(p,num,kind,set)=>{const mz=set==null&&window.MZIMG?window.MZIMG(p):null;if(mz)return `<svg viewBox="0 0 100 100" class="pc ${p.c} pim p7 mzp ${mz.d?'mzd':''}" aria-hidden="true"><image href="${mz.h}" x="0" y="${94-mz.z}" width="100" height="${mz.z}" preserveAspectRatio="xMidYMid meet" transform="translate(50 50) scale(${mz.sx} 1) translate(-50 -50)"/>${num!=null?`<g class="mzn ${kind}"><circle cx="80" cy="80" r="15"/><text x="80" y="80">${num}</text></g>`:''}</svg>`;const s=set!=null?set:PSTY,nw=set==null&&PNEW>=0||set!=null&&set>=100,ni=set!=null&&set>=100?set-100:PNEW;return `<svg viewBox="0 0 100 100" class="pc ${p.c} pim p7" aria-hidden="true"><image href="${nw?`pc/n${ni}${p.t}.webp" filter="url(#pk${p.c})`:`pc/h${s+1}${p.c==='w'?'w':'k'}${p.t}.webp`}" x="-7" y="${PY(p.t)-(!nw&&p.c==='w'&&p.t==='b'?90:PZ[p.t])}" width="114" height="${!nw&&p.c==='w'&&p.t==='b'?90:PZ[p.t]}" preserveAspectRatio="xMidYMax meet"/>${num!=null?`<text x="50" y="${NY[p.t]+9}" class="nm ${kind}">${num}</text>`:''}</svg>`};
 const icon=id=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[id]}</svg>`;
 const ROCK='<svg class="rock" viewBox="0 0 100 100"><path d="M10 84L20 40 42 20 68 24 88 50 86 86z" fill="#2b1c18" stroke="#ff7a2f" stroke-width="3"/><path d="M26 66l16-14 12 10 16-16M44 34l6 12" fill="none" stroke="#ffa040" stroke-width="3.5" stroke-linecap="round"/></svg>';
 const VINE='<svg class="vine" viewBox="0 0 100 100"><path d="M8 96c14-20 6-34 26-40s30 10 40-6 6-24 18-30M20 98c10-10 30-8 40-22" fill="none" stroke="#3f9a4a" stroke-width="5" stroke-linecap="round"/><path d="M34 56c-6-6-4-12 2-14M70 52c6-4 12-2 12 4M58 78c0 6 6 8 10 6" fill="#62c46f" stroke="#2c6e35" stroke-width="2"/></svg>';
@@ -1358,10 +1359,13 @@ function btNext(){const B=UI.bt;if(!B)return;if(!B.dDone&&B.dopts.length){if(hum
  render()}
 function btPlay(side,id){const B=UI.bt,c=G.hand[side].find(z=>z.id===id);if(!c)return;{const he=side===handSide()&&document.querySelector(`[data-hc="${id}"]`),oh=$('oHand'),ol=oh.lastElementChild;B.anim={c,from:(he||ol||oh).getBoundingClientRect()}}if(side===B.at){B.ca.push(c);B.a+=c.v}else{B.cd.push(c);B.d+=c.v}B.fl=side}
 function btEnd(){const B=UI.bt;if(!B)return;const win=B.a>=B.d,isK=B.D.t==='k',m={...B.m,dal:B.dal.slice(),bt:win?'win':'lose',spend:{[B.at]:B.ca.map(c=>c.id),[B.df]:B.cd.map(c=>c.id)},sc:`${B.a} × ${B.d}`};UI.bt=null;window.__LM={m,B:{a:B.a,d:B.d,ba:B.ba,d0:B.d0,ca:B.ca.map(c=>c.v),cd:B.cd.map(c=>c.v),at:B.at,df:B.df}};const ns=doMove(G,m);commit(ns);const kA=B.A.t==='k';dia(isK?(win?'O Rei cai':'O Rei resiste'):kA&&!win?'O Rei recua':(win?'O ataque vence':'A defesa vence'),kA&&!win?`${B.a} contra ${B.d} · o Rei perde ${LIFE(G,B.D)}`:isK&&!win?`${B.a} contra ${B.d} · o Rei perde ${B.ba}`:`${B.a} contra ${B.d}`)}
-function renderBat(){const el=$('bat'),B=UI.bt;{const ub=$('undoAtk');if(ub&&!UI.ally)ub.classList.remove('on')}if(!B||UI.dally){el.className='';el.innerHTML='';return}
+function renderBat(){const el=$('bat'),B=UI.bt;{const ub=$('undoAtk');if(ub&&!UI.ally)ub.classList.remove('on')}if(!B||UI.dally){el.className='';el.innerHTML='';el.__h='';el.__bt=null;return}
  const col=(side,p,base,cs,sum,lab)=>`<div class="bc ${side} ${B.turn===side?'on':''} ${(side===B.at?B.a>=B.d:B.d>B.a)?'lead':''}"><small>${lab}</small><b class="sum">${sum}</b>${batPcs(side,base)}<div class="stk">${cs.map((c,k)=>`<div class="sc ${k===cs.length-1&&B.fl===side?'nw':''}" style="--k:${k}">${cardHTML(null,c)}</div>`).join('')}</div></div>`;
  const tq=B.m.ep!==undefined?B.m.ep:B.m.t,rows=[tq,B.m.f,...(B.m.al||[]),...B.dal].map(R_),avg=rows.reduce((a,b)=>a+b,0)/rows.length;
- el.className='on '+(avg<3.5?'lo':'hi');el.innerHTML=`<div class="bx">${col(B.at,B.A,B.ba,B.ca,B.a,'Ataque')}<i class="vs"><b>VS</b></i>${col(B.df,B.D,B.bd,B.cd,B.d,'Defesa')}</div>`;
+ const cls='on '+(avg<3.5?'lo':'hi'),html=`<div class="bx">${col(B.at,B.A,B.ba,B.ca,B.a,'Ataque')}<i class="vs"><b>VS</b></i>${col(B.df,B.D,B.bd,B.cd,B.d,'Defesa')}</div>`;
+ const novo=el.__bt!==B;el.__bt=B;if(el.className!==cls)el.className=cls;
+ if(el.__h!==html||B.anim){el.__h=html;const keep=!novo&&el.querySelector('.bx');if(keep){const tmp=document.createElement('div');tmp.innerHTML=html;const nb=tmp.firstChild;nb.classList.add('still');
+   const os=el.querySelectorAll('.bc'),ns=nb.querySelectorAll('.bc');ns.forEach((n,k)=>{const o=os[k];if(!o)return;const oc=o.querySelectorAll('.sc'),nc=n.querySelectorAll('.sc');nc.forEach((c,j)=>{const o2=oc[j];if(o2&&!c.classList.contains('nw')&&o2.innerHTML===c.innerHTML){o2.classList.remove('nw');c.replaceWith(o2)}})});el.replaceChildren(nb)}else el.innerHTML=html}
  if(B.anim){const an=B.anim;B.anim=null;const t=el.querySelector('.sc.nw .card')||el.querySelector('.sc.nw');if(t){const r=t.getBoundingClientRect();t.style.visibility='hidden';flyCard(an.from,r,0,cardHTML(null,an.c),()=>{t.style.visibility=''})}}}
 function useAct(a){if(UI.resp)finishResp(a);else if(UI.preAtk)finishPre(a);else commit(execCard(a))}
 function matching(){return UI.acts.filter(a=>UI.pre.every((k,j)=>a.steps[j]===k))}
