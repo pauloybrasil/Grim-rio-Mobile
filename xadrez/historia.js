@@ -3,7 +3,7 @@
 const SB='https://jayfrrquibicrkhcezlk.supabase.co';
 const SBK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpheWZycnF1aWJpY3JraGNlemxrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0NzcwMDIsImV4cCI6MjEwOTA1MzAwMn0.OxkSyMsO1jd82416c0gjqe6xF2fHlIBY8fxseABTzlM';
 const D=window.HXD,S=D.S,q=id=>document.getElementById(id);
-const IMG=(f,w,h)=>f.startsWith('w:')?`${SB}/storage/v1/render/image/public/gemini/${f.slice(2)}?width=1600&quality=75`:`${SB}/storage/v1/render/image/public/gemini/referencias/xadrez/historia-v1/${f}.png?width=${w||720}&height=${h||1280}&resize=cover&quality=72`;
+const IMG=(f,w,h)=>f.startsWith('g:')?`${SB}/storage/v1/render/image/public/gemini/${f.slice(2)}.png?width=${w||720}&height=${h||1280}&resize=cover&quality=72`:f.startsWith('w:')?`${SB}/storage/v1/render/image/public/gemini/${f.slice(2)}?width=1600&quality=75`:`${SB}/storage/v1/render/image/public/gemini/referencias/xadrez/historia-v1/${f}.png?width=${w||720}&height=${h||1280}&resize=cover&quality=72`;
 const AUD=c=>`${SB}/storage/v1/object/public/gemini/referencias/xadrez/historia-v1/narracoes/${c}.mp3`;
 const CARTA=(n,w,h)=>`${SB}/storage/v1/render/image/public/gemini/referencias/xadrez/cartas-planeta-v1/${n}.png?width=${w||360}&height=${h||540}&resize=cover&quality=72`;
 const NUMS={verdelia:'01',aurea:'02',brasao:'03',feralia:'04',nexo:'05',arcania:'06',ossario:'07',ignea:'08',pelagia:'09',micora:'10',terrania:'11',saharion:'12',corsaria:'13',infernia:'14',dracaria:'15',mercantia:'16'};
