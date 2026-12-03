@@ -229,3 +229,8 @@ body.mz #board .sq .pc.mzp{scale:calc(1.45*var(--pW,1)) calc(1.45*var(--pH,1))}
 #cena .wd::before,#cena .wd::after{content:"";position:absolute;inset:0;background-image:var(--bg);background-repeat:no-repeat}
 #cena .wd::before{inset:-40px;background-size:cover;background-position:center;filter:blur(24px) brightness(.45) saturate(1.2)}
 #cena .wd::after{background-size:auto 50%;background-position:center 36%;-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+
+/* v109 atalhos dos tutoriais */
+.hx-tut{display:flex;gap:10px;margin:4px 0 14px}
+.hx-tut button{flex:1;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(21,16,13,.8);box-shadow:inset 0 0 0 1px #e6c27a66;color:#f0e6d2;text-align:left}
+.hx-tut b{font:800 14px var(--fd);color:#e6c27a;white-space:nowrap}.hx-tut span{font:600 12px Inter,sans-serif}
