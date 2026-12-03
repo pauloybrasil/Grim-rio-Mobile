@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xadrez de Grimório v113</title>
+<title>Xadrez de Grimório v114</title>
 
 
 <style>
@@ -811,7 +811,7 @@ body.review #duelo .dock .actions,body.review #duelo .hint{opacity:.35;pointer-e
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #bat .bx.still{animation:none!important}.mzn circle{fill:#15100d;stroke:#f3dca6;stroke-width:2.5}.mzn text{font:800 19px var(--fd);fill:#fff;text-anchor:middle;dominant-baseline:central}.mzn.up text,.mzn.a text{fill:#ffd94a}.mzn.dn text,.mzn.hurt text{fill:#ff6b66}.mzn.up circle{stroke:#ffd94a}.mzn.dn circle,.mzn.hurt circle{stroke:#ff6b66}#bat .sc{transition:none}
 </style>
-<link rel="stylesheet" href="historia.css?v=113">
+<link rel="stylesheet" href="historia.css?v=114">
 <script src="dados-historia.js?v=107"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -2353,7 +2353,7 @@ function mesa(){const d=q('duelo');if(!d)return;const on=MZ.on&&G&&G.th&&d.class
 window.mzMesa=mesa;
 // v113 — caixa da batalha com a moldura do planeta de cada lado
 function caixa(){const bs=document.querySelectorAll('#bat .bc');if(!bs.length)return;bs.forEach(el=>{const c=el.classList.contains('w')?'w':el.classList.contains('b')?'b':null;const pl=MZ.on&&G&&c?vp(c):'';
- if(!pl||!PNUM[pl]){el.classList.remove('cxp');return}const u=`url("${SBR}caixa-batalha-v1/${PNUM[pl]}.png?width=640&quality=88")`;if(el.dataset.cx!==pl){el.dataset.cx=pl;el.style.setProperty('--cx',u)}el.classList.add('cxp')})}
+ if(!pl||!PNUM[pl]){el.classList.remove('cxp');return}const u=`url("${SBR}caixa-batalha-v1/${PNUM[pl]}.png?width=640&quality=88")`;if(el.dataset.cx!==pl){el.dataset.cx=pl;el.style.setProperty('--cx',u)}el.classList.add('cxp');const w=el.getBoundingClientRect().width;if(w>40){const bw=`${(w*.358).toFixed(1)}px ${(w*.15).toFixed(1)}px ${(w*.179).toFixed(1)}px`;if(el.dataset.bw!==bw){el.dataset.bw=bw;el.style.setProperty('border-width',bw,'important')}}})}
 window.mzCaixa=caixa;
 {const o=render;render=function(){const r=o.apply(this,arguments);try{mesa()}catch(e){}try{caixa()}catch(e){}return r}}
 {const o=show;show=function(id){const r=o.apply(this,arguments);try{mesa()}catch(e){}return r}}
@@ -2373,7 +2373,8 @@ const on=()=>document.body.classList.contains('mz')&&G&&!window.__mzOff;
 function camada(){const d=q('duelo');let L=q('mzFx');if(!L){L=document.createElement('div');L.id='mzFx';L.innerHTML='<canvas id="mzCv"></canvas><img id="mzEsp" src="mz/el-espada.webp" alt="" draggable="false">';d.appendChild(L)}return L}
 function fr(){const f=q('mzFr');return f&&f.style.display!=='none'?f.getBoundingClientRect():null}
 // ---- posiciona capacete e manopla perto da moldura ----
-function posElems(){const d=q('duelo');if(!d)return;let E=q('mzElmo'),M=q('mzLuva');const ok=on()&&G.th&&(G.th.w==='brasao'||G.th.b==='brasao');
+const E3D=false; // v114: elementos 3D (elmo, manopla, espada) desligados por enquanto
+function posElems(){const d=q('duelo');if(!d)return;let E=q('mzElmo'),M=q('mzLuva');const ok=E3D&&on()&&G.th&&(G.th.w==='brasao'||G.th.b==='brasao');
  if(!ok){if(E)E.style.display='none';if(M)M.style.display='none';const hn=q('hint');if(hn)hn.style.paddingLeft='';return}
  camada();if(!E){E=document.createElement('img');E.id='mzElmo';E.src='mz/el-elmo.webp';E.draggable=false;E.alt='';d.appendChild(E);elmo(E)}
  if(!M){M=document.createElement('img');M.id='mzLuva';M.src='mz/el-luva.webp';M.draggable=false;M.alt='';d.appendChild(M)}
@@ -2429,7 +2430,7 @@ async function esmaga0(box,html,cor){const M=q('mzLuva'),L=camada();if(!M||M.sty
  fly.cancel();slam.cancel();M.getAnimations().forEach(a=>a.cancel());M.style.animation='';M.style.zIndex='';delete M.dataset.busy;K.remove()}
 // ---- espada: entra vista de cima, corta os pontos de vida do Rei e sai ----
 let espB=false;window.__mzEsm=(r,h)=>esmaga0(r,h,['#fff','#c8262f']);
-async function espada(V,n){if(espB||!V)return;espB=true;try{const L=camada(),E=q('mzEsp'),st=L.getBoundingClientRect(),vr=V.getBoundingClientRect();
+async function espada(V,n){if(!E3D||espB||!V)return;espB=true;try{const L=camada(),E=q('mzEsp'),st=L.getBoundingClientRect(),vr=V.getBoundingClientRect();
  E.style.width=(st.width*.78)+'px';const w=E.offsetWidth,h=E.offsetHeight||w*.36,Lr=w*.8,hx=vr.right-vr.width*.18-st.left,hy=vr.top+vr.height/2-st.top,Px=hx,Py=hy+Lr*.72;
  const T=(x,y,a,sc)=>`translate(${x-w*.15}px,${y-h*.5}px) rotate(${a}deg) scale(${sc})`,sh=d=>`drop-shadow(${d*.6}px ${d}px ${d*.6}px rgba(0,0,0,.55))`,a0=-15,a1=-165;
  const en=E.animate([{opacity:0,transform:T(st.width+w*.6,Py-Lr*.4,60,.8),filter:sh(30)},{opacity:1,transform:T(st.width+w*.2,Py-Lr*.2,25,.85),filter:sh(26),offset:.25},{opacity:1,transform:T(Px+Lr*.12,Py,a0,1),filter:sh(14)}],{duration:420,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'});await en.finished;

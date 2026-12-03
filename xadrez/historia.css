@@ -250,7 +250,7 @@ body.mz .tprev{overflow:visible;padding-top:22px;background:none}
 .mzsV select{background:#16110e;color:#eee;border:1px solid #fff3;border-radius:8px;padding:7px 6px;font:inherit;font-size:13px}
 
 /* v113 caixa da batalha no tema do planeta */
-body.mz #bat .bc.cxp{background:none!important;border-style:solid!important;border-color:transparent!important;border-width:46px 21px 26px!important;border-image:var(--cx) 19% 13% 11% fill stretch!important;border-radius:0!important;box-shadow:none!important;color:#f6eedb!important;padding:0 2px 6px!important}
+body.mz #bat .bc.cxp{background:none!important;border-style:solid!important;border-color:transparent!important;border-width:90px 38px 45px;border-image:var(--cx) 24% 15% 12% fill stretch!important;border-radius:0!important;box-shadow:none!important;color:#f6eedb!important;padding:0 0 4px!important;box-sizing:border-box}
 body.mz #bat .bc.cxp small,body.mz #bat .bc.cxp .sum,body.mz #bat .bc.cxp .bp{text-shadow:0 2px 4px #000,0 0 2px #000;opacity:1!important}
 body.mz #bat .bc.cxp.on{filter:drop-shadow(0 0 8px #e2b33caa)}
 body.mz #bat .bc.cxp.lead .sum{color:#ffd65a!important}
