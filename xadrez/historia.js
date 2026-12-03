@@ -258,55 +258,77 @@ try{const m=location.search.match(/[?&]hx=(\d+)/);if(m){P.br=Math.min(TOTAL,+m[1
 const q=id=>document.getElementById(id);
 const MZA={brasao:{mesa:'mz/mesa-bra-v6.webp',mold:'mz/mold-bra.webp',a:'mz/sq-bra-a.webp',b:'mz/sq-bra-b.webp'},ossario:{mesa:'mz/mesa-oss.webp',mold:'mz/mold-oss.webp',a:'mz/sq-oss-a.webp',b:'mz/sq-oss-b.webp'}};
 const MZH={k:106,q:102,r:90,b:97,n:95,p:80};
-const FOLHA='https://jayfrrquibicrkhcezlk.supabase.co/storage/v1/render/image/public/gemini/referencias/xadrez/pecas-v1/';
-const MZS={brasao:[{n:'Escudo',k:'bra1',sx:1.25},{n:'Estátua',k:'bra2',sx:1.25},{n:'Clássica',k:'bra3',sx:1.15},{n:'Gelo',u:FOLHA+'bra4.png?width=1600&height=893&resize=contain&quality=92',sx:1.1},{n:'Real',u:FOLHA+'bra5.png?width=1600&height=893&resize=contain&quality=92',sx:1.1}],
- ossario:[{n:'Caveira',k:'oss1',sx:1.25},{n:'Lich',u:FOLHA+'oss2.png?width=1600&height=893&resize=contain&quality=92',sx:1.1},{n:'Ossos',u:FOLHA+'oss3.png?width=1600&height=893&resize=contain&quality=92',sx:1.1},{n:'Espectro',u:FOLHA+'oss4.png?width=1600&height=893&resize=contain&quality=92',sx:1.1},{n:'Cripta',u:FOLHA+'oss5.png?width=1600&height=893&resize=contain&quality=92',sx:1.1}]};
+// v112 — recortes limpos (fundo removido no ElevenLabs) e mesa, moldura, casas e peças dos 16 planetas
+const SBR='https://jayfrrquibicrkhcezlk.supabase.co/storage/v1/render/image/public/gemini/referencias/xadrez/';
+const PNUM={verdelia:'01-verdelia',aurea:'02-aurea',brasao:'03-brasao',feralia:'04-feralia',nexo:'05-nexo',arcania:'06-arcania',ossario:'07-ossario',ignea:'08-ignea',pelagia:'09-pelagia',micora:'10-micora',terrania:'11-terrania',saharion:'12-saharion',corsaria:'13-corsaria',infernia:'14-infernia',dracaria:'15-dracaria',mercantia:'16-mercantia'};
+const RC=SBR+'recortes-v1/',RQ='.png?width=1024&quality=90',RX='.png?width=1600&quality=90';
+const MZS={};for(const pl in PNUM)MZS[pl]=[{n:'Temático',u:RC+'tema1/'+PNUM[pl]+RQ,sx:1.25},{n:'Estátua',u:RC+'tema2/'+PNUM[pl]+RQ,sx:1.25},{n:'Clássica',u:RC+'tema3/'+PNUM[pl]+RQ,sx:1.2}];
+MZS.brasao[0].n='Escudo';MZS.brasao.push({n:'Gelo',u:RC+'extra/bra4'+RX,sx:1.15},{n:'Real',u:RC+'extra/bra5'+RX,sx:1.15});
+MZS.ossario[0].n='Caveira';MZS.ossario.push({n:'Lich',u:RC+'extra/oss2'+RX,sx:1.15},{n:'Ossos',u:RC+'extra/oss3'+RX,sx:1.15},{n:'Espectro',u:RC+'extra/oss4'+RX,sx:1.15},{n:'Cripta',u:RC+'extra/oss5'+RX,sx:1.15});
 const NOMES=MZS.brasao.map(s=>s.n);
 let MZ={on:1,t:0,o:0,pc:1,sq:1};try{Object.assign(MZ,JSON.parse(localStorage.getItem('xg-mz')||'{}'))}catch(e){}
+if(!MZ.s)MZ.s={brasao:MZ.t||0,ossario:[0,3,4,5,6][MZ.o||0]||0};if(!MZ.v)MZ.v={m:'',a:''};
 const salva=()=>{try{localStorage.setItem('xg-mz',JSON.stringify(MZ))}catch(e){}};
 const lados=()=>{if(!G)return null;const top=MODE==='ai'?OP(ME):'b';return{top,bot:OP(top)}};
-// folhas de peças geradas: recorta as 6 peças e tira o fundo no próprio aparelho
+const vp=c=>{const L=lados();const o=L?(c===L.bot?MZ.v.m:MZ.v.a):'';return o&&PNUM[o]?o:(G&&G.th?G.th[c]:'')};
+window.mzVp=vp;
+const nomePl=pl=>(typeof PM!=='undefined'&&PM[pl]?PM[pl].n:pl);
+// recorta as 6 peças de cada folha no próprio aparelho (folhas já sem fundo: corta pelo alfa)
 const FL={};
 function folha(s){if(FL[s.u])return FL[s.u];return FL[s.u]=new Promise((ok,no)=>{const im=new Image();im.crossOrigin='anonymous';im.onerror=no;im.onload=()=>{try{
  const W=im.naturalWidth,H=im.naturalHeight,cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);
- const D=cx.getImageData(0,0,W,H),d=D.data;const px=(x,y)=>{const i=(y*W+x)*4;return[d[i],d[i+1],d[i+2]]};
- const cs=[px(2,2),px(W-3,2),px(2,H-3),px(W-3,H-3)],bg=[0,1,2].map(k=>cs.reduce((a,c)=>a+c[k],0)/4);
- const dist=i=>Math.hypot(d[i]-bg[0],d[i+1]-bg[1],d[i+2]-bg[2]);const T1=55,T2=120;
- const col=new Uint32Array(W);for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(dist((y*W+x)*4)>T2)col[x]++;
- let runs=[],a=-1;const mn=H*.01;for(let x=0;x<=W;x++){const f=x<W&&col[x]>mn;if(f&&a<0)a=x;if(!f&&a>=0){runs.push([a,x]);a=-1}}
- for(let i=0;i<runs.length-1;i++)if(runs[i+1][0]-runs[i][1]<W*.006){runs[i][1]=runs[i+1][1];runs.splice(i+1,1);i--}
- runs=runs.filter(r=>r[1]-r[0]>W*.03);if(runs.length>6)runs=runs.sort((p,q)=>(q[1]-q[0])-(p[1]-p[0])).slice(0,6).sort((p,q)=>p[0]-q[0]);
- if(runs.length!==6)runs=[0,1,2,3,4,5].map(i=>[Math.round(i*W/6),Math.round((i+1)*W/6)]);
- const out={};'kqrbnp'.split('').forEach((tp,i)=>{let[x0,x1]=runs[i];x0=Math.max(0,x0-4);x1=Math.min(W,x1+4);let y0=H,y1=0;
-  for(let y=0;y<H;y++)for(let x=x0;x<x1;x++)if(dist((y*W+x)*4)>T2){if(y<y0)y0=y;if(y>y1)y1=y}
-  y0=Math.max(0,y0-4);y1=Math.min(H,y1+5);const w=x1-x0,h=y1-y0,c2=document.createElement('canvas');c2.width=w;c2.height=h;const g=c2.getContext('2d');const O=g.createImageData(w,h),o=O.data;
-  const gr=bg[1]>bg[0]&&bg[1]>bg[2],mg=bg[0]>bg[1]&&bg[2]>bg[1];
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((y+y0)*W+x+x0)*4,j=(y*w+x)*4;let r=d[i],gg=d[i+1],b=d[i+2];const ds=dist(i);let al=ds<=T1?0:ds>=T2?255:Math.round((ds-T1)/(T2-T1)*255);
-   if(al>0&&al<255){const a=Math.max(.25,al/255);r=Math.max(0,Math.min(255,(r-(1-a)*bg[0])/a));gg=Math.max(0,Math.min(255,(gg-(1-a)*bg[1])/a));b=Math.max(0,Math.min(255,(b-(1-a)*bg[2])/a))}
-   if(gr&&gg>Math.max(r,b)+20)gg=Math.max(r,b)+20;
-   o[j]=r;o[j+1]=gg;o[j+2]=b;o[j+3]=al}
-  g.putImageData(O,0,0);out[tp]=c2.toDataURL('image/webp',.9)});ok(out)}catch(e){no(e)}};im.src=s.u})}
+ const D=cx.getImageData(0,0,W,H),d=D.data;const A=i=>d[i*4+3];const TH=48;
+ const col=new Uint32Array(W);for(let y=0;y<H;y++){const r=y*W;for(let x=0;x<W;x++)if(A(r+x)>TH)col[x]++}
+ let runs=[],a=-1;const mn=Math.max(2,H*.006);for(let x=0;x<=W;x++){const f=x<W&&col[x]>mn;if(f&&a<0)a=x;if(!f&&a>=0){runs.push([a,x]);a=-1}}
+ runs=runs.filter(r=>r[1]-r[0]>W*.02);
+ while(runs.length>6){let bi=0,bg=1e9;for(let i=0;i<runs.length-1;i++){const g=runs[i+1][0]-runs[i][1];if(g<bg){bg=g;bi=i}}runs[bi][1]=runs[bi+1][1];runs.splice(bi+1,1)}
+ if(runs.length<6){// peças encostadas: corta nos vales da coluna
+  const x0=runs.length?runs[0][0]:0,x1=runs.length?runs[runs.length-1][1]:W,cuts=[x0];for(let k=1;k<6;k++){const c=x0+(x1-x0)*k/6,r=(x1-x0)/14;let bx=Math.round(c),bv=1e9;for(let x=Math.round(c-r);x<=c+r;x++)if(col[x]<bv){bv=col[x];bx=x}cuts.push(bx)}cuts.push(x1);runs=[0,1,2,3,4,5].map(i=>[cuts[i],cuts[i+1]])}
+ const out={};'kqrbnp'.split('').forEach((tp,i)=>{let[x0,x1]=runs[i];let y0=H,y1=0,xa=x1,xb=x0;
+  for(let y=0;y<H;y++)for(let x=x0;x<x1;x++)if(A(y*W+x)>TH){if(y<y0)y0=y;if(y>y1)y1=y;if(x<xa)xa=x;if(x>xb)xb=x}
+  x0=Math.max(0,xa-3);x1=Math.min(W,xb+4);y0=Math.max(0,y0-3);y1=Math.min(H,y1+4);const w=x1-x0,h=y1-y0,c2=document.createElement('canvas');c2.width=w;c2.height=h;
+  const g=c2.getContext('2d');const O=cx.getImageData(x0,y0,w,h),o=O.data;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const gx=x+x0;if(gx<runs[i][0]-1||gx>runs[i][1]+1)o[(y*w+x)*4+3]=0}
+  g.putImageData(O,0,0);out[tp]=c2.toDataURL('image/webp',.92)});ok(out)}catch(e){no(e)}};im.src=s.u})}
 function pcImg(s,t){if(s.k)return `mz/pc-${s.k}${t}.webp`;const f=FL[s.u];if(f&&f.v)return f.v[t];if(!f)folha(s).then(v=>{FL[s.u].v=v;if(G)render();const pr=document.querySelector('.mzsG');if(pr)pr.outerHTML=mzsHTML()}).catch(()=>{});return null}
-window.MZIMG=p=>{if(!MZ.on||!MZ.pc||!G||!G.th||!p||!p.t||!p.c)return null;const pl=G.th[p.c];
- if(pl==='ossario'){let s=MZS.ossario[MZ.o]||MZS.ossario[0];let h=pcImg(s,p.t);if(!h){s=MZS.ossario[0];h=pcImg(s,p.t)}return{h,z:MZH[p.t],sx:s.sx}}
- if(pl==='brasao'){let s=MZS.brasao[MZ.t]||MZS.brasao[0];let h=pcImg(s,p.t);if(!h){s=MZS.brasao[0];h=pcImg(s,p.t)}const o=G.th[OP(p.c)]==='brasao';let d=0;if(o){const L=lados();if(L&&p.c===L.top)d=1}return{h,z:MZH[p.t],sx:s.sx,d}}
- return null};
+const temaDe=pl=>{const L=MZS[pl];return L?L[MZ.s[pl]||0]||L[0]:null};
+window.MZIMG=p=>{if(!MZ.on||!MZ.pc||!G||!G.th||!p||!p.t||!p.c)return null;const pl=vp(p.c),s=temaDe(pl);if(!s)return null;
+ const h=pcImg(s,p.t);if(!h)return null;let d=0;if(vp(OP(p.c))===pl){const L=lados();if(L&&p.c===L.top)d=1}return{h,z:MZH[p.t],sx:s.sx,d}};
+// mesa, moldura e casas dos planetas sem arte própria: vêm das folhas mesas-v1, molduras-v1 e tabuleiros-v1
+const XA={};
+function assets(pl){if(MZA[pl])return MZA[pl];if(!PNUM[pl])return null;if(XA[pl])return XA[pl];const n=PNUM[pl];
+ const A=XA[pl]={mesa:SBR+'mesas-v1/'+n+'.png?width=1000&quality=85',band:SBR+'molduras-v1/'+n+'.png?width=700&quality=90',strip:SBR+'tabuleiros-v1/'+n+'.png?width=400&quality=90',lx:100,ok:0};
+ const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{try{const W=im.naturalWidth,H=im.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+  const d=g.getImageData(0,0,W,H).data,px=(x,y)=>{const i=(y*W+x)*4;return[d[i],d[i+1],d[i+2]]},bg=px(W>>1,H>>1);
+  const rd=y=>{let s=0;for(let x=0;x<W;x+=3){const i=(y*W+x)*4;s+=Math.abs(d[i]-bg[0])+Math.abs(d[i+1]-bg[1])+Math.abs(d[i+2]-bg[2])}return s/(W/3)};
+  const band=(y0,y1,st)=>{let a=-1,b=-1;for(let y=y0;st>0?y<y1:y>y1;y+=st){const v=rd(y)>38;if(v&&a<0)a=y;if(a>=0&&v)b=y;if(a>=0&&!v&&Math.abs(y-a)>H*.03)break}return a<0?null:[Math.min(a,b),Math.max(a,b)]};
+  const cut=r=>{if(!r)return null;const h=r[1]-r[0]+1,k=document.createElement('canvas');k.width=W;k.height=h;k.getContext('2d').drawImage(c,0,r[0],W,h,0,0,W,h);return k.toDataURL('image/webp',.9)};
+  A.t=cut(band(0,H>>1,1));A.b=cut(band(H-1,H>>1,-1))||A.t;A.ok=1;const f=q('mzFr');if(f)f.dataset.k='';mesa()}catch(e){}};im.src=A.band;
+ const is=new Image();is.crossOrigin='anonymous';is.onload=()=>{try{const W=is.naturalWidth,H=is.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(is,0,0);
+  const lum=(x0)=>{const D=g.getImageData(x0,Math.round(H*2/8),Math.round(W/2),Math.round(H/8)).data;let s=0;for(let i=0;i<D.length;i+=16)s+=D[i]+D[i+1]+D[i+2];return s};
+  A.lx=lum(Math.round(W/2))>=lum(0)?100:0;mesa()}catch(e){}};is.src=A.strip;return A}
 function mzsHTML(){const bt=(pl,s,i,on)=>{const h=pcImg(s,'k'),n=pcImg(s,'n');return `<button class="mzsB ${on?'on':''}" data-mzs="${pl}:${i}">${h?`<img src="${h}" alt=""><img src="${n||h}" alt="">`:'<i class="mzsL"></i>'}<small>${s.n}</small></button>`};
- return `<div class="mzsG"><h4>Peças de Brasão</h4><div class="mzsR">${MZS.brasao.map((s,i)=>bt('brasao',s,i,MZ.pc&&MZ.t===i)).join('')}</div><h4>Peças de Ossário</h4><div class="mzsR">${MZS.ossario.map((s,i)=>bt('ossario',s,i,MZ.pc&&MZ.o===i)).join('')}</div><button class="vol ${MZ.sq?'on':''}" data-mzsq="1">Casas da mesa do planeta</button></div>`}
+ const L=G&&G.th?lados():null,pls=L?[...new Set([vp(L.bot),vp(L.top)])]:['brasao','ossario'];
+ const op=(v)=>`<option value="">Planeta da partida</option>${Object.keys(PNUM).map(pl=>`<option value="${pl}" ${v===pl?'selected':''}>${nomePl(pl)}</option>`).join('')}`;
+ return `<div class="mzsG"><div class="mzsV"><label>Seu lado<select data-mzv="m">${op(MZ.v.m)}</select></label><label>Adversário<select data-mzv="a">${op(MZ.v.a)}</select></label></div>${pls.filter(pl=>MZS[pl]).map(pl=>`<h4>Peças de ${nomePl(pl)}</h4><div class="mzsR">${MZS[pl].map((s,i)=>bt(pl,s,i,MZ.pc&&(MZ.s[pl]||0)===i)).join('')}</div>`).join('')}<button class="vol ${MZ.sq?'on':''}" data-mzsq="1">Casas da mesa do planeta</button></div>`}
 window.mzsHTML=mzsHTML;
+document.addEventListener('change',e=>{const sl=e.target.closest('[data-mzv]');if(!sl)return;MZ.v[sl.dataset.mzv]=sl.value;MZ.on=1;salva();const g=document.querySelector('.mzsG');if(g)g.outerHTML=mzsHTML();if(G)render()});
+window.mzVisual=(m,a)=>{MZ.v={m:m||'',a:a||''};salva();if(G)render()};
 function mesa(){const d=q('duelo');if(!d)return;const on=MZ.on&&G&&G.th&&d.classList.contains('on');document.body.classList.toggle('mz',!!on);
  let bg=q('mzBg');if(!on){if(bg)bg.style.display='none';const f=q('mzFr');if(f)f.style.display='none';return}
- const L=lados(),T=MZA[G.th[L.top]],B=MZA[G.th[L.bot]];
+ const L=lados(),PT=vp(L.top),PB=vp(L.bot),T=assets(PT),B=assets(PB);
  document.body.classList.toggle('mzT',!!T&&!!MZ.sq);document.body.classList.toggle('mzB',!!B&&!!MZ.sq);
- const st=document.body.style;if(T){st.setProperty('--mzTa',`url(${T.a})`);st.setProperty('--mzTb',`url(${T.b})`)}if(B){st.setProperty('--mzBa',`url(${B.a})`);st.setProperty('--mzBb',`url(${B.b})`)}
- const key=G.th[L.top]+'|'+G.th[L.bot];
+ const st=document.body.style,sq=(A,k)=>A.a?`url(${A[k]}) center/cover`:`url(${A.strip}) ${k==='a'?A.lx:100-A.lx}% 28.57%/200% 800%`;if(T){st.setProperty('--mzTa',sq(T,'a'));st.setProperty('--mzTb',sq(T,'b'))}if(B){st.setProperty('--mzBa',sq(B,'a'));st.setProperty('--mzBb',sq(B,'b'))}
+ const key=PT+'|'+PB;
  if(!bg){bg=document.createElement('div');bg.id='mzBg';d.insertBefore(bg,d.firstChild)}bg.style.display='';
  if(bg.dataset.k!==key){bg.dataset.k=key;const vel=pl=>pl==='brasao'?`<img class="mzEl" src="mz/el-vela.webp" style="left:.5%;top:57%;width:16.5%;animation:tilt 5s ease-in-out infinite" alt=""><img class="mzEl" src="mz/el-vela.webp" style="left:82.5%;top:58%;width:16.5%;transform:scaleX(-1);animation:tilt 6s ease-in-out infinite reverse" alt=""><i class="mzGl" style="left:-2%;top:60%"></i><i class="mzGl" style="left:80%;top:61%"></i>`:'';
-  bg.innerHTML=`<div class="mzH mzTop">${T?`<img class="mzM" src="${T.mesa}" alt="">${vel(G.th[L.top])}`:''}</div><div class="mzH mzBot">${B?`<img class="mzM" src="${B.mesa}" alt="">${vel(G.th[L.bot])}`:''}</div>`}
+  bg.innerHTML=`<div class="mzH mzTop">${T?`<img class="mzM" src="${T.mesa}" alt="">${vel(PT)}`:''}</div><div class="mzH mzBot">${B?`<img class="mzM" src="${B.mesa}" alt="">${vel(PB)}`:''}</div>`}
  const w=d.querySelector('.bwrap'),b=q('board');if(!w||!b)return;let fr=q('mzFr');
  if(!fr){fr=document.createElement('div');fr.id='mzFr';w.insertBefore(fr,w.firstChild)}fr.style.display='';
- if(fr.dataset.k!==key){fr.dataset.k=key;const els=pl=>pl==='brasao'?`<img class="mzEl" src="mz/el-estandarte.webp" style="left:43%;top:86%;width:14%;transform-origin:50% 0;animation:sway 3.6s ease-in-out infinite" alt=""><img class="mzEl" src="mz/el-elmo-canto.webp" style="left:-.5%;top:83.5%;width:17%;animation:glint 4s linear infinite" alt=""><img class="mzEl" src="mz/el-elmo-canto.webp" style="left:83.5%;top:83.5%;width:17%;animation:glint 4s linear infinite;animation-delay:-2s" alt=""><img class="mzEl" src="mz/el-corneta.webp" style="left:28%;top:88%;width:16%;animation:tilt 5.5s ease-in-out infinite" alt=""><img class="mzEl" src="mz/el-corneta.webp" style="left:56%;top:88%;width:16%;transform:scaleX(-1);animation:tilt 5s ease-in-out infinite reverse" alt="">`:'';
-  fr.innerHTML=`${T?`<img class="mzF mzFT" src="${T.mold}" alt="">`:''}${B?`<img class="mzF mzFB" src="${B.mold}" alt="">`:''}${els(G.th[L.bot])}`}
+ if(fr.dataset.k!==key+(T&&T.ok?1:0)+(B&&B.ok?1:0)){fr.dataset.k=key+(T&&T.ok?1:0)+(B&&B.ok?1:0);const els=pl=>pl==='brasao'?`<img class="mzEl" src="mz/el-estandarte.webp" style="left:43%;top:86%;width:14%;transform-origin:50% 0;animation:sway 3.6s ease-in-out infinite" alt=""><img class="mzEl" src="mz/el-elmo-canto.webp" style="left:-.5%;top:83.5%;width:17%;animation:glint 4s linear infinite" alt=""><img class="mzEl" src="mz/el-elmo-canto.webp" style="left:83.5%;top:83.5%;width:17%;animation:glint 4s linear infinite;animation-delay:-2s" alt=""><img class="mzEl" src="mz/el-corneta.webp" style="left:28%;top:88%;width:16%;animation:tilt 5.5s ease-in-out infinite" alt=""><img class="mzEl" src="mz/el-corneta.webp" style="left:56%;top:88%;width:16%;transform:scaleX(-1);animation:tilt 5s ease-in-out infinite reverse" alt="">`:'';
+  const fb=(A,top)=>{if(!A)return'';if(A.mold)return `<img class="mzF ${top?'mzFT':'mzFB'}" src="${A.mold}" alt="">`;if(!A.ok||!A.t)return'';const t=top?A.t:A.b;
+   return `<div class="mzBd ${top?'t':'b'}" style="background-image:url(${t})"></div><div class="mzBs l ${top?'t':'b'}" style="background-image:url(${t})"></div><div class="mzBs r ${top?'t':'b'}" style="background-image:url(${t})"></div>`};
+  fr.innerHTML=`${fb(T,1)}${fb(B,0)}${els(PB)}`}
  const rw=w.getBoundingClientRect(),rb=b.getBoundingClientRect(),S=rb.width/0.788;
  fr.style.width=S+'px';fr.style.height=S+'px';fr.style.left=(rb.left-rw.left+rb.width/2-S/2)+'px';fr.style.top=(rb.top-rw.top+rb.height/2-S/2)+'px'}
 window.mzMesa=mesa;
@@ -314,11 +336,11 @@ window.mzMesa=mesa;
 {const o=show;show=function(id){const r=o.apply(this,arguments);try{mesa()}catch(e){}return r}}
 addEventListener('resize',()=>{try{mesa()}catch(e){}});
 // ajustes: liga/desliga e escolhe as peças de Brasão
-document.addEventListener('click',e=>{const b=e.target.closest('[data-mz]');if(!b)return;if(b.dataset.mz==='on'){MZ.on=MZ.on?0:1}else{MZ.t=(MZ.t+1)%MZS.brasao.length;MZ.pc=1}salva();b.closest('.hx-aj')&&window.hxAjMz&&window.hxAjMz();if(G)render();toast(b.dataset.mz==='on'?(MZ.on?'Mesa viva ligada':'Mesa viva desligada'):'Peças de Brasão: '+NOMES[MZ.t])});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-mzs]');if(b){e.stopPropagation();const[pl,i]=b.dataset.mzs.split(':');if(pl==='brasao')MZ.t=+i;else MZ.o=+i;MZ.pc=1;MZ.on=1;salva();const g=document.querySelector('.mzsG');if(g)g.outerHTML=mzsHTML();if(G)render();toast('Peças de '+(pl==='brasao'?'Brasão':'Ossário')+': '+MZS[pl][+i].n);return}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mz]');if(!b)return;if(b.dataset.mz==='on'){MZ.on=MZ.on?0:1}else{MZ.s.brasao=((MZ.s.brasao||0)+1)%MZS.brasao.length;MZ.pc=1}salva();b.closest('.hx-aj')&&window.hxAjMz&&window.hxAjMz();if(G)render();toast(b.dataset.mz==='on'?(MZ.on?'Mesa viva ligada':'Mesa viva desligada'):'Peças de Brasão: '+NOMES[MZ.s.brasao||0])});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mzs]');if(b){e.stopPropagation();const[pl,i]=b.dataset.mzs.split(':');MZ.s[pl]=+i;MZ.pc=1;MZ.on=1;salva();const g=document.querySelector('.mzsG');if(g)g.outerHTML=mzsHTML();if(G)render();toast('Peças de '+nomePl(pl)+': '+MZS[pl][+i].n);return}
  const q2=e.target.closest('[data-mzsq]');if(q2){e.stopPropagation();MZ.sq=MZ.sq?0:1;salva();q2.classList.toggle('on',!!MZ.sq);if(G)render();return}
  if(e.target.closest('[data-pcs]')){MZ.pc=0;salva()}if(e.target.closest('[data-tab]')){MZ.sq=0;salva()}},true);
-window.hxMzHTML=()=>`<button data-mz="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 12h18"/></svg>Mesa viva dos planetas<b style="margin-left:auto;color:var(--gold);font-size:13px">${MZ.on?'Ligada':'Desligada'}</b></button><button data-mz="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 20h6M8 17h8l-1-4h-6zM12 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg>Peças de Brasão<b style="margin-left:auto;color:var(--gold);font-size:13px">${NOMES[MZ.t]}</b></button>`;
+window.hxMzHTML=()=>`<button data-mz="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 12h18"/></svg>Mesa viva dos planetas<b style="margin-left:auto;color:var(--gold);font-size:13px">${MZ.on?'Ligada':'Desligada'}</b></button><button data-mz="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 20h6M8 17h8l-1-4h-6zM12 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg>Peças de Brasão<b style="margin-left:auto;color:var(--gold);font-size:13px">${NOMES[MZ.s.brasao||0]}</b></button>`;
 })();
 
 // ===== v97 — efeitos da mesa viva: capacete que se joga, manopla que esmaga, espada no dano do Rei =====
