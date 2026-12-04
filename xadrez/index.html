@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xadrez de Grimório v129</title>
+<title>Xadrez de Grimório v130</title>
 
 
 <style>
@@ -2379,7 +2379,7 @@ function mesa(){const d=q('duelo');if(!d)return;const on=MZ.on&&G&&G.th&&d.class
 window.mzMesa=mesa;
 // v113 — caixa da batalha com a moldura do planeta de cada lado
 function caixa(){const bs=document.querySelectorAll('#bat .bc');if(!bs.length)return;bs.forEach(el=>{const c=el.classList.contains('w')?'w':el.classList.contains('b')?'b':null;const pl=MZ.on&&G&&c?vp(c):'';
- if(!pl||!PNUM[pl]){el.classList.remove('cxp');return}const u=`url("${SBR}caixa-batalha-v1/${PNUM[pl]}.png?width=640&quality=88")`;if(el.dataset.cx!==pl){el.dataset.cx=pl;el.style.setProperty('--cx',u)}el.classList.add('cxp');const w=el.getBoundingClientRect().width;if(w>40){const r=3.95,T=.22*r*w,Bm=.13*r*w,S=.15*w,oT=Math.max(0,T-w*.42),oB=Math.max(0,Bm-w*.3),f=x=>x.toFixed(1)+'px';
+ if(!pl||!PNUM[pl]){el.classList.remove('cxp');return}const u=`url("${SBR}caixa-batalha-v1/${PNUM[pl]}.png?width=640&height=954&resize=contain&quality=88")`;if(el.dataset.cx!==pl){el.dataset.cx=pl;el.style.setProperty('--cx',u)}el.classList.add('cxp');const w=el.getBoundingClientRect().width;if(w>40){const r=2528/1696,T=.22*r*w,Bm=.13*r*w,S=.15*w,oT=Math.max(0,T-w*.42),oB=Math.max(0,Bm-w*.3),f=x=>x.toFixed(1)+'px';
   const k=[f(T),f(S),f(Bm),f(oT),f(oB)].join();if(el.dataset.bw!==k){el.dataset.bw=k;el.style.setProperty('border-width',`${f(T-oT)} 6px ${f(Bm-oB)}`,'important');el.style.setProperty('border-image-width',`${f(T)} ${f(S)} ${f(Bm)}`,'important');el.style.setProperty('border-image-outset',`${f(oT)} 0 ${f(oB)}`,'important')}const bx=el.closest('.bx');if(bx)bx.style.setProperty('margin',`${f(oT)} 0 ${f(oB)}`,'important')}})}
 const CXR={};function cxLoad(pl){if(CXR['_'+pl])return;CXR['_'+pl]=1;const im=new Image();im.onload=()=>{if(im.naturalWidth){CXR[pl]=im.naturalHeight/im.naturalWidth;try{caixa()}catch(e){}}};im.src=`${SBR}caixa-batalha-v1/${PNUM[pl]}.png?width=160&quality=40`}
 window.mzCaixa=caixa;
