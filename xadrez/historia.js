@@ -359,7 +359,7 @@ function mesa(){const d=q('duelo');if(!d)return;const on=MZ.on&&G&&G.th&&d.class
 window.mzMesa=mesa;
 // v113 — caixa da batalha com a moldura do planeta de cada lado
 function caixa(){const bs=document.querySelectorAll('#bat .bc');if(!bs.length)return;bs.forEach(el=>{const c=el.classList.contains('w')?'w':el.classList.contains('b')?'b':null;const pl=MZ.on&&G&&c?vp(c):'';
- if(!pl||!PNUM[pl]){el.classList.remove('cxp');return}const u=`url("${SBR}caixa-batalha-v1/${PNUM[pl]}.png?width=640&quality=88")`;if(el.dataset.cx!==pl){el.dataset.cx=pl;el.style.setProperty('--cx',u)}el.classList.add('cxp');const w=el.getBoundingClientRect().width;if(w>40){const r=CXR[pl]||(cxLoad(pl),3.95),T=.22*r*w,Bm=.13*r*w,S=.15*w,oT=Math.max(0,T-w*.42),oB=Math.max(0,Bm-w*.3),f=x=>x.toFixed(1)+'px';
+ if(!pl||!PNUM[pl]){el.classList.remove('cxp');return}const u=`url("${SBR}caixa-batalha-v1/${PNUM[pl]}.png?width=640&quality=88")`;if(el.dataset.cx!==pl){el.dataset.cx=pl;el.style.setProperty('--cx',u)}el.classList.add('cxp');const w=el.getBoundingClientRect().width;if(w>40){const r=3.95,T=.22*r*w,Bm=.13*r*w,S=.15*w,oT=Math.max(0,T-w*.42),oB=Math.max(0,Bm-w*.3),f=x=>x.toFixed(1)+'px';
   const k=[f(T),f(S),f(Bm),f(oT),f(oB)].join();if(el.dataset.bw!==k){el.dataset.bw=k;el.style.setProperty('border-width',`${f(T-oT)} 6px ${f(Bm-oB)}`,'important');el.style.setProperty('border-image-width',`${f(T)} ${f(S)} ${f(Bm)}`,'important');el.style.setProperty('border-image-outset',`${f(oT)} 0 ${f(oB)}`,'important')}const bx=el.closest('.bx');if(bx)bx.style.setProperty('margin',`${f(oT)} 0 ${f(oB)}`,'important')}})}
 const CXR={};function cxLoad(pl){if(CXR['_'+pl])return;CXR['_'+pl]=1;const im=new Image();im.onload=()=>{if(im.naturalWidth){CXR[pl]=im.naturalHeight/im.naturalWidth;try{caixa()}catch(e){}}};im.src=`${SBR}caixa-batalha-v1/${PNUM[pl]}.png?width=160&quality=40`}
 window.mzCaixa=caixa;
@@ -624,6 +624,7 @@ infernia:{A:{n:'Barganha',d:'Na batalha: o seu Rei paga 2 de vida e o seu lado g
  D:{n:'Contrato Infernal',d:'O Rei do adversário perde 3 de vida e o seu perde 1.',ok:(s,me)=>s.hp[me]>2,fx:(ns,me)=>{const e=OP(me);ns.hp={...ns.hp,[e]:Math.max(1,ns.hp[e]-3),[me]:Math.max(1,ns.hp[me]-1)}}},
  R:{n:'Inferno',d:'Enquanto ativo, cada peça do adversário que cai tira 1 de vida do Rei dele. Quebra quando o seu Rei leva dano.'}},};
 for(const pl of AL)for(const k of['A','V','D','R'])if(CD[pl]&&CD[pl][k]){CD[pl][k]={...CD[pl][k],n:T[pl][k].n,d:T[pl][k].d};delete CD[pl][k].g}
+window.__XT=T;
 const PW={verdelia:['Seiva do Rei','O seu Rei começa com 15 de vida. No seu turno, ele pode passar pontos de vida para as suas peças: cada ponto dá +1 de ataque e +1 de defesa para sempre (botão de raiz ao lado da mão).'],
  aurea:['Bênção da Aurora','Seu Rei começa com 30 de vida (10 a mais).'],
  feralia:['Instinto de Caça','Toda peça sua que derruba outra ganha +1 de ataque para sempre.'],
@@ -761,7 +762,7 @@ window.__x={atk:(s,p,i)=>ATK(s,p,i),mxl:(s,p)=>MXL(s,p),lg:s=>legal(s),bb:(s,m)=
 let pwB=null;
 function pwRender(){if(!G||OVER){if(pwB)pwB.style.display='none';return}const me=handSide(),ok=G.th[me]==='verdelia'&&G.turn===me&&human(me)&&!UI.bt&&G.hp[me]>2;
  if(!pwB){pwB=document.createElement('button');pwB.id='pwB';pwB.setAttribute('aria-label','Seiva do Rei');pwB.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V11"/><path d="M12 11c0-4 3-7 7-7 0 4-3 7-7 7z"/><path d="M12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/><path d="M12 21c-2 0-3.5-1-4.5-2M12 21c2 0 3.5-1 4.5-2"/></svg>';
-  pwB.onclick=e=>{e.stopPropagation();const me=handSide();const L=own(G,me);if(!L.length)return;UI.mg={k:'RZ',T:L};toast('Seiva do Rei: toque na peça que recebe 1 de vida do Rei (+1 de ataque e +1 de defesa)');render()};document.body.appendChild(pwB)}
+  pwB.onclick=e=>{e.stopPropagation();const me=handSide();const L=own(G,me);if(!L.length)return;UI.mg={k:'RZ',T:L};toast('Seiva do Rei: toque na peça que recebe 1 de vida do Rei (+1 de ataque e +1 de defesa)');render()};0}{const host=document.querySelector('#duelo .dock'),h=document.getElementById('hint');if(host&&pwB.parentElement!==host)host.appendChild(pwB);if(h&&host)pwB.style.top=(h.offsetTop+(h.offsetHeight-40)/2)+'px'}
  pwB.style.display=ok?'grid':'none'}
 let mvB=null;
 function mareVista(){if(!G||OVER||UI.bt)return;const me=G.turn;if(G.th[me]!=='pelagia'||!human(me)||G.mvp===G.ply||!G.deck.length)return;G.mvp=G.ply;const c=G.deck[G.deck.length-1],ci=cardInfo(G.th[me],c);
