@@ -496,7 +496,7 @@ const PWR={verdelia:['Raízes Vivas','No começo do seu turno, seu Rei ganha 1 d
  arcania:['Grimório Aberto','Pode guardar até 9 cartas na mão.'],
  ignea:['Pele de Magma','Todas as suas peças têm +1 de defesa.'],
  pelagia:['Recuo da Maré','Uma vez por partida, a primeira peça sua que cairia volta para a casa onde começou, se estiver livre.'],
- micora:['Brotação','Quando um peão seu cai, um peão novo brota na casa onde ele começou, se estiver livre.'],
+ micora:['Fusão','Uma vez por turno, junte duas peças suas (menos o Rei): fica a de maior poder, que soma o poder da outra para sempre.'],
  terrania:['Blindagem','As cartas do adversário não podem ter as suas peças como alvo.'],
  saharion:['Areia nos Olhos','Os peões do adversário não atacam as suas peças com a defesa cheia enquanto a Miragem do Deserto estiver ativa; e suas cartas de areia enfraquecem o ataque inimigo.'],
  corsaria:['Saque','Quando uma peça sua derruba outra, você rouba 1 carta da mão do adversário.'],
@@ -556,6 +556,13 @@ const heal=(ns,c,n)=>{ns.hp={...ns.hp,[c]:Math.min(KMAX(ns,c),ns.hp[c]+n)}};
 const spores=(s,c)=>all(s,p=>p.c===c&&p.sp);
 const bsq=B=>B.m.ep!==undefined?B.m.ep:B.m.t;
 const btIds=(B,side)=>side===B.at?[B.m.f,...(B.m.al||[])]:[bsq(B),...(B.dal||[])];
+function sporeX(ns,c){const rows=c==='w'?[48,40]:[8,16];for(const row of rows)for(let k=0;k<8;k++){const j=row+k;if(!ns.b[j]&&ns.bar[j]===undefined){ns.b[j]={...mkP('p',c,j,true),sp:1};ns.fx.push(j);return 1}}return 0}
+function colonia(r,c){const L=own(r,c);if(!L.length)return;const mn=Math.min(...L.map(i=>r.b[i].kb||0));const C=L.filter(i=>(r.b[i].kb||0)===mn).sort((x,y)=>(c==='w'?R_(x)-R_(y):R_(y)-R_(x))||(C_(x)-C_(y)));const i=C[0],q=r.b[i];r.b[i]={...q,a:(q.a||0)+1,l:(q.l||0)+1,kb:mn+1};r.fx.push(i);r.msg=(r.msg?r.msg+' · ':'')+`Colônia: ${NM[q.t]} ${SQN(i)} +1`}
+function fundir(s,c,i,j){const A=s.b[i],B=s.b[j];if(!A||!B||A.c!==c||B.c!==c||A.t==='k'||B.t==='k'||i===j)return null;const va=ATK(s,A,i),vb=ATK(s,B,j),ki=va>=vb?i:j,oi=ki===i?j:i,K=s.b[ki],O=s.b[oi],v=Math.max(va,vb)===va?vb:va;
+ const ns=cl(s);ns.fx=[ki];ns.b[oi]=null;ns.b[ki]={...K,a:(K.a||0)+v,l:(K.l||0)+v,fs:(K.fs||O.fs||O.sp||K.sp)?1:K.fs};ns.fu={c,ply:s.ply};ns.msg=`Fusão: ${NM[K.t]} ${SQN(ki)} absorve ${FEM[O.t]?'a':'o'} ${O.sp?'Peão-Esporo':NM[O.t]} ${SQN(oi)} e ganha +${v} para sempre`;return ns}
+function simbionte(s,m,ns){const ids=[m.f,...(m.al||[]),m.ep!==undefined?m.ep:m.t,...(m.dal||[])].map(j=>s.b[j]).filter(Boolean).map(q=>q.id);const at=id=>ns.b.findIndex(q=>q&&q.id===id);
+ for(const id of ids){const e=at(id);if(e<0)continue;const E=ns.b[e];if(E.eq!=='simbionte')continue;let bj=-1,bv=1e9;for(const id2 of ids){if(id2===id)continue;const j=at(id2);if(j<0)continue;const q=ns.b[j];if(q.t==='k')continue;const v=ATK(ns,q,j);if(v<bv){bv=v;bj=j}}
+  if(bj<0)continue;const Q=ns.b[bj];ns.b[bj]=null;if(Q.c!==E.c)onDeath(ns,Q,bj);const e2=at(id),E2=ns.b[e2];ns.b[e2]={...E2,a:(E2.a||0)+bv,l:(E2.l||0)+bv,fs:1};ns.fx.push(e2);ns.msg=(ns.msg?ns.msg+' · ':'')+`Simbionte absorve ${NM[Q.t]} (+${bv})`}}
 function spawnSpore(ns,c){const row=c==='w'?48:8;for(let k=0;k<8;k++){const j=row+k;if(!ns.b[j]&&ns.bar[j]===undefined){ns.b[j]={...mkP('p',c,j,true),sp:1};ns.fx.push(j);return 1}}
  for(let k=0;k<8;k++){const j=row+k,q=ns.b[j];if(q&&q.c===c&&q.sp){ns.b[j]={...q,a:(q.a||0)+2,l:(q.l||0)+2};ns.fx.push(j);return 1}}return 0}
 function freeBack(s,c){for(const r of(c==='w'?[56,48]:[0,8]))for(let k=0;k<8;k++){const j=r+k;if(!s.b[j]&&s.bar[j]===undefined)return j}return -1}
@@ -599,10 +606,10 @@ pelagia:{A:{n:'Redemoinho',d:'Na batalha: a carta mais forte que o adversário j
  V:{n:'Pérola da Maré',d:'Se a equipada perder a batalha, as cartas que você jogou nela voltam para a sua mão.',eq:'perola'},
  D:{n:'Maré Alta',tg:'any',d:'Qualquer peça, sua ou do adversário (menos o Rei), volta para a casa onde começou, se estiver livre.',ok:(s,me,i)=>{const p=s.b[i];return p.home!=null&&p.home!==i&&!s.b[p.home]&&s.bar[p.home]===undefined},fx:(ns,me,i)=>{const p=ns.b[i];ns.b[p.home]=p;ns.b[i]=null;ns.fx.push(p.home)}},
  R:{n:'Águas Cristalinas',d:'Enquanto ativo, o adversário joga de mão aberta. Quebra quando ele derruba uma peça sua.'}},
-micora:{A:{n:'Nuvem de Esporos',d:'Na batalha: +1 por Peão-Esporo seu no tabuleiro.',v:(s,side)=>spores(s,side).length},
- V:{n:'Esporo Primordial',d:'Cada peça que a equipada derrubar faz nascer 1 Peão-Esporo seu.',eq:'primordial'},
- D:{n:'Simbiose',tg:'mine',d:'Toque numa peça sua: neste turno ela soma o ataque de todos os seus Peões-Esporo, que continuam nas casas deles.',ok:(s,me)=>spores(s,me).length>0,fx:(ns,me,i)=>{let n=0;for(const j of spores(ns,me))if(j!==i)n+=ATK(ns,ns.b[j],j);ns.b[i]={...ns.b[i],ta:(ns.b[i].ta||0)+n}}},
- R:{n:'Colônia',d:'Enquanto ativo, nasce 1 Peão-Esporo seu no começo de cada turno seu. Quebra quando um Peão-Esporo seu cai.'}},
+micora:{A:{n:'Chuva de Esporos',d:'Na batalha: quando a luta acaba, nasce 1 Peão-Esporo seu para cada peça que morreu nela, sua ou do adversário.',v:()=>0},
+ V:{n:'Simbionte',d:'Equipada: depois de cada luta em que ela estiver, absorve a peça mais fraca que lutou (menos o Rei) e ganha o poder dela para sempre. Ao absorver, ela vira peça de esporo fundido.',eq:'simbionte'},
+ D:{n:'Florada',d:'Todas as suas peças com esporo fundido e todos os seus Peões-Esporo ganham +1 de ataque e +1 de defesa para sempre.',ok:(s,me)=>all(s,p=>p.c===me&&(p.sp||p.fs)).length>0,fx:(ns,me)=>{for(const i of all(ns,p=>p.c===me&&(p.sp||p.fs))){const q=ns.b[i];ns.b[i]={...q,a:(q.a||0)+1,l:(q.l||0)+1};ns.fx.push(i)}}},
+ R:{n:'Colônia',d:'Enquanto ativo, no começo de cada turno seu uma peça sua ganha +1 de ataque e +1 de defesa, da esquerda para a direita. Quando todas tiverem +1, recomeça para +2, e assim por diante. Quebra quando um Peão-Esporo seu cai.'}},
 terrania:{A:{n:'Detonar',d:'Na batalha: um peão seu que está fora da luta é sacrificado e o seu lado ganha +3.',v:(s,side,B)=>pawnOut(s,side,B).length?3:0},
  V:{n:'Granada',d:'Se a equipada for derrubada, a peça que derrubou cai junto.',eq:'granada'},
  D:{n:'Ordem do General',d:'Neste turno, todas as suas peças ganham +2 de ataque.',fx:(ns,me)=>{for(const i of own(ns,me)){const q=ns.b[i];ns.b[i]={...q,ta:(q.ta||0)+2}}}},
@@ -632,7 +639,7 @@ const PW={verdelia:['Seiva do Rei','O seu Rei começa com 15 de vida. No seu tur
  arcania:['Grimório Aberto','Pode ter até 8 cartas na mão.'],
  ignea:['Muralha de Magma','Suas peças trocam ataque por defesa: peão 0 de ataque e +1 de defesa; cavalo e bispo −1/+1; torre −2/+2; dama −3/+3; Rei −5 no ataque e +5 na defesa.'],
  pelagia:['Maré Vista','No começo do seu turno, você vê a carta do topo do baralho e escolhe deixar ou mandar para o fundo.'],
- micora:['Brotação','Quando você perde uma peça, nasce um Peão-Esporo seu na primeira casa de peão livre (da esquerda para a direita). Sem casa livre, um Peão-Esporo que esteja numa casa de peão ganha +2.'],
+ micora:['Fusão','Uma vez por turno, junte duas peças suas (menos o Rei): fica a de maior poder, que soma o poder da outra para sempre. Se uma delas for Peão-Esporo ou já tiver esporo, a que fica passa a ter esporo fundido.'],
  terrania:['Explosão','Peça sua derrubada explode: a peça que derrubou perde 1 de ataque para sempre.'],
  saharion:['Calor do Deserto','Peças do adversário na sua metade do tabuleiro perdem 1 de ataque.'],
  mercantia:['Imposto','Você ganha 1 moeda por peça do adversário que derrubar e 1 moeda a cada 3 turnos seus. As moedas compram cartas, peças e força na loja (botão de moeda ao lado da mão).'],
@@ -658,7 +665,7 @@ const tgtEnemy=(s,m)=>{const d=m.ep!==undefined?m.ep:m.t,q=s.b[d];return q&&q.c!
 {const o=defOpts;defOpts=function(s,m){const r=o.apply(this,arguments);const dsq=m.ep!==undefined?m.ep:m.t,D=s.b[dsq];if(D&&s.storm&&s.storm.c!==D.c&&s.ply<=s.storm.ply+1&&half(s.storm.c,dsq))return[];return r}}
 {const o=onDeath;onDeath=function(ns,p,sq){const c=p.c,e=OP(c),b1=ns.cap[c].length,b2=ns.cap[e].length;o.apply(this,arguments);if(!ns.th||p.t==='k')return;if(ns.elo&&ns.ply<=ns.elo.ply+1)heal(ns,ns.elo.c,1);
  if(ns.th[e]==='corsaria'){ns.cap[c]=ns.cap[c].slice(0,b1);ns.cap[e]=ns.cap[e].slice(0,b2);ns.porao={...(ns.porao||{w:[],b:[]}),[e]:[...POR(ns,e),p.t]}}
- if(ns.th[c]==='micora'&&!p.sp)spawnSpore(ns,c);
+
  if(ns.th[c]==='aurea'&&EN(ns,c)&&p.home!=null)ns.ret=[...(ns.ret||[]),{c,t:p.t,home:p.home,at:ns.ply+6}]}}
 function post(s,m,ns){const at=s.turn,df=OP(at),A=s.b[m.f],dsq=m.ep!==undefined?m.ep:m.t,D=s.b[dsq];
  if(s.mod&&s.mod[m.t]!==undefined&&ns.mod[m.t]===undefined&&ns.b[m.t]){const q=ns.b[m.t],ow=s.mod[m.t],g=ns.pl[ow]==='nexo'&&EN(s,ow)?2:1;ns.b[m.t]={...q,mods:(q.mods||0)+1,mb:(q.mb||0)+g}}
@@ -668,6 +675,7 @@ function post(s,m,ns){const at=s.turn,df=OP(at),A=s.b[m.f],dsq=m.ep!==undefined?
  const spentA=c=>(m.spend&&m.spend[c]||[]).filter(id=>{const z=s.hand[c].find(q=>q.id===id);return z&&z.k==='A'}).length;
  for(const c of['w','b']){const n=spentA(c);if(!n||!isAL(s.th[c]))continue;const t=s.th[c],sw=c===at?won:!won;
   if(t==='aurea'&&!sw){const P=c===at?A:D,ok0=c===at?m.f:(P&&P.home!=null&&!ns.b[P.home]&&ns.bar[P.home]===undefined?P.home:freeBack(ns,c));if(P&&P.t!=='k'&&ok0>=0&&!ns.b[ok0]&&!ns.b.some(q=>q&&q.id===P.id)){ns.b[ok0]={...P,d:Math.max(0,MXL(ns,P)-1)};const cp=ns.cap[c],k2=cp.lastIndexOf(P.t);if(k2>=0)ns.cap[c]=cp.filter((_,x)=>x!==k2);else{const pr=POR(ns,OP(c)),k3=pr.lastIndexOf(P.t);if(k3>=0)ns.porao={...ns.porao,[OP(c)]:pr.filter((_,x)=>x!==k3)}}ns.fx.push(ok0);ns.msg+=' · Resgate: a peça volta para casa'}}
+  if(t==='micora'){const n=lost.w.length+lost.b.length;for(let k=0;k<n*spentA(c);k++)sporeX(ns,c)}
   if(t==='terrania'){const B={at,m,dal:m.dal||[]};const P=pawnOut(ns,c,B);if(P.length){const j=P[0],q=ns.b[j];ns.b[j]=null;onDeath(ns,q,j)}}
   if(t==='corsaria'){const Lp=POR(ns,c);if(Lp.length){const tt=['q','r','b','n','p'].find(x=>Lp.includes(x)),k=Lp.indexOf(tt);ns.porao={...ns.porao,[c]:Lp.filter((_,x)=>x!==k)};ns.cap[OP(c)]=[...ns.cap[OP(c)],tt]}}}
  // equipamentos
@@ -676,6 +684,7 @@ function post(s,m,ns){const at=s.turn,df=OP(at),A=s.b[m.f],dsq=m.ep!==undefined?
  const back=(c,ids2)=>{for(const id of ids2){const k=ns.disc.findIndex(z=>z.id===id);if(k>=0)ns.hand[c].push(ns.disc.splice(k,1)[0])}};
  if(!won&&A&&A.eq==='perola')back(at,(m.spend&&m.spend[at])||[]);if(won&&D.eq==='perola')back(df,(m.spend&&m.spend[df])||[]);
  if(won&&A&&A.eq==='primordial')spawnSpore(ns,at);
+ try{simbionte(s,m,ns)}catch(e){}
  // perdas e poderes
  for(const c of['w','b']){if(!lost[c].length)continue;const o=OP(c);
   if(s.th[c]==='terrania'&&c===df&&atkOn){const q=ns.b[m.t];ns.b[m.t]={...q,a:(q.a||0)-1}}
@@ -689,12 +698,13 @@ function post(s,m,ns){const at=s.turn,df=OP(at),A=s.b[m.f],dsq=m.ep!==undefined?
 {const o=doMove;doMove=function(s,m){const ns=o.apply(this,arguments);if(s.th&&(isAL(s.th.w)||isAL(s.th.b)))try{post(s,m,ns)}catch(e){console.error('post',e)}return ns}}
 {const o=endTurn;endTurn=function(ns){const me=ns.turn;
  if(ns.th&&ns.th[me]==='verdelia'&&!human(me)&&ns.hp[me]>12&&ns.vg!==ns.ply){let bi=-1,bv=-1;for(const i of own(ns,me)){const v=ATK(ns,ns.b[i],i);if(v>bv){bv=v;bi=i}}if(bi>=0){const q=ns.b[bi];ns.b[bi]={...q,a:(q.a||0)+1,l:(q.l||0)+1};ns.hp={...ns.hp,[me]:ns.hp[me]-1}}}
- if(ns.th&&ns.th[me]==='mercantia'&&!human(me))aiShop(ns,me);const hp0=ns.hp[me];
+ if(ns.th&&ns.th[me]==='mercantia'&&!human(me))aiShop(ns,me);
+ if(ns.th&&ns.th[me]==='micora'&&!human(me)&&!(ns.fu&&ns.fu.ply===ns.ply)){const S=spores(ns,me),O=own(ns,me).filter(i=>!ns.b[i].sp);if(S.length&&O.length){let bi=O[0],bv=-1;for(const i of O){const v=ATK(ns,ns.b[i],i);if(v>bv){bv=v;bi=i}}const r2=fundir(ns,me,bi,S[0]);if(r2)Object.assign(ns,{b:r2.b,fu:r2.fu})}}const hp0=ns.hp[me];
  const r=o.apply(this,arguments);if(!r.th)return r;const en=r.turn,t=r.th[en];
  try{if(EN(r,en)){if(t==='verdelia')heal(r,en,1);
   if(t==='ignea'){for(const i of own(r,en)){const q=r.b[i];r.b[i]={...q,l:(q.l||0)+1}}}
   if(t==='mercantia')addCoin(r,en,1);
-  if(t==='micora'){if(!spawnSpore(r,en)){const row=en==='w'?40:16;for(let k=0;k<8;k++){const j=row+k;if(!r.b[j]&&r.bar[j]===undefined){r.b[j]={...mkP('p',en,j,true),sp:1};r.fx.push(j);break}}}}if(t==='corsaria'){freePris(r,en,1);if(!POR(r,en).length)brk(r,en)}if(t==='arcania'){draw(r,en,1);if(r.hand[en].length>=8)brk(r,en)}}
+  if(t==='micora')colonia(r,en);if(t==='corsaria'){freePris(r,en,1);if(!POR(r,en).length)brk(r,en)}if(t==='arcania'){draw(r,en,1);if(r.hand[en].length>=8)brk(r,en)}}
   if(t==='mercantia'&&r.tn[en]%3===0)addCoin(r,en,1);
   for(const i of own(r,en)){const q=r.b[i];if(q.eq==='garra'&&r.hp[en]>3){r.b[i]={...q,a:(q.a||0)+1};r.hp={...r.hp,[en]:r.hp[en]-1}}}
   if(['verdelia','infernia'].includes(r.th[me])&&r.hp[me]<hp0)brk(r,me);
@@ -727,6 +737,7 @@ function xUse(c){const me=handSide(),L=xOpts(G,me,c);if(!L.length){toast('Agora 
 {const o=onSq;onSq=function(i){const M=UI.mg;if(M&&M.k==='Y'&&!UI.bt&&M.st2){const me=handSide(),j=M.all.findIndex(z=>z.sq===M.st2&&z.sq2===i);UI.mg=null;if(j<0){render();return}mgApply(playMagic(G,me,M.id,j));return}
  if(M&&M.k==='Y'&&!UI.bt&&M.L.some(z=>z.sq2!=null)){const R2=M.L.filter(z=>z.sq===i);if(!R2.length){UI.mg=null;render();return}UI.mg={...M,st2:i,all:M.L,T:R2.map(z=>z.sq2)};toast('Agora toque na peça que recebe os módulos');render();return}
  if(M&&M.k==='Y'&&!UI.bt){const me=handSide(),j=M.L.findIndex(z=>z.sq===i);if(j<0){UI.mg=null;render();return}mgApply(playMagic(G,me,M.id,j));return}
+ if(M&&M.k==='FU'&&!UI.bt){const me=handSide();if(!M.T.includes(i)){UI.mg=null;render();return}if(M.st==null){UI.mg={...M,st:i,T:M.T.filter(j=>j!==i)};toast('Agora toque na peça para juntar');render();return}const ns=fundir(G,me,M.st,i);UI.mg=null;if(!ns){render();return}window.__LM={mg:1};commit(ns);return}
  if(M&&M.k==='RZ'&&!UI.bt){const me=handSide();if(!M.T.includes(i)){UI.mg=null;render();return}const ns=cl(G),q=ns.b[i];ns.b[i]={...q,a:(q.a||0)+1,l:(q.l||0)+1};ns.hp={...ns.hp,[me]:ns.hp[me]-1};ns.fx=[i];ns.msg=`Seiva do Rei: o Rei passa 1 de vida para ${FEM[q.t]?'a':'o'} ${NM[q.t]} ${SQN(i)} (+1 de ataque e +1 de defesa)`;UI.mg=null;window.__LM={mg:1};commit(ns);return}
  return o.apply(this,arguments)}}
 let PRESA=null;
@@ -760,9 +771,10 @@ function shOpen(){const me=handSide();const old=$('shO');if(old)old.remove();con
 {const o=onSq;onSq=function(i){const M=UI.mg;if(M&&M.k==='SH'&&!UI.bt){const me=handSide();UI.mg=null;if(!M.T.includes(i)){render();return}const r=shopDo(G,me,M.it,M.it.k==='atk'?i:{sq:i,t:M.tp});if(r){window.__LM={mg:1};commit(r)}else render();return}return o.apply(this,arguments)}}
 window.__x={atk:(s,p,i)=>ATK(s,p,i),mxl:(s,p)=>MXL(s,p),lg:s=>legal(s),bb:(s,m)=>bBase(s,m)};
 let pwB=null;
-function pwRender(){if(!G||OVER){if(pwB)pwB.style.display='none';return}const me=handSide(),ok=G.th[me]==='verdelia'&&G.turn===me&&human(me)&&!UI.bt&&G.hp[me]>2;
+function pwRender(){if(!G||OVER){if(pwB)pwB.style.display='none';return}const me=handSide(),mi=G.th[me]==='micora',ok=G.turn===me&&human(me)&&!UI.bt&&(G.th[me]==='verdelia'&&G.hp[me]>2||mi&&!(G.fu&&G.fu.ply===G.ply)&&own(G,me).length>1);if(pwB&&pwB.dataset.pl!==G.th[me]){pwB.remove();pwB=null}
  if(!pwB){pwB=document.createElement('button');pwB.id='pwB';pwB.setAttribute('aria-label','Seiva do Rei');pwB.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V11"/><path d="M12 11c0-4 3-7 7-7 0 4-3 7-7 7z"/><path d="M12 14c0-3-2.5-5.5-6-5.5 0 3.5 2.5 5.5 6 5.5z"/><path d="M12 21c-2 0-3.5-1-4.5-2M12 21c2 0 3.5-1 4.5-2"/></svg>';
-  pwB.onclick=e=>{e.stopPropagation();const me=handSide();const L=own(G,me);if(!L.length)return;UI.mg={k:'RZ',T:L};toast('Seiva do Rei: toque na peça que recebe 1 de vida do Rei (+1 de ataque e +1 de defesa)');render()};0}{const host=document.querySelector('#duelo .dock'),h=document.getElementById('hint');if(host&&pwB.parentElement!==host)host.appendChild(pwB);if(h&&host)pwB.style.top=(h.offsetTop+(h.offsetHeight-40)/2)+'px'}
+  pwB.dataset.pl=G.th[handSide()];if(pwB.dataset.pl==='micora'){pwB.setAttribute('aria-label','Fusão');pwB.classList.add('mi');pwB.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="4.5"/><circle cx="16" cy="12" r="4.5"/><path d="M12 8.6v6.8"/></svg>'}
+  pwB.onclick=e=>{e.stopPropagation();const me=handSide();const L=own(G,me);if(!L.length)return;if(G.th[me]==='micora'){UI.mg={k:'FU',T:L};toast('Fusão: toque na primeira peça');render();return}UI.mg={k:'RZ',T:L};toast('Seiva do Rei: toque na peça que recebe 1 de vida do Rei (+1 de ataque e +1 de defesa)');render()};0}{const host=document.querySelector('#duelo .dock'),h=document.getElementById('hint');if(host&&pwB.parentElement!==host)host.appendChild(pwB);if(h&&host)pwB.style.top=(h.offsetTop+(h.offsetHeight-40)/2)+'px'}
  pwB.style.display=ok?'grid':'none'}
 let mvB=null;
 function mareVista(){if(!G||OVER||UI.bt)return;const me=G.turn;if(G.th[me]!=='pelagia'||!human(me)||G.mvp===G.ply||!G.deck.length)return;G.mvp=G.ply;const c=G.deck[G.deck.length-1],ci=cardInfo(G.th[me],c);
