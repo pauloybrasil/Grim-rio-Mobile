@@ -691,7 +691,7 @@ function post(s,m,ns){const at=s.turn,df=OP(at),A=s.b[m.f],dsq=m.ep!==undefined?
  try{if(EN(r,en)){if(t==='verdelia')heal(r,en,1);
   if(t==='ignea'){for(const i of own(r,en)){const q=r.b[i];r.b[i]={...q,l:(q.l||0)+1}}}
   if(t==='mercantia')addCoin(r,en,1);
-  if(t==='micora')spawnSpore(r,en);if(t==='corsaria'){freePris(r,en,1);if(!POR(r,en).length)brk(r,en)}if(t==='arcania'){draw(r,en,1);if(r.hand[en].length>=8)brk(r,en)}}
+  if(t==='micora'){if(!spawnSpore(r,en)){const row=en==='w'?40:16;for(let k=0;k<8;k++){const j=row+k;if(!r.b[j]&&r.bar[j]===undefined){r.b[j]={...mkP('p',en,j,true),sp:1};r.fx.push(j);break}}}}if(t==='corsaria'){freePris(r,en,1);if(!POR(r,en).length)brk(r,en)}if(t==='arcania'){draw(r,en,1);if(r.hand[en].length>=8)brk(r,en)}}
   if(t==='mercantia'&&r.tn[en]%3===0)addCoin(r,en,1);
   for(const i of own(r,en)){const q=r.b[i];if(q.eq==='garra'&&r.hp[en]>3){r.b[i]={...q,a:(q.a||0)+1};r.hp={...r.hp,[en]:r.hp[en]-1}}}
   if(['verdelia','infernia'].includes(r.th[me])&&r.hp[me]<hp0)brk(r,me);
@@ -770,26 +770,16 @@ function maoAberta(){if(!G||MODE==='2p')return;const me=ME,o=OP(me);if(G.th[me]!
 {const o=render;render=function(){const r=o.apply(this,arguments);try{pwRender();shRender();maoAberta();setTimeout(mareVista,400)}catch(e){}return r}}
 })();
 
-// ===== v124 — 2 jogadores no mesmo aparelho: código de 3 caracteres por jogador, tela de passar a vez e tabuleiro virado =====
+// ===== v126 — 2 jogadores no mesmo aparelho: sem código; tela de passar a vez e tabuleiro virado =====
 (function(){
 let P2C={w:null,b:null};window.P2V=null;let LOCK=null;
 const PLN=c=>(G&&PM[G.th[c]]?PM[G.th[c]].n:'');
-function codeBox(title,sub,btn,onOk,check){const o=document.getElementById('p2k');if(o)o.remove();const d=document.createElement('div');d.id='p2k';
- d.innerHTML=`<div class="p2c"><b>${title}</b><small>${sub}</small><input id="p2i" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="•••"><em id="p2e"></em><button class="primary" id="p2ok" disabled>${btn}</button></div>`;
- document.body.appendChild(d);const i=document.getElementById('p2i'),ok=document.getElementById('p2ok'),er=document.getElementById('p2e');
- const norm=()=>{i.value=i.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);ok.disabled=i.value.length!==3;er.textContent=''};
- i.addEventListener('input',norm);setTimeout(()=>i.focus(),80);
- const go=()=>{if(i.value.length!==3)return;if(check&&!check(i.value)){er.textContent='Código errado';i.value='';ok.disabled=true;d.querySelector('.p2c').animate([{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'none'}],{duration:260});return}d.remove();onOk(i.value)};
- ok.onclick=go;i.addEventListener('keydown',e=>{if(e.key==='Enter')go()});return d}
-// abrir o modo: escolha de verdade dos dois planetas (antes escolhia sozinho Brasão x Ossário)
-document.addEventListener('click',e=>{const b=e.target.closest('#md2,#jogar2');if(!b)return;e.stopPropagation();e.preventDefault();HX.run=null;ME='w';P2C={w:null,b:null};window.P2V=null;startPick('2p')},true);
-// ao escolher o planeta, cada jogador cria o código
-document.addEventListener('click',e=>{const b=e.target.closest('#nGo');if(!b||MODE!=='2p'||b.disabled)return;const side=PICK.step===0?'w':'b';if(P2C[side])return;e.stopPropagation();e.preventDefault();
- codeBox(`Jogador ${side==='w'?1:2} · ${side==='w'?'Claras':'Escuras'}`,'Crie um código de 3 letras ou números. Ele destrava a sua vez durante a partida. Não deixe o outro ver.','Guardar código',v=>{P2C[side]=v;b.click()})},true);
-let LAFT=null;function lockFor(side,after){if(after)LAFT=after;if(LOCK===side)return;LOCK=side;const d=codeBox(`Vez das ${side==='w'?'Claras':'Escuras'}`,`${PLN(side)} · passe o aparelho. Pode abrir? Digite o seu código.`,'Abrir',()=>{LOCK=null;window.P2V=side;const f=LAFT;LAFT=null;if(f)f();else try{render()}catch(e){}},v=>v===P2C[side]);d.classList.add('cover')}
-// mulligan: cada um só vê a própria mão depois do código
+function passBox(title,sub,onOk){const o=document.getElementById('p2k');if(o)o.remove();const d=document.createElement('div');d.id='p2k';
+ d.innerHTML=`<div class="p2c"><b>${title}</b><small>${sub}</small><button class="primary" id="p2ok">Abrir</button></div>`;
+ document.body.appendChild(d);document.getElementById('p2ok').onclick=()=>{d.remove();onOk()};return d}
+document.addEventListener('click',e=>{const b=e.target.closest('#md2,#jogar2');if(!b)return;e.stopPropagation();e.preventDefault();HX.run=null;ME='w';P2C={w:1,b:1};window.P2V=null;startPick('2p')},true);
+let LAFT=null;function lockFor(side,after){if(after)LAFT=after;if(LOCK===side)return;LOCK=side;const d=passBox(`Vez das ${side==='w'?'Claras':'Escuras'}`,`${PLN(side)} · passe o aparelho. Pode abrir?`,()=>{LOCK=null;window.P2V=side;const f=LAFT;LAFT=null;if(f)f();else try{render()}catch(e){}});d.classList.add('cover')}
 {const o=mullOpen;mullOpen=function(c){if(MODE==='2p'&&P2C[c]&&window.P2V!==c){const m=document.getElementById('mul');if(m)m.remove();return lockFor(c,()=>o(c))}return o.apply(this,arguments)}}
-// toda vez que a vez (ou a vez na batalha) passa para o outro, cobre a tela e pede o código
 {const o=render;render=function(){const r=o.apply(this,arguments);try{if(MODE==='2p'&&G&&!OVER&&!MULL&&P2C.w&&P2C.b){const hs=handSide();if(hs!==window.P2V)lockFor(hs)}}catch(e){}return r}}
 {const o=startGame;startGame=function(){window.P2V=null;LOCK=null;const k=document.getElementById('p2k');if(k)k.remove();return o.apply(this,arguments)}}
 })();
