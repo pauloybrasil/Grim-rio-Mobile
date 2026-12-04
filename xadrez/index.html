@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xadrez de Grimório v126</title>
+<title>Xadrez de Grimório v127</title>
 
 
 <style>
@@ -1341,7 +1341,7 @@ $('zPlay').onclick=()=>{$('zoom').classList.remove('on');if(ZUSE)ZUSE()};
 // ---------- partida ----------
 let ME=(()=>{try{return localStorage.getItem('xg-lado')||'w'}catch(e){return 'w'}})();const FAC={brasao:'Guerreiros',ossario:'Necromantes'};
 const human=c=>MODE==='2p'||c===ME;
-const handSide=()=>UI.dc?UI.dc:MODE==='2p'?(UI.bt?UI.bt.turn||G.turn:G.turn):ME;
+const handSide=()=>window.ONL?window.ONL.me:UI.dc?UI.dc:MODE==='2p'?(UI.bt?UI.bt.turn||G.turn:G.turn):ME;
 function startGame(){G=newGame(PICK.w,PICK.b);H=[];OVER=false;BUSY=false;resetUI();const d=$('duelo');d.style.setProperty('--cw',RG[G.th.w][1]);d.style.setProperty('--cb',RG[G.th.b][1]);show('duelo');applyTheme(G.th.w);setSkin();refresh();dia('Que comece o duelo',`${PM[G.th.w].n} contra ${PM[G.th.b].n}`)}
 function refresh(){if(G.hp.w<=0||G.hp.b<=0){UI.dc=null;UI.L=[];OVER=true;render();setTimeout(()=>endScreen('hp'),900);return}{let tc=null;for(const c of['w','b'])if(G.hand[c].length>hmax(G,c)){tc=c;break}if(tc){if(!human(tc)){G=trimLow(G,tc);return refresh()}UI.dc=tc;UI.L=[];render();return}}UI.L=legal(G);const st=status(G);render();if(st==='preso'||st==='pass'){BUSY=true;setTimeout(()=>{BUSY=false;dia(st==='preso'?'Rei encurralado':'Sem lances',st==='preso'?`${SIDE[G.turn]} não têm lance e passam a vez`:'passa a vez');window.__LM={pass:1};commit(passTurn(G))},900);return}if(st==='draw'||st==='hp'){OVER=true;render();setTimeout(()=>endScreen(st),900);return}
  if(st==='check')dia('Xeque!',G.turn!==ME||MODE==='2p'?`O Rei das ${SIDE[G.turn]} está em perigo`:'Saia do xeque ou o Rei perde a força da peça atacante');
@@ -2768,7 +2768,7 @@ function aiShop(ns,c){for(let g=0;g<4;g++){const O=own(ns,c);let done=false;
   if(!done)break}}
 let shB=null;
 function shRender(){if(!G||OVER){if(shB)shB.style.display='none';return}const me=handSide();const on=G.th[me]==='mercantia'&&human(me);
- if(!shB){shB=document.createElement('button');shB.id='shB';shB.setAttribute('aria-label','Loja de Mercantia');shB.onclick=e=>{e.stopPropagation();shOpen()};document.body.appendChild(shB)}
+ if(!shB){shB=document.createElement('button');shB.id='shB';shB.setAttribute('aria-label','Loja de Mercantia');shB.onclick=e=>{e.stopPropagation();shOpen()};}{const host=document.querySelector('#duelo .dock'),h=document.getElementById('hint');if(host&&shB.parentElement!==host)host.appendChild(shB);if(h&&host)shB.style.top=(h.offsetTop+(h.offsetHeight-26)/2)+'px'}
  shB.style.display=on?'grid':'none';if(on)shB.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v10M14.4 9.4c0-1.1-1-1.7-2.4-1.7s-2.4.7-2.4 1.8c0 2.5 4.9 1.5 4.9 4 0 1.2-1.1 1.8-2.5 1.8s-2.4-.6-2.4-1.8"/></svg><b>'+COIN(G,me)+'</b>'}
 function shOpen(){const me=handSide();const old=$('shO');if(old)old.remove();const my=G.turn===me&&!UI.bt&&!OVER&&!BUSY;const d=document.createElement('div');d.id='shO';
  d.innerHTML=`<div class="sho"><b>Loja de Mercantia</b><small>${COIN(G,me)} moeda${COIN(G,me)===1?'':'s'}${G.merc&&G.merc.c===me&&G.merc.ply===G.ply?' · tudo pela metade neste turno':''}</small>${SHOP.map((it,k)=>`<button data-sh="${k}" ${my&&shopOK(G,me,it)?'':'disabled'}><span>${it.n}</span><i>${price(G,me,it)}</i></button>`).join('')}${my?'':'<em>A loja abre no seu turno</em>'}<button class="sec" data-shx="1">Fechar</button></div>`;
@@ -2804,6 +2804,62 @@ let LAFT=null;function lockFor(side,after){if(after)LAFT=after;if(LOCK===side)re
 {const o=mullOpen;mullOpen=function(c){if(MODE==='2p'&&P2C[c]&&window.P2V!==c){const m=document.getElementById('mul');if(m)m.remove();return lockFor(c,()=>o(c))}return o.apply(this,arguments)}}
 {const o=render;render=function(){const r=o.apply(this,arguments);try{if(MODE==='2p'&&G&&!OVER&&!MULL&&P2C.w&&P2C.b){const hs=handSide();if(hs!==window.P2V)lockFor(hs)}}catch(e){}return r}}
 {const o=startGame;startGame=function(){window.P2V=null;LOCK=null;const k=document.getElementById('p2k');if(k)k.remove();return o.apply(this,arguments)}}
+})();
+
+// ===== v127 — modo online: sala com código de 4 letras, cada um no seu aparelho (Supabase) =====
+(function(){
+const q=id=>document.getElementById(id);
+const PLS=['brasao','ossario','verdelia','aurea','feralia','nexo','arcania','ignea','pelagia','micora','terrania','saharion','corsaria','infernia','dracaria','mercantia'];
+let ON=null;window.ONL=null; // {code,me,ver,last,poll}
+const db=()=>{const c=window.__sb||(window.supabase&&(window.__sb=window.supabase.createClient('https://jayfrrquibicrkhcezlk.supabase.co',SBK)));if(!c)throw new Error('sem conexão');return c.from('xadrez_salas')};
+const gerar=()=>{const L='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let r='';for(let i=0;i<4;i++)r+=L[Math.floor(Math.random()*L.length)];return r};
+function caixa(html){let o=q('onlB');if(!o){o=document.createElement('div');o.id='onlB';document.body.appendChild(o)}o.innerHTML=`<div class="onc">${html}</div>`;o.style.display='grid';return o}
+const fecha=()=>{const o=q('onlB');if(o)o.style.display='none'};
+function escolhe(tit,cb){const o=caixa(`<b>${tit}</b><small>Escolha o seu planeta</small><div class="onG">${PLS.filter(id=>PM[id]&&RG[id]).map(id=>`<button data-onp="${id}" style="background-image:url(s/${RG[id][2]}.webp)"><span>${PM[id].n}</span></button>`).join('')}</div><button class="sec" id="onX">Voltar</button>`);
+ o.querySelectorAll('[data-onp]').forEach(b=>b.onclick=()=>cb(b.dataset.onp));q('onX').onclick=fecha}
+function abrir(){caixa(`<b>Jogar online</b><small>Cada jogador no seu aparelho</small><button class="primary" id="onC">Criar sala</button><input id="onI" maxlength="4" placeholder="CÓDIGO" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="primary" id="onE" disabled>Entrar na sala</button><em id="onErr"></em><button class="sec" id="onX">Voltar</button>`);
+ const i=q('onI');i.oninput=()=>{i.value=i.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);q('onE').disabled=i.value.length!==4};
+ q('onX').onclick=fecha;q('onC').onclick=()=>escolhe('Criar sala',criar);q('onE').onclick=()=>{const c=i.value;escolhe('Entrar na sala '+c,pl=>entrar(c,pl))}}
+async function criar(pl){try{let code,err;for(let k=0;k<5;k++){code=gerar();({error:err}=await db().insert({codigo:code,w_pl:pl}));if(!err)break}if(err)throw err;
+  caixa(`<b>Sala criada</b><small>Mande este código para o outro jogador</small><div class="onCode">${code}</div><small>Aguardando o oponente entrar…</small><button class="sec" id="onX">Cancelar</button>`);
+  let vivo=true;q('onX').onclick=()=>{vivo=false;fecha()};
+  const esp=async()=>{if(!vivo)return;try{const {data}=await db().select('b_pl').eq('codigo',code).single();if(data&&data.b_pl){fecha();inicia(code,'w',pl,data.b_pl);return}}catch(e){}setTimeout(esp,1200)};esp()}
+ catch(e){toast('Não deu para criar a sala. Verifique a internet.')}}
+async function entrar(code,pl){try{const {data,error}=await db().select('codigo,w_pl,b_pl').eq('codigo',code).maybeSingle();if(error||!data){abrir();q('onErr').textContent='Sala não encontrada';return}
+  if(data.b_pl){abrir();q('onErr').textContent='Essa sala já tem dois jogadores';return}
+  const {error:e2}=await db().update({b_pl:pl,atualizado:new Date().toISOString()}).eq('codigo',code).is('b_pl',null);if(e2)throw e2;
+  caixa(`<b>Sala ${code}</b><small>Esperando o anfitrião começar a partida…</small><button class="sec" id="onX">Sair</button>`);let vivo=true;q('onX').onclick=()=>{vivo=false;fecha()};
+  const esp=async()=>{if(!vivo)return;try{const {data:d}=await db().select('ver,estado').eq('codigo',code).single();if(d&&d.estado&&d.ver>0){fecha();ON={code,me:'b',ver:0,last:''};window.ONL=ON;aplica(d.estado,d.ver,true);poll();return}}catch(e){}setTimeout(esp,1200)};esp()}
+ catch(e){toast('Não deu para entrar. Verifique a internet.')}}
+function snap(){const B=UI.bt?{...UI.bt}:null;if(B)delete B.anim;return JSON.stringify({G,bt:B,dally:!!UI.dally,dc:UI.dc||null,fim:ON&&ON.fim||null})}
+let push_t=null;
+function envia(){if(!ON||ON.aplicando)return;const s=snap();if(s===ON.last)return;ON.last=s;ON.ver++;const v=ON.ver;
+ db().update({estado:JSON.parse(s),ver:v,atualizado:new Date().toISOString()}).eq('codigo',ON.code).then(({error})=>{if(error)toast('Falha ao enviar a jogada')})}
+function ator(){if(UI.dc)return UI.dc;if(UI.bt)return UI.bt.turn||G.turn;return G.turn}
+function cobre(){if(!ON||!G)return;let w=q('onW');const minha=OVER||ator()===ON.me;
+ if(!w){w=document.createElement('div');w.id='onW';q('duelo').appendChild(w)}w.style.display=minha?'none':'flex';w.innerHTML=`<span class="onDot"></span>Vez do oponente · sala ${ON.code}`}
+function aplica(est,ver,primeira){ON.aplicando=true;try{const prev=G;
+  if(primeira){MODE='2p';PICK={step:2,w:est.G.th.w,b:est.G.th.b,cur:null};G=est.G;H=[];OVER=false;BUSY=false;resetUI();const d=q('duelo');d.style.setProperty('--cw',RG[G.th.w][1]);d.style.setProperty('--cb',RG[G.th.b][1]);show('duelo');applyTheme(G.th.w);setSkin();window.P2V=ON.me}
+  else G=est.G;
+  UI.bt=est.bt;UI.dally=!!est.dally;UI.dc=est.dc;UI.sel=-1;UI.mv=[];UI.pm=false;UI.pre=[];UI.acts=[];UI.zc=null;UI.selC=[];H=[];ON.ver=ver;if(est.fim)ON.fim=est.fim;ON.last=snap();
+  if(est.fim&&!OVER){OVER=true;render();ON.aplicando=false;try{endScreen(est.fim)}catch(e){}return}
+  if(!UI.bt&&!UI.dc&&G.turn===ON.me){ON.aplicando=false;refresh()}else{UI.L=UI.bt?[]:legal(G);render()}
+  if(prev&&prev!==G)requestAnimationFrame(()=>{try{animMove(prev,G);fxExtra(prev,G)}catch(e){}})}finally{ON.aplicando=false;cobre()}}
+function poll(){if(!ON)return;const me=ON;db().select('ver,estado').eq('codigo',ON.code).gt('ver',ON.ver).maybeSingle().then(({data})=>{if(ON!==me)return;if(data&&data.estado&&data.ver>ON.ver)aplica(data.estado,data.ver)}).catch(()=>{}).finally(()=>{if(ON===me)setTimeout(poll,900)})}
+function inicia(code,me,pw,pb){ON={code,me,ver:0,last:''};window.ONL=ON;MODE='2p';PICK={step:2,w:pw,b:pb,cur:null};startGame();window.P2V=me;H=[];render();envia();poll()}
+window.onlSair=()=>{ON=null;window.ONL=null;const w=q('onW');if(w)w.remove()};
+// sem mulligan no online
+{const o=mullOpen;mullOpen=function(){if(ON){MULL=null;const m=q('mul');if(m)m.remove();return}return o.apply(this,arguments)}}
+{const o=render;render=function(){const r=o.apply(this,arguments);if(ON){H=[];if(!OVER)envia();cobre()}return r}}
+{const o=endScreen;endScreen=function(st){if(ON&&!ON.aplicando&&!ON.fim){ON.fim=st;envia()}return o.apply(this,arguments)}}
+// não deixa mexer na vez do oponente
+document.addEventListener('click',e=>{if(!ON||!G||OVER)return;const d=q('duelo');if(!d.classList.contains('on')||!d.contains(e.target))return;if(e.target.closest('#maisBtn,.expl,#pn,.pwi,[data-info],.encT'))return;if(ator()!==ON.me){e.stopPropagation();e.preventDefault()}},true);
+// sair da partida online ao voltar ao menu
+{const o=show;show=function(id){if(ON&&id==='menu')window.onlSair();const r=o.apply(this,arguments);try{botoes()}catch(e){}return r}}
+function botoes(){const a=q('jogar2');if(a&&!q('jogarOn')){const b=document.createElement('button');b.id='jogarOn';b.className=a.className;b.innerHTML=a.classList.contains('mA-i')?'<b>Online</b><small>cada um no seu aparelho</small>':'Jogar online';a.after(b);b.onclick=e=>{e.stopPropagation();abrir()}}
+ const m=q('md2');if(m&&!q('mdOn')){const b=document.createElement('button');b.id='mdOn';b.className=m.className;b.style.cssText=m.getAttribute('style')||'';b.innerHTML='<b>Online</b><small>Cada um no seu aparelho</small>';m.after(b);b.onclick=e=>{e.stopPropagation();abrir()}}}
+setTimeout(()=>{try{botoes()}catch(e){}},600);
+window.__onl={abrir,aplica:(e,v)=>aplica(e,v),snap,get ON(){return ON}};
 })();
 
 /*HX-FIM*/
