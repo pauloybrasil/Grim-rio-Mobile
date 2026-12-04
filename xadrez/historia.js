@@ -824,12 +824,14 @@ function aplica(est,ver,primeira){ON.aplicando=true;try{const prev=G;
   UI.bt=est.bt;UI.dally=!!est.dally;UI.dc=est.dc;UI.sel=-1;UI.mv=[];UI.pm=false;UI.pre=[];UI.acts=[];UI.zc=null;UI.selC=[];H=[];ON.ver=ver;if(est.fim)ON.fim=est.fim;ON.last=snap();
   if(est.fim&&!OVER){OVER=true;render();ON.aplicando=false;try{endScreen(est.fim)}catch(e){}return}
   if(!UI.bt&&!UI.dc&&G.turn===ON.me){ON.aplicando=false;refresh()}else{UI.L=UI.bt?[]:legal(G);render()}
-  if(prev&&prev!==G)requestAnimationFrame(()=>{try{animMove(prev,G);fxExtra(prev,G)}catch(e){}})}finally{ON.aplicando=false;cobre()}}
+  setTimeout(()=>{try{mullConv()}catch(e){}},300);if(prev&&prev!==G)requestAnimationFrame(()=>{try{animMove(prev,G);fxExtra(prev,G)}catch(e){}})}finally{ON.aplicando=false;cobre()}}
 function poll(){if(!ON)return;const me=ON;db().select('ver,estado').eq('codigo',ON.code).gt('ver',ON.ver).maybeSingle().then(({data})=>{if(ON!==me)return;if(data&&data.estado&&data.ver>ON.ver)aplica(data.estado,data.ver)}).catch(()=>{}).finally(()=>{if(ON===me)setTimeout(poll,900)})}
 function inicia(code,me,pw,pb){ON={code,me,ver:0,last:''};window.ONL=ON;MODE='2p';PICK={step:2,w:pw,b:pb,cur:null};startGame();window.P2V=me;H=[];render();envia();poll()}
 window.onlSair=()=>{ON=null;window.ONL=null;const w=q('onW');if(w)w.remove()};
 // sem mulligan no online
-{const o=mullOpen;mullOpen=function(){if(ON){MULL=null;const m=q('mul');if(m)m.remove();return}return o.apply(this,arguments)}}
+// troca de mão: cada um no próprio aparelho; o convidado troca na primeira vez dele
+{const o=mullOpen;mullOpen=function(c){if(ON&&c!==ON.me){MULL=null;const m=q('mul');if(m)m.remove();refresh();return}return o.apply(this,arguments)}}
+function mullConv(){if(!ON||ON.me!=='b'||!G||OVER||G.mlb||MULL||UI.bt||UI.dc||G.turn!=='b')return;G={...G,mlb:1};mullOpen('b')}
 {const o=render;render=function(){const r=o.apply(this,arguments);if(ON){H=[];if(!OVER)envia();cobre()}return r}}
 {const o=endScreen;endScreen=function(st){if(ON&&!ON.aplicando&&!ON.fim){ON.fim=st;envia()}return o.apply(this,arguments)}}
 // não deixa mexer na vez do oponente
