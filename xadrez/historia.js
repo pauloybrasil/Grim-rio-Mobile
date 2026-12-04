@@ -166,7 +166,7 @@ function tutR(k){const pl=RID,c=(typeof CD!=='undefined'&&CD[pl])||{},pm=PM[pl]|
 
 function lutar(i){const f=FLAT[i];HX.run={i,rule:f.rule,opp:f.opp};if(LV0===null)LV0=LV;LV=Math.min(4,f.lv);ME='w';MODE='ai';PICK={step:2,w:f.me||(RID==='duelo'?'verdelia':RID),b:f.opp,cur:null};startGame();
  setTimeout(()=>dia(ACTS[f.ai].n+' · Batalha '+(f.bi+1),f.t+(f.ai===0?' · '+RULE[f.rule]:'')),400)}
-{const o=newGame;newGame=function(pw,pb){const s=o(pw,pb);if(HX.run){const r=HX.run.rule;if(r==='sem'){s.deck=s.deck.filter(c=>c.k==='n');for(const c of['w','b']){const n=s.hand[c].length;s.hand[c]=s.hand[c].filter(x=>x.k==='n');draw(s,c,n-s.hand[c].length)}}if(r==='sem'||r==='mag')s.np={w:1,b:1}}return s}}
+{const o=newGame;newGame=function(pw,pb){const s=o(pw,pb);if(HX.run){HX.run.reg=0;const r=HX.run.rule;if(r==='sem'){s.deck=s.deck.filter(c=>c.k==='n');for(const c of['w','b']){const n=s.hand[c].length;s.hand[c]=s.hand[c].filter(x=>x.k==='n');draw(s,c,n-s.hand[c].length)}}if(r==='sem'||r==='mag')s.np={w:1,b:1}}return s}}
 {const o=endScreen;endScreen=function(st){const r=o.apply(this,arguments);const fim=q('fim');fim.classList.toggle('hxm',!!HX.run);
  if(HX.run){const ganhou=q('fimT').textContent==='Vitória';const i=HX.run.i,f=FLAT[i];
   if(!HX.run.reg){HX.run.reg=1;if(ganhou){P.vit++;if(i===PR())PRset(PR()+1)}else P.der++;salva()}
