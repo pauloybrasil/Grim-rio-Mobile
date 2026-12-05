@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xadrez de Grimório v134</title>
+<title>Xadrez de Grimório v135</title>
 
 
 <style>
@@ -814,7 +814,7 @@ body.review #duelo .dock .actions,body.review #duelo .hint{opacity:.35;pointer-e
 </style>
 <link rel="stylesheet" href="historia.css?v=121">
 <script src="dados-historia.js?v=121"></script>
-<script src="dados-rotas.js?v=134"></script>
+<script src="dados-rotas.js?v=135"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -2071,7 +2071,7 @@ const BTI=(i,ph,w,h)=>RID==='duelo'?'':`url("${IMG('g:referencias/xadrez/batalha
 const preDe=(ai,bi)=>{const a=ACTS[ai];if(a.fin)return bi===0?['F-00','F-'+PRE+'.1']:['F-'+PRE+'.'+(bi+1)];return [bi===0?`${PRE}-${ai+1}.00`:`${PRE}-${ai+1}.${String(bi+1).padStart(2,'0')}`]};
 const posDe=ai=>ACTS[ai].fin?(RID==='duelo'?['F-UD','F-99']:['F-'+PRE,'F-98']):[`${PRE}-${ai+1}.FIM`];
 const RULE={sem:'sem poder',mag:'com mágicas',pod:'com poder do líder',lid:'com poder do líder',tud:'com mágicas e poder'};
-const INV=()=>RID!=='brasao'&&RID!=='duelo'&&HR[RID]&&!!HR[RID].inv,K1=()=>INV()?'lider':'magia',K2=()=>INV()?'magia':'lider';
+const INV=()=>RID!=='brasao'&&RID!=='duelo'&&HR[RID]&&!!HR[RID].inv,INVI=()=>INV()&&!!HR[RID].invimg,K1=()=>INV()?'lider':'magia',K2=()=>INV()?'magia':'lider';
 const atoDe=i=>i>=TOTAL?ACTS.length-1:FLAT[i].ai;
 function resumo(){if(PR()>=TOTAL)return RNOME()+' · história concluída';const f=FLAT[PR()];const a=ACTS[f.ai];return `${RNOME()} · ${a.n} · ${PR()}/${TOTAL}`}
 
@@ -2167,7 +2167,7 @@ function tuDemo(d){if(d==='p1')return mini(['....','..T.','....','.N..']);if(d==
  if(d==='cartas')return `<div class="tu-cs">${['A','J','Q','K'].map(x=>`<span>${x}</span>`).join('')}</div>`;return ''}
 function tutorial(k,done,pl){const L=k==='convidado'?tutG(pl):RID==='brasao'?TUT[k]:tutR(k);let ix=0;const s=tela('tutor',`<div class="tu-bg" id="tuBg"></div><div class="tu-sh"></div><button class="cz-sk tu-sk" id="tuSk">Pular</button><div class="tu-c" id="tuC"></div>`);s.className='scr';show('tutor');
  const fim=()=>{done&&done()};q('tuSk').onclick=fim;
- const pinta=()=>{const L2=L[ix],bg=q('tuBg');const u0=L2.gc?`url("${cartaDe(L2.gc)}")`:L2.img?`url("${TIMG(L2.img)}")`:L2.img0&&S[PRE+((k==='magia')!==INV()?'-1.03':'-1.05')]?BGU(S[PRE+((k==='magia')!==INV()?'-1.03':'-1.05')].i[0]):'';bg.style.backgroundImage=u0;bg.classList.toggle('vz',!u0);
+ const pinta=()=>{const L2=L[ix],bg=q('tuBg');const u0=L2.gc?`url("${cartaDe(L2.gc)}")`:L2.img?`url("${TIMG(L2.img)}")`:L2.img0&&S[PRE+((k==='magia')!==INVI()?'-1.03':'-1.05')]?BGU(S[PRE+((k==='magia')!==INVI()?'-1.03':'-1.05')].i[0]):'';bg.style.backgroundImage=u0;bg.classList.toggle('vz',!u0);
   q('tuC').innerHTML=`<div class="tu-dots">${L.map((_,i)=>`<i class="${i===ix?'on':''}"></i>`).join('')}</div>${L2.tag?`<span class="tu-tag">${L2.tag}</span>`:''}<small>${L2.k}</small><h2>${L2.h}</h2>${L2.demo?tuDemo(L2.demo):''}<p>${L2.p}</p><div class="tu-bt">${ix>0?'<button class="sec" id="tuV">Voltar</button>':''}<button class="primary" id="tuN">${ix<L.length-1?'PRÓXIMO':'ENTENDI'}</button></div>`;
   q('tuN').onclick=()=>{if(ix<L.length-1){ix++;pinta()}else fim()};const v=q('tuV');if(v)v.onclick=()=>{ix--;pinta()};
   q('tuC').classList.remove('in');void q('tuC').offsetWidth;q('tuC').classList.add('in')};pinta()}
@@ -2231,7 +2231,7 @@ window.__czP=(c,fs)=>pausas(c,fs);
 function frases(t){return (t.match(/[^.!?]+[.!?]+["”]?|[^.!?]+$/g)||[t]).map(x=>x.trim()).filter(Boolean)}
 let CZX=null;
 const XI=(i,ph)=>'g:referencias/xadrez/batalhas-v1/'+RID+'-'+String(i+1).padStart(2,'0')+'-'+ph;
-function XB(codes,i,pos){CZX=null;if(RID==='duelo'||i<0||i>=32||!codes||!codes.length)return codes;let im;if(pos)im=[XI(i,'depois')];else{im=[XI(i,'antes')];const f=FLAT[i];if(i>0&&f&&f.bi>0){let d=i-1;if(INV()&&(d===1||d===3))d=4-d;im.unshift(XI(d,'depois'))}}CZX={c:codes[codes.length-1],im};return codes}
+function XB(codes,i,pos){CZX=null;if(RID==='duelo'||i<0||i>=32||!codes||!codes.length)return codes;let im;if(pos)im=[XI(i,'depois')];else{im=[XI(i,'antes')];const f=FLAT[i];if(i>0&&f&&f.bi>0){let d=i-1;if(INVI()&&(d===1||d===3))d=4-d;im.unshift(XI(d,'depois'))}}CZX={c:codes[codes.length-1],im};return codes}
 function cenas(codes,done,tag){const X=CZX;CZX=null;if(CZ)CZ.stop();const s=tela('cena',`<div class="cz" id="cz0"></div><div class="cz" id="cz1"></div><div class="cz-sh"></div><div class="hx-ld" id="czL">CARREGANDO</div>
  <div class="cz-top"><span class="cz-tg" id="czT"></span><button class="cz-sk" id="czS">Pular</button></div>
  <div class="cz-sub" id="czP"></div><div class="cz-pb"><i id="czB"></i></div><div class="cz-pause">${ICO.play}</div><button class="primary cz-go" id="czG">CONTINUAR</button>`);
