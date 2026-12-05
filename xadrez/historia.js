@@ -46,6 +46,7 @@ function setRota(id){if(id!=='brasao'&&!HR[id])id='brasao';RID=id;P.rota=id;ACTS
 setRota(P.rota||'brasao');
 const FBM={VE:'verdelia',OS:'ossario',NX:'nexo',BR:'brasao',BR2:'brasao',UD:'verdelia'};
 const BGU=(f,w,h)=>{const m=f.match(/^(?:F-)?(VE|OS|NX|BR2|UD)/);return `url("${IMG(f,w,h)}")`+(m?`,url("${CARTA(NUMS[FBM[m[1]]]+'-'+FBM[m[1]],w||720,h||1280)}")`:'')};
+const BTI=(i,ph,w,h)=>RID==='duelo'?'':`url("${IMG('g:referencias/xadrez/batalhas-v1/'+RID+'-'+String(i+1).padStart(2,'0')+'-'+ph,w||720,h||1280)}")`;
 const preDe=(ai,bi)=>{const a=ACTS[ai];if(a.fin)return bi===0?['F-00','F-'+PRE+'.1']:['F-'+PRE+'.'+(bi+1)];return [bi===0?`${PRE}-${ai+1}.00`:`${PRE}-${ai+1}.${String(bi+1).padStart(2,'0')}`]};
 const posDe=ai=>ACTS[ai].fin?(RID==='duelo'?['F-UD','F-99']:['F-'+PRE,'F-98']):[`${PRE}-${ai+1}.FIM`];
 const RULE={sem:'sem poder',mag:'com mágicas',pod:'com poder do líder'};
@@ -116,7 +117,7 @@ const MOTIVO=["Skarn, chefe dos Bárbaros, subiu a escadaria e exigiu o Grimóri
 if(window.HXBRF&&MOTIVO.length===33)MOTIVO.splice(30,3,...window.HXBRF.mot);
 function missao(i,ok){const fG=FLAT[i];if(fG&&fG.me&&fG.me!==RID&&RID!=='duelo'&&!P.tu['g:'+fG.me]&&ok!==2){tutorial('convidado',()=>{P.tu['g:'+fG.me]=1;salva();missao(i,2)},fG.me);return}if(ok===2)ok=1;if(!ok&&!fG.me&&RID!=='duelo'){const k=(i>=2&&!TUOK('magia'))?'magia':(i>=4&&!TUOK('lider'))?'lider':null;if(k){tutorial(k,()=>{TUSET(k);salva();missao(i,(k==='lider'||i<4||TUOK('lider'))?1:0)});return}}const f=FLAT[i],a=ACTS[f.ai],cs=preDe(f.ai,f.bi),sc=S[cs[cs.length-1]],img=sc&&sc.i[sc.i.length-1];
  const tag=a.fin?(RID==='duelo'?'Último duelo':['Primeiro rei','Segundo rei','Último rei'][f.bi]):(f.ai===0?RULE[f.rule]:'');
- const s=tela('missao',`<div class="ms-bg" style='background-image:${img?BGU(img,720,1280):"none"}'></div><div class="ms-sh"></div>
+ const s=tela('missao',`<div class="ms-bg" style='background-image:${[BTI(i,'antes'),img?BGU(img,720,1280):''].filter(Boolean).join(',')||'none'}'></div><div class="ms-sh"></div>
  <div class="ms-c"><small>${a.n} · Batalha ${f.bi+1} de ${a.b.length}</small><h2>${f.t}</h2>${tag?`<span class="ms-tg">${tag}</span>`:''}<p>${(RID==='brasao'?MOTIVO:HR[RID].MOT)[i]||''}</p>
  <button class="primary" id="msGo">LUTAR</button><button class="sec" id="msVt">Trilha</button></div>`);
  s.className='scr';show('missao');q('msGo').onclick=()=>lutar(i);q('msVt').onclick=()=>abre('trilha')}
@@ -168,14 +169,14 @@ function lutar(i){const f=FLAT[i];HX.run={i,rule:f.rule,opp:f.opp};if(LV0===null
  setTimeout(()=>dia(ACTS[f.ai].n+' · Batalha '+(f.bi+1),f.t+(f.ai===0?' · '+RULE[f.rule]:'')),400)}
 {const o=newGame;newGame=function(pw,pb){const s=o(pw,pb);if(HX.run){HX.run.reg=0;const r=HX.run.rule;if(r==='sem'){s.deck=s.deck.filter(c=>c.k==='n');for(const c of['w','b']){const n=s.hand[c].length;s.hand[c]=s.hand[c].filter(x=>x.k==='n');draw(s,c,n-s.hand[c].length)}}if(r==='sem'||r==='mag')s.np={w:1,b:1}}return s}}
 {const o=endScreen;endScreen=function(st){const r=o.apply(this,arguments);const fim=q('fim');fim.classList.toggle('hxm',!!HX.run);
- if(HX.run){const ganhou=q('fimT').textContent==='Vitória';const i=HX.run.i,f=FLAT[i];
+ if(HX.run){const ganhou=q('fimT').textContent==='Vitória';const i=HX.run.i,f=FLAT[i];{const fa=q('fArt'),u=fa&&BTI(i,ganhou?'depois':'antes');if(u)fa.style.setProperty('background',u+' 50% 30%/cover no-repeat,#15100d','important');else if(fa)fa.style.removeProperty('background')}
   if(!HX.run.reg){HX.run.reg=1;if(ganhou){P.vit++;if(i===PR())PRset(PR()+1)}else P.der++;salva()}
   let b=q('hxCont');if(!b){b=document.createElement('button');b.id='hxCont';b.className='primary hx-fb';b.style.maxWidth='280px';fim.insertBefore(b,q('denovo'))}
   b.style.display=ganhou?'':'none';b.textContent=i+1>=TOTAL&&ganhou?'VER O FINAL':'CONTINUAR';
   q('denovo').textContent=ganhou?'JOGAR DE NOVO':'TENTAR DE NOVO';q('voltar').textContent='Trilha';
   b.onclick=()=>{vfClear();OVER=true;const fimAto=f.bi===ACTS[f.ai].b.length-1;const seg=()=>{if(i+1<TOTAL&&PR()===i+1){const n=FLAT[i+1];cenas(preDe(n.ai,n.bi),()=>missao(i+1),ACTS[n.ai].n+' · '+n.t)}else{HX.run=null;abre('trilha')}};
    if(fimAto)cenas(posDe(f.ai),()=>{if(ACTS[f.ai].fin){FIMset();salva();HX.run=null;abre('trilha')}else seg()},ACTS[f.ai].n+' · fim');else seg()};
- }else{q('denovo').textContent='REVANCHE';q('voltar').textContent='Menu'}
+ }else{q('denovo').textContent='REVANCHE';q('voltar').textContent='Menu';q('fArt')&&q('fArt').style.removeProperty('background')}
  return r}}
 {const v=q('voltar');const o=v.onclick;v.onclick=function(){if(HX.run){vfClear();OVER=true;HX.run=null;restauraLV();abre('trilha');return}return o&&o.apply(this,arguments)}}
 function restauraLV(){if(LV0!==null){LV=LV0;LV0=null}}
