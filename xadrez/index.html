@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xadrez de Grimório v132</title>
+<title>Xadrez de Grimório v133</title>
 
 
 <style>
@@ -2127,8 +2127,8 @@ function telaTrilha(){let h=topo(RNOME(),RSUB(),'hist')+'<div class="hx-body" id
  s.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>noTrilha(+b.dataset.i));s.querySelectorAll('[data-tu]').forEach(b=>b.onclick=()=>tutorial(b.dataset.tu,()=>abre('trilha')));
  setTimeout(()=>{const c=s.querySelector('.hx-n.cur'),bd=q('trB');if(c&&bd)bd.scrollTop+=c.getBoundingClientRect().top-bd.getBoundingClientRect().top-bd.clientHeight/2},60)}
 function noTrilha(i){if(i>PR()){toast('Vença a batalha anterior para liberar');return}const f=FLAT[i];
- if(i===PR()){cenas(preDe(f.ai,f.bi),()=>missao(i),ACTS[f.ai].n+' · '+f.t);return}
- pop(`<h4>${f.t}</h4><button class="primary" data-o="c">Rever a cena</button><button class="sec" data-o="j">Jogar de novo</button>${f.bi===ACTS[f.ai].b.length-1?'<button class="sec" data-o="f">Rever o fim do ato</button>':''}<button class="sec" data-o="x">Fechar</button>`,o=>{if(o==='c')cenas(preDe(f.ai,f.bi),()=>abre('trilha'),ACTS[f.ai].n);else if(o==='j')missao(i);else if(o==='f')cenas(posDe(f.ai),()=>abre('trilha'),ACTS[f.ai].n)})}
+ if(i===PR()){cenas(XB(preDe(f.ai,f.bi),i,0),()=>missao(i),ACTS[f.ai].n+' · '+f.t);return}
+ pop(`<h4>${f.t}</h4><button class="primary" data-o="c">Rever a cena</button><button class="sec" data-o="j">Jogar de novo</button>${f.bi===ACTS[f.ai].b.length-1?'<button class="sec" data-o="f">Rever o fim do ato</button>':''}<button class="sec" data-o="x">Fechar</button>`,o=>{if(o==='c')cenas(XB(preDe(f.ai,f.bi),i,0),()=>abre('trilha'),ACTS[f.ai].n);else if(o==='j')missao(i);else if(o==='f')cenas(XB(posDe(f.ai),i,1),()=>abre('trilha'),ACTS[f.ai].n)})}
 function pop(html,fn){const d=document.createElement('div');d.className='hx-pop';d.innerHTML=`<div>${html}</div>`;document.body.appendChild(d);d.onclick=e=>{const b=e.target.closest('[data-o]');if(b||e.target===d){d.remove();if(b&&b.dataset.o!=='x')fn(b.dataset.o)}}}
 
 // ---------- batalha da história ----------
@@ -2194,8 +2194,8 @@ function lutar(i){const f=FLAT[i];HX.run={i,rule:f.rule,opp:f.opp};if(LV0===null
   let b=q('hxCont');if(!b){b=document.createElement('button');b.id='hxCont';b.className='primary hx-fb';b.style.maxWidth='280px';fim.insertBefore(b,q('denovo'))}
   b.style.display=ganhou?'':'none';b.textContent=i+1>=TOTAL&&ganhou?'VER O FINAL':'CONTINUAR';
   q('denovo').textContent=ganhou?'JOGAR DE NOVO':'TENTAR DE NOVO';q('voltar').textContent='Trilha';
-  b.onclick=()=>{vfClear();OVER=true;const fimAto=f.bi===ACTS[f.ai].b.length-1;const seg=()=>{if(i+1<TOTAL&&PR()===i+1){const n=FLAT[i+1];cenas(preDe(n.ai,n.bi),()=>missao(i+1),ACTS[n.ai].n+' · '+n.t)}else{HX.run=null;abre('trilha')}};
-   if(fimAto)cenas(posDe(f.ai),()=>{if(ACTS[f.ai].fin){FIMset();salva();HX.run=null;abre('trilha')}else seg()},ACTS[f.ai].n+' · fim');else seg()};
+  b.onclick=()=>{vfClear();OVER=true;const fimAto=f.bi===ACTS[f.ai].b.length-1;const seg=()=>{if(i+1<TOTAL&&PR()===i+1){const n=FLAT[i+1];cenas(XB(preDe(n.ai,n.bi),i+1,0),()=>missao(i+1),ACTS[n.ai].n+' · '+n.t)}else{HX.run=null;abre('trilha')}};
+   if(fimAto)cenas(XB(posDe(f.ai),i,1),()=>{if(ACTS[f.ai].fin){FIMset();salva();HX.run=null;abre('trilha')}else seg()},ACTS[f.ai].n+' · fim');else seg()};
  }else{q('denovo').textContent='REVANCHE';q('voltar').textContent='Menu';q('fArt')&&q('fArt').style.removeProperty('background')}
  return r}}
 {const v=q('voltar');const o=v.onclick;v.onclick=function(){if(HX.run){vfClear();OVER=true;HX.run=null;restauraLV();abre('trilha');return}return o&&o.apply(this,arguments)}}
@@ -2227,7 +2227,10 @@ async function pausas(c,fs){if(CZT[c]&&CZT[c].n===fs.length)return CZT[c];
  const r={n:fs.length,ini:Math.max(0,ini-.1),b:best.map(x=>+x.toFixed(2)),dur};CZT[c]=r;try{localStorage.setItem('xg-czt4',JSON.stringify(CZT))}catch(e){}return r}
 window.__czP=(c,fs)=>pausas(c,fs);
 function frases(t){return (t.match(/[^.!?]+[.!?]+["”]?|[^.!?]+$/g)||[t]).map(x=>x.trim()).filter(Boolean)}
-function cenas(codes,done,tag){if(CZ)CZ.stop();const s=tela('cena',`<div class="cz" id="cz0"></div><div class="cz" id="cz1"></div><div class="cz-sh"></div><div class="hx-ld" id="czL">CARREGANDO</div>
+let CZX=null;
+const XI=(i,ph)=>'g:referencias/xadrez/batalhas-v1/'+RID+'-'+String(i+1).padStart(2,'0')+'-'+ph;
+function XB(codes,i,pos){CZX=null;if(RID==='duelo'||i<0||i>=32||!codes||!codes.length)return codes;let im;if(pos)im=[XI(i,'depois')];else{im=[XI(i,'antes')];const f=FLAT[i];if(i>0&&f&&f.bi>0)im.unshift(XI(i-1,'depois'))}CZX={c:codes[codes.length-1],im};return codes}
+function cenas(codes,done,tag){const X=CZX;CZX=null;if(CZ)CZ.stop();const s=tela('cena',`<div class="cz" id="cz0"></div><div class="cz" id="cz1"></div><div class="cz-sh"></div><div class="hx-ld" id="czL">CARREGANDO</div>
  <div class="cz-top"><span class="cz-tg" id="czT"></span><button class="cz-sk" id="czS">Pular</button></div>
  <div class="cz-sub" id="czP"></div><div class="cz-pb"><i id="czB"></i></div><div class="cz-pause">${ICO.play}</div><button class="primary cz-go" id="czG">CONTINUAR</button>`);
  s.className='scr';show('cena');
@@ -2238,11 +2241,11 @@ function cenas(codes,done,tag){if(CZ)CZ.stop();const s=tela('cena',`<div class="
  q('czG').onclick=e=>{e.stopPropagation();termina()};
  s.onclick=()=>{if(!au||fim)return;if(au.paused){au.play().catch(()=>{});s.classList.remove('pz')}else{au.pause();s.classList.add('pz')}};
  function mostra(f){const a=q('cz'+lay),b=q('cz'+(lay^1));const w=f.startsWith('w:');b.classList.toggle('wd',w);b.style.setProperty('--bg',BGU(f));b.style.backgroundImage=BGU(f);b.classList.remove('kb');void b.offsetWidth;b.classList.add('on','kb');a.classList.remove('on');lay^=1}
- function toca(){const c=codes[ix],sc=S[c];if(!sc){proxima();return}
+ function toca(){const c=codes[ix],sc=S[c];if(!sc){proxima();return}const IM=(X&&X.c===c)?X.im:sc.i;
   q('czT').textContent=tag||'';const fs=frases(sc.t),tot=fs.reduce((x,y)=>x+y.length,0);let acc=0;const cut=fs.map(f=>{const a=acc/tot;acc+=f.length;return a});let tb=null;pausas(c,fs).then(r=>{if(codes[ix]===c)tb=r}).catch(()=>{});
-  sc.i.forEach(f=>{const im=new Image();im.src=IMG(f)});
+  IM.forEach(f=>{const im=new Image();im.src=IMG(f)});
   const nx=codes[ix+1];if(nx&&S[nx])S[nx].i.forEach(f=>{const im=new Image();im.src=IMG(f)});
-  let imgI=-1,frI=-1;mostra(sc.i[0]);imgI=0;q('czL').style.display='none';
+  let imgI=-1,frI=-1;mostra(IM[0]);imgI=0;q('czL').style.display='none';
   au=new Audio(AUD(sc.a||c));au.preload='auto';let dur=Math.max(8,sc.t.length/15),t0=performance.now(),semAudio=false;
   au.onloadedmetadata=()=>{if(isFinite(au.duration))dur=au.duration};
   au.onerror=()=>{semAudio=true;t0=performance.now()};
@@ -2250,7 +2253,7 @@ function cenas(codes,done,tag){if(CZ)CZ.stop();const s=tela('cena',`<div class="
   au.play().catch(()=>{semAudio=true;t0=performance.now()});
   const loop=()=>{const t=semAudio?(performance.now()-t0)/1000:au?au.currentTime:0,p=Math.min(1,t/dur);
    q('czB').style.width=(p*100)+'%';
-   const ni=Math.min(sc.i.length-1,Math.floor(p*sc.i.length));if(ni!==imgI){imgI=ni;mostra(sc.i[ni])}
+   const ni=Math.min(IM.length-1,Math.floor(p*IM.length));if(ni!==imgI){imgI=ni;mostra(IM[ni])}
    let fi=0;if(tb&&!semAudio){for(let k=0;k<tb.b.length;k++)if(t>=tb.b[k])fi=k+1}else for(let k=0;k<cut.length;k++)if(p>=cut[k]-.005)fi=k;if(fi!==frI){frI=fi;q('czP').innerHTML=`<p>${fs[fi]}</p>`}
    if(semAudio&&p>=1){proxima();return}raf=requestAnimationFrame(loop)};
   cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
