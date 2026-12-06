@@ -70,7 +70,8 @@ function jogarMesa(pl,k,rever){const tr=U.trilha(pl),T=H.trilhas[pl],it=H.lista(
   if(tr.cenaVista===k+1&&!rever){mesaHist(pl,k);return;}
   const cs=[];if(k===0)cs.push(T.abre);if(it.primeiraDoAto&&it.atoObj.abre)cs.push(it.atoObj.abre);cs.push(it.m.cena);
   U.cenas(cs,()=>{tr.cenaVista=k+1;U.salva();mesaHist(pl,k);},rot);}
-function mesaHist(pl,k){const tr=U.trilha(pl),T=H.trilhas[pl],it=H.lista(pl)[k];if(!tr.run)tr.run=P.novaRun(pl,'historia');
+function mesaHist(pl,k){const tr=U.trilha(pl),T=H.trilhas[pl],it=H.lista(pl)[k];if(!tr.run){tr.run=P.novaRun(pl,'historia');U.salva();}
+  if(!tr.run.inicial){escolheInicial(tr.run,()=>mesaHist(pl,k),()=>tTrilha(pl));return;}
   const R=tr.run;R.pag=Math.max(R.pag,Math.min(R.pagMax,C.pisoMesa));const foto=JSON.stringify(R);U.salva();
   const volta=()=>{const r=JSON.parse(foto);r.tent=(r.tent||0)+1;tr.run=r;U.salva();};
   U.abrirMesa({R,cfg:{L:it.L,adv:it.m.adv,aposta:it.aposta,campo:it.campo},titulo:it.final?'Final · '+(it.idx+1)+' de 3':'Mesa '+(k+1)+' de 8',dica:true,
@@ -82,18 +83,27 @@ function mesaHist(pl,k){const tr=U.trilha(pl),T=H.trilhas[pl],it=H.lista(pl)[k];
         if(it.m.pos)U.cenas([it.m.pos],segue,it.atoObj.n+' · '+it.atoObj.t);else segue();}
       else{volta();tTrilha(pl);if(res==='derrota')U.toast('A mesa recomeça do início. Seu Grimório volta como estava.',3200);}}});}
 
+// ================= PRIMEIRA RELÍQUIA =================
+// as relíquias são cartas de poder que ficam fora do baralho; a primeira é escolhida aqui, as outras vêm do Mercado
+function escolheInicial(R,fim,volta){const p=D.PL[R.pl],tres=P.embaralha(D.RELIQUIAS.filter(r=>r.pl===R.pl).map(r=>r.id),P.rng(R.seed+77)).slice(0,3);
+  const t=U.tela('inicial',topo('Sua primeira relíquia','Uma carta de poder de '+p.nome)+'<div class="centro" style="justify-content:flex-start;padding-top:8px"><p>As relíquias ficam fora do baralho e mudam as suas jogadas. Escolha uma para começar; as outras você compra no Mercado.</p><div class="ofs tres">'+
+    tres.map(id=>{const r=D.REL[id];return '<button class="of l'+r.letra+'" data-of="'+id+'"><img src="'+U.art.rel(id,300,450)+'" alt="" onerror="this.remove()"><b class="lt">'+U.tipoIco(r.letra)+'</b><span class="nm" style="bottom:7px">'+esc(r.nome)+'</span></button>';}).join('')+'</div></div>',
+    {fundo:U.art.planeta(R.pl,700),reserva:'ui/mesa.webp',mus:'menu',escuro:true});
+  t.onclick=e=>{if(e.target.closest('[data-ir="volta"]')){toque();volta();return;}const b=e.target.closest('.of[data-of]');if(!b)return;toque();const id=b.dataset.of;
+    U.infoRel(id,{botoes:[{txt:'Escolher',cls:'pri',fn:()=>{R.rels.push({id,usado:false,g:0});R.inicial=1;U.descobre(id);Sm.sfx('reliquia');U.salva();fim();}}]});};}
+
 // ================= MERCADO =================
 // o:{R,pool,sub,onSeguir}
 U.mercado=function(o){const R=o.R,rnd=P.rng(R.seed+R.mesa*31+5+(R.tent||0)*7);let of=P.ofertas(R,o.pool,rnd);const levou={};
   function desenha(){const cheio=R.rels.length>=C.maxReliquias,pt=C.precoTroca+of.trocas,pj=P.precoMelhoria(R,of.jogada),jg=D.JOGADAS[of.jogada];
     const t=U.tela('mercado',topo('Mercado',o.sub||'',moedas(R.moedas))+'<div class="rol merc"><h4 style="margin-top:2px">Relíquias à venda</h4><div class="ofs">'+
-      of.rels.map(id=>{const r=D.REL[id],pr=P.precoRel(R,id);return '<button class="of l'+r.letra+(levou[id]?' vend':'')+(R.moedas<pr?' caro':'')+'" data-of="'+id+'"><img loading="lazy" src="'+U.art.rel(id,220,330)+'" alt="" onerror="this.remove()"><b class="lt">'+r.letra+'</b><span class="nm">'+esc(r.nome)+'</span><span class="pc">'+U.ico('moeda')+pr+'</span></button>';}).join('')+'</div>'+
+      of.rels.map(id=>{const r=D.REL[id],pr=P.precoRel(R,id);return '<button class="of l'+r.letra+(levou[id]?' vend':'')+(R.moedas<pr?' caro':'')+'" data-of="'+id+'"><img loading="lazy" src="'+U.art.rel(id,220,330)+'" alt="" onerror="this.remove()"><b class="lt">'+U.tipoIco(r.letra)+'</b><span class="nm">'+esc(r.nome)+'</span><span class="pc">'+U.ico('moeda')+pr+'</span></button>';}).join('')+'</div>'+
       '<h4>Serviços</h4><div class="svc">'+
       '<button class="sv'+(R.moedas<pj?' caro':'')+'" data-s="jog">'+U.ico('sobe')+'<span><b>'+esc(jg.nome)+'</b><em>nível '+(R.niv[of.jogada]+1)+' → '+(R.niv[of.jogada]+2)+'</em><small>'+U.ico('moeda')+pj+'</small></span></button>'+
       '<button class="sv'+(R.moedas<C.precoPaginas||R.pag>=R.pagMax?' caro':'')+'" data-s="pag">'+U.ico('livro')+'<span><b>+'+C.paginasCompra+' páginas</b><em>'+R.pag+' de '+R.pagMax+'</em><small>'+U.ico('moeda')+C.precoPaginas+'</small></span></button>'+
       '<button class="sv'+(R.moedas<pt?' caro':'')+'" data-s="troca">'+U.ico('refazer')+'<span><b>Outras ofertas</b><small>'+U.ico('moeda')+pt+'</small></span></button>'+
       '<button class="sv" data-s="ajuda">'+U.ico('info')+'<span><b>Jogadas</b><em>ver a tabela</em></span></button></div>'+
-      '<h4>Suas relíquias · '+R.rels.length+' de '+C.maxReliquias+'</h4><div class="ofs">'+(R.rels.map((r,i)=>{const d=D.REL[r.id];return '<button class="of l'+d.letra+'" data-meu="'+i+'"><img loading="lazy" src="'+U.art.rel(r.id,220,330)+'" alt="" onerror="this.remove()"><b class="lt">'+d.letra+'</b><span class="nm" style="bottom:6px">'+esc(d.nome)+'</span></button>';}).join('')||'<div class="vazio" style="grid-column:1/-1;padding:10px">Nenhuma ainda.</div>')+'</div></div>'+
+      '<h4>Suas relíquias · '+R.rels.length+' de '+C.maxReliquias+'</h4><div class="ofs">'+(R.rels.map((r,i)=>{const d=D.REL[r.id];return '<button class="of l'+d.letra+'" data-meu="'+i+'"><img loading="lazy" src="'+U.art.rel(r.id,220,330)+'" alt="" onerror="this.remove()"><b class="lt">'+U.tipoIco(d.letra)+'</b><span class="nm" style="bottom:6px">'+esc(d.nome)+'</span></button>';}).join('')||'<div class="vazio" style="grid-column:1/-1;padding:10px">Nenhuma ainda.</div>')+'</div></div>'+
       '<div class="pe"><button class="bt pri" data-ir="segue">Seguir'+U.ico('pular')+'</button></div>',{fundo:U.art.ref('c:ZMER-10',900),reserva:'ui/mesa.webp',mus:'menu',escuro:true});
     t.onclick=e=>{const b=e.target.closest('[data-of],[data-s],[data-meu],[data-ir]');if(!b)return;toque();
       if(b.dataset.of){const id=b.dataset.of,pr=P.precoRel(R,id),nota=cheio?'Sem espaço: venda uma relíquia antes.':R.moedas<pr?'Faltam moedas.':'';
@@ -115,24 +125,26 @@ function advLivre(R,n){const rnd=P.rng(R.seed+n*977+3),outros=D.PLANETAS.filter(
   return{nome:chefe?'Campeão de '+p.nome:(rnd()<.500?p.povo:p.viz)+' de '+p.nome,pl:p.id,rels:ids,chefe:chefe?1:0};}
 function tLivre(){const L=U.S.livre,run=L.run;
   const cards=D.PLANETAS.map(p=>{const ok=U.liberado(p.id),m=L.pl[p.id];return '<button class="pcard'+(ok?'':' tr')+'" data-pl="'+p.id+'"><img loading="lazy" src="'+U.art.planeta(p.id,200)+'" alt="" onerror="this.remove()">'+(ok?(m?'<span class="pr">'+U.ico('trofeu')+m+'</span>':''):'<span class="pr">'+U.ico('cadeado')+'</span>')+'<span class="tx"><b>'+U.np(p.naipe)+esc(p.nome)+'</b></span></button>';}).join('');
-  const t=U.tela('livre',topo('Mesa Livre','Mesas sem fim · recorde '+L.melhor)+'<div class="rol">'+(run?'<div class="fbts" style="margin:0 0 14px"><button class="bt pri" data-ir="cont">'+U.ico('jogar')+'Continuar · Mesa '+run.n+' · '+esc(D.PL[run.R.pl].nome)+'</button></div>':'')+'<div class="cartoes c4">'+cards+'</div></div>',
+  const dois=r=>r.R.bar===2?' · 2 baralhos':'';
+  const t=U.tela('livre',topo('Mesa Livre','Mesas sem fim · recorde '+L.melhor)+'<div class="rol">'+(run?'<div class="fbts" style="margin:0 0 14px"><button class="bt pri" data-ir="cont">'+U.ico('jogar')+'Continuar · Mesa '+run.n+' · '+esc(D.PL[run.R.pl].nome)+dois(run)+'</button></div>':'')+'<div class="cartoes c4">'+cards+'</div></div>',
    {fundo:U.art.ref('u:04',900),reserva:'ui/mesa.webp',mus:'menu',escuro:true});
   t.onclick=e=>{const b=e.target.closest('[data-ir],[data-pl]');if(!b)return;toque();
     if(b.dataset.ir==='volta'){tInicio();return;}if(b.dataset.ir==='cont'){mesaLivre();return;}
     const pl=b.dataset.pl;if(!U.liberado(pl)){U.infoPlaneta(pl,{nota:U.comoLibera(pl)});return;}
-    const comeca=()=>{U.S.livre.run={R:P.novaRun(pl,'livre'),n:1};U.salva();mesaLivre();};
-    U.infoPlaneta(pl,{nota:L.pl[pl]?'Seu recorde com este planeta: '+L.pl[pl]+' mesas.':'',botoes:[{txt:U.ico('jogar')+'Jogar',cls:'pri',fn:()=>{if(run)U.confirma('Começar outra mesa livre? A que está em andamento (Mesa '+run.n+') será encerrada.','Começar',comeca);else comeca();}}]});};}
-function mesaLivre(){const L=U.S.livre.run;if(!L){tLivre();return;}const R=L.R,n=L.n,adv=advLivre(R,n),foto=JSON.stringify(R);
+    const comeca=q=>{const vai=()=>{U.S.livre.run={R:P.novaRun(pl,'livre',undefined,q),n:1};U.salva();mesaLivre();};if(run)U.confirma('Começar outra mesa livre? A que está em andamento (Mesa '+run.n+') será encerrada.','Começar',vai);else vai();};
+    U.infoPlaneta(pl,{nota:(L.pl[pl]?'Seu recorde com este planeta: '+L.pl[pl]+' mesas. ':'')+'Com 2 baralhos são 104 cartas juntas: saem mais trincas e Conselhos, e dá para fazer a Quina (5 cartas iguais).',
+      botoes:[{txt:U.ico('cartas')+'1 baralho',cls:'pri',fn:()=>comeca(1)},{txt:U.ico('cartas')+'2 baralhos',fn:()=>comeca(2)}]});};}
+function mesaLivre(){const L=U.S.livre.run;if(!L){tLivre();return;}if(!L.R.inicial){escolheInicial(L.R,mesaLivre,tLivre);return;}const R=L.R,n=L.n,adv=advLivre(R,n),foto=JSON.stringify(R);
   U.abrirMesa({R,cfg:{L:n,adv,aposta:n>=C.apostaDe,campo:n>=C.campoDe},titulo:'Mesa Livre · '+n,dica:true,
     onFim:res=>{const S=U.S;
       if(res==='vitoria'){L.n=n+1;S.livre.melhor=Math.max(S.livre.melhor,n);S.livre.pl[R.pl]=Math.max(S.livre.pl[R.pl]||0,n);U.salva();
         U.mercado({R,pool:D.RELIQUIAS.map(r=>r.id),sub:'Mesa '+n+' vencida',onSeguir:()=>{U.salva();mesaLivre();}});}
-      else if(res==='derrota'){S.livre.run=null;U.salva();fimLivre(R.pl,n-1);}
+      else if(res==='derrota'){S.livre.run=null;U.salva();fimLivre(R.pl,n-1,R.bar);}
       else{const r=JSON.parse(foto);r.tent=(r.tent||0)+1;L.R=r;U.salva();tLivre();}}});}
-function fimLivre(pl,venceu){const S=U.S,t=U.tela('fimlivre','<div class="centro"><div>'+U.selo(pl,'g')+'</div><h2 style="font-size:24px;color:var(--gold2)">'+venceu+(venceu===1?' mesa vencida':' mesas vencidas')+'</h2>'+
-   '<p>'+esc(D.PL[pl].nome)+' · recorde deste planeta: '+(S.livre.pl[pl]||0)+' · seu recorde geral: '+S.livre.melhor+'</p>'+
+function fimLivre(pl,venceu,bar){const S=U.S,t=U.tela('fimlivre','<div class="centro"><div>'+U.selo(pl,'g')+'</div><h2 style="font-size:24px;color:var(--gold2)">'+venceu+(venceu===1?' mesa vencida':' mesas vencidas')+'</h2>'+
+   '<p>'+esc(D.PL[pl].nome)+(bar===2?' · 2 baralhos':'')+' · recorde deste planeta: '+(S.livre.pl[pl]||0)+' · seu recorde geral: '+S.livre.melhor+'</p>'+
    '<div class="fbts" style="width:100%;max-width:320px"><button class="bt" data-ir="volta">Sair</button><button class="bt pri" data-ir="de novo">'+U.ico('refazer')+'De novo</button></div></div>',{fundo:U.art.planeta(pl,700),reserva:'ui/mesa.webp',mus:'menu'});
-  t.onclick=e=>{const b=e.target.closest('[data-ir]');if(!b)return;toque();if(b.dataset.ir==='volta')tLivre();else{U.S.livre.run={R:P.novaRun(pl,'livre'),n:1};U.salva();mesaLivre();}};}
+  t.onclick=e=>{const b=e.target.closest('[data-ir]');if(!b)return;toque();if(b.dataset.ir==='volta')tLivre();else{U.S.livre.run={R:P.novaRun(pl,'livre',undefined,bar),n:1};U.salva();mesaLivre();}};}
 
 // ================= ONLINE =================
 let ON=null;
@@ -149,7 +161,7 @@ function onPlaneta(){const cards=D.PLANETAS.filter(p=>U.liberado(p.id)).map(p=>'
     U.infoPlaneta(pl,{botoes:[{txt:'Escolher',cls:'pri',fn:()=>{ON.pl=pl;onRels();}}]});};}
 function onRels(){const pool=P.embaralha(D.RELIQUIAS.filter(D.relOnline).map(r=>r.id),P.rng((Math.random()*2**31)|0)).slice(0,6);let esc3=[];
   const t=U.tela('onrel',topo('Suas relíquias','Escolha 3 · segure para ler')+'<div class="rol merc esc5"><div class="ofs" id="orOf"></div></div><div class="pe"><button class="bt pri" id="orOk" disabled>Pronto · 0 de 3</button></div>',{escuro:true});
-  const des=()=>{q('#orOf',t).innerHTML=pool.map(id=>{const r=D.REL[id];return '<button class="of l'+r.letra+(esc3.includes(id)?' sel':'')+'" data-of="'+id+'"><img loading="lazy" src="'+U.art.rel(id,220,330)+'" alt="" onerror="this.remove()"><b class="lt">'+r.letra+'</b><span class="nm" style="bottom:6px">'+esc(r.nome)+'</span></button>';}).join('');
+  const des=()=>{q('#orOf',t).innerHTML=pool.map(id=>{const r=D.REL[id];return '<button class="of l'+r.letra+(esc3.includes(id)?' sel':'')+'" data-of="'+id+'"><img loading="lazy" src="'+U.art.rel(id,220,330)+'" alt="" onerror="this.remove()"><b class="lt">'+U.tipoIco(r.letra)+'</b><span class="nm" style="bottom:6px">'+esc(r.nome)+'</span></button>';}).join('');
     const b=q('#orOk',t);b.disabled=esc3.length!==3;b.textContent='Pronto · '+esc3.length+' de 3';};
   U.segura(t,'.of[data-of]',el=>U.infoRel(el.dataset.of));
   t.onclick=e=>{if(e.target.closest('[data-ir="volta"]')){toque();onPlaneta();return;}if(e.target.closest('#orOk')){toque();ON.rels=esc3.slice();if(ON.papel==='casa')onCria();else onEntra();return;}
@@ -182,8 +194,8 @@ function tColecao(){const S=U.S,tot=D.RELIQUIAS.length,tem=D.RELIQUIAS.filter(r=
     D.PLANETAS.map(p=>{const l=D.RELIQUIAS.filter(r=>r.pl===p.id),n=l.filter(r=>S.col.rel[r.id]).length;return '<div class="grp"><h4>'+U.np(p.naipe)+esc(p.nome)+'<small>'+n+' de '+l.length+'</small></h4><div class="grd">'+l.map(r=>U.rel(r.id,{w:100,cls:S.col.rel[r.id]?'':'nv'})).join('')+'</div></div>';}).join('');}
   else if(abaCol==='pl'){const ab=D.PLANETAS.filter(p=>U.liberado(p.id)).length;corpo='<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--gold2)"><span>Planetas na Mesa Livre</span><b>'+ab+' de 16</b></div><div class="prog"><i style="width:'+(ab/16*100)+'%"></i></div><div class="cartoes c4">'+
     D.PLANETAS.map(p=>'<button class="pcard'+(U.liberado(p.id)?'':' tr')+'" data-pl="'+p.id+'"><img loading="lazy" src="'+U.art.planeta(p.id,200)+'" alt="" onerror="this.remove()"><span class="tx"><b>'+U.np(p.naipe)+esc(p.nome)+'</b></span></button>').join('')+'</div>';}
-  else{const fez=D.JOGADAS.filter((_,i)=>S.col.jog[i]).length;corpo='<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--gold2)"><span>Jogadas feitas</span><b>'+fez+' de 9</b></div><div class="prog"><i style="width:'+(fez/9*100)+'%"></i></div><table class="jg">'+
-    D.JOGADAS.map((j,i)=>({j,i})).reverse().map(({j,i})=>'<tr'+(S.col.jog[i]?'':' style="opacity:.45"')+'><td>'+esc(j.nome)+'<small>'+esc(j.ex)+(j.chance==='sempre'?' · sempre dá para fazer':' · aparece em '+j.chance+' das mãos')+'</small></td><td class="f">'+j.f+'</td><td style="color:var(--mut)">×</td><td class="m">'+j.m+'</td><td style="text-align:right;font-weight:800;color:#ffe9a8">'+(S.col.jog[i]||'—')+'</td></tr>').join('')+'</table><p style="font-size:12px;color:var(--mut);margin-top:10px">A última coluna é o seu maior golpe com cada jogada.</p>';}
+  else{const fez=D.JOGADAS.filter((_,i)=>S.col.jog[i]).length;corpo='<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--gold2)"><span>Jogadas feitas</span><b>'+fez+' de '+D.JOGADAS.length+'</b></div><div class="prog"><i style="width:'+(fez/D.JOGADAS.length*100)+'%"></i></div><table class="jg">'+
+    D.JOGADAS.map((j,i)=>({j,i})).reverse().map(({j,i})=>'<tr'+(S.col.jog[i]?'':' style="opacity:.45"')+'><td>'+esc(j.nome)+'<small>'+esc(j.ex)+(j.c1==='sempre'?' · sempre dá para fazer':/^\d/.test(j.c1)?' · aparece em '+j.c1+' das mãos':' · '+j.c1+' ou com 2 baralhos')+'</small></td><td class="f">'+j.f+'</td><td style="color:var(--mut)">×</td><td class="m">'+j.m+'</td><td style="text-align:right;font-weight:800;color:#ffe9a8">'+(S.col.jog[i]||'—')+'</td></tr>').join('')+'</table><p style="font-size:12px;color:var(--mut);margin-top:10px">A última coluna é o seu maior golpe com cada jogada. As chances valem para o baralho completo de 52 cartas.</p>';}
   const t=U.tela('colecao',topo('Coleção','História: '+U.mesasFeitas()+' de 44 mesas · '+U.trilhasFim()+' de 4 trilhas')+'<div class="abas"><button data-aba="rel" class="'+(abaCol==='rel'?'on':'')+'">Relíquias</button><button data-aba="pl" class="'+(abaCol==='pl'?'on':'')+'">Planetas</button><button data-aba="jog" class="'+(abaCol==='jog'?'on':'')+'">Jogadas</button></div><div class="rol">'+corpo+'</div>',{fundo:U.art.ref('u:09',900),reserva:'ui/mesa.webp',mus:'menu',escuro:true});
   t.onclick=e=>{const b=e.target.closest('[data-ir],[data-aba],[data-rel],[data-pl]');if(!b)return;toque();
     if(b.dataset.ir==='volta')tInicio();else if(b.dataset.aba){abaCol=b.dataset.aba;tColecao();}
@@ -217,12 +229,12 @@ function tAjustes(){const S=U.S,c=S.cfg,p=N.perfil&&N.perfil();
 
 // ================= PARTIDA =================
 async function aoEntrar(){const d=await N.baixar();
-  if(d&&d.progresso&&d.progresso.v===1&&(d.pontos||0)>U.pontos()){const cfg=U.S.cfg;d.progresso.cfg=cfg;try{localStorage.setItem('pkg_v1',JSON.stringify(d.progresso));}catch(e){}U.recarrega();U.toast('Progresso da sua conta carregado.',2600);}
+  if(d&&d.progresso&&(d.progresso.v===1||d.progresso.v===2)&&(d.pontos||0)>U.pontos()){const cfg=U.S.cfg;d.progresso.cfg=cfg;U.grava(d.progresso);U.recarrega();U.toast('Progresso da sua conta carregado.',2600);}
   else U.nuvem();
   if(U.atual==='inicio')tInicio();else if(U.atual==='ranking')tRanking();else if(U.atual==='ajustes')tAjustes();}
 function partida(){Sm.inicia(U.S.cfg);
   if(N&&N.inicia)N.inicia((u,novo)=>{if(novo)aoEntrar();else if(!u&&(U.atual==='ranking'||U.atual==='ajustes'||U.atual==='inicio'))({ranking:tRanking,ajustes:tAjustes,inicio:tInicio})[U.atual]();});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)try{localStorage.setItem('pkg_v1',JSON.stringify(U.S));}catch(e){}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&U.S)U.grava();});
   try{history.pushState({pk:1},'');G.addEventListener('popstate',()=>{history.pushState({pk:1},'');if(q('#folha.on')){U.fechaFolha();return;}const b=q('#telas [data-ir="volta"]')||q('#mSair');if(b)b.click();});}catch(e){}
   tInicio();}
 U.inicio=tInicio;

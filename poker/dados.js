@@ -2,7 +2,7 @@
 // Tudo que é número de equilíbrio fica aqui, para ajustar sem mexer no motor.
 (function(G){
 const D={};
-D.VERSAO='v1-mesa-dos-quatro';
+D.VERSAO='v2-baralho-completo';
 
 // ---------- números gerais ----------
 D.CFG={
@@ -26,7 +26,7 @@ D.CFG={
   mesaAtk:[6,7,8,10,12,13,15,18],
   crescePag:1.3, cresceAtk:2,
   apostaDe:3, campoDe:5, // mesa em que cada regra entra na história
-  onlinePaginas:100, onlineDiv:15, onlineNivel:4
+  onlinePaginas:100, onlineDiv:10, onlineNivel:4
 };
 
 // ---------- naipes ----------
@@ -39,18 +39,24 @@ D.NAIPES={
 D.ORDEM_NAIPES=['C','O','E','P'];
 
 // ---------- jogadas (da mais fraca para a mais forte) ----------
-// chance = quanto aparece nas 8 cartas iniciais do baralho de 36 (400 mil mãos sorteadas)
+// baralho completo de 52 cartas (2 a 10, Valete, Dama, Rei e Ás). Valores no padrão do jogo de referência.
+// chance = em 8 cartas, com que frequência dá para montar a jogada (400 mil mãos sorteadas): c1 com 1 baralho, c2 com 2 baralhos juntos
 D.JOGADAS=[
-  {nome:'Carta Solta',   f:5,  m:1, chance:'sempre', ex:'a carta mais alta'},
-  {nome:'Dupla',         f:10, m:2, chance:'97%',    ex:'2 cartas do mesmo número'},
-  {nome:'Duas Duplas',   f:20, m:2, chance:'70%',    ex:'2 pares'},
-  {nome:'Trinca',        f:30, m:3, chance:'23%',    ex:'3 cartas do mesmo número'},
-  {nome:'Fileira',       f:30, m:3, chance:'21%',    ex:'5 números seguidos'},
-  {nome:'Casa Cheia',    f:40, m:4, chance:'16%',    ex:'uma trinca e um par'},
-  {nome:'Estandarte',    f:50, m:5, chance:'5%',     ex:'5 cartas do mesmo naipe'},
-  {nome:'Conselho',      f:60, m:7, chance:'1%',     ex:'4 cartas do mesmo número'},
-  {nome:'Fileira Real',  f:100,m:8, chance:'0,3%',   ex:'5 seguidas do mesmo naipe'}
+  {nome:'Carta Solta',   f:5,  m:1, c1:'sempre', c2:'sempre', ex:'a carta mais alta'},
+  {nome:'Dupla',         f:10, m:2, c1:'89%',    c2:'92%',    ex:'2 cartas iguais'},
+  {nome:'Duas Duplas',   f:20, m:2, c1:'44%',    c2:'49%',    ex:'2 pares'},
+  {nome:'Trinca',        f:30, m:3, c1:'12%',    c2:'18%',    ex:'3 cartas iguais'},
+  {nome:'Fileira',       f:30, m:4, c1:'10%',    c2:'9%',     ex:'5 cartas seguidas (o Ás fecha em cima ou embaixo)'},
+  {nome:'Estandarte',    f:35, m:4, c1:'7%',     c2:'9%',     ex:'5 cartas do mesmo naipe'},
+  {nome:'Casa Cheia',    f:40, m:4, c1:'6%',     c2:'10%',    ex:'uma trinca e um par'},
+  {nome:'Conselho',      f:60, m:7, c1:'0,3%',   c2:'1,2%',   ex:'4 cartas iguais'},
+  {nome:'Fileira Real',  f:100,m:8, c1:'0,1%',   c2:'0,1%',   ex:'5 seguidas do mesmo naipe'},
+  {nome:'Quina',         f:120,m:12,c1:'só com miragem', c2:'0,04%', ex:'5 cartas iguais'}
 ];
+// nome e letra das cartas altas
+D.LETRA={11:'J',12:'Q',13:'K',14:'A'};
+D.NOME_CARTA={11:'Valete',12:'Dama',13:'Rei',14:'Ás'};
+D.nomeCarta=n=>D.NOME_CARTA[n]||String(n);
 
 // ---------- os 16 planetas ----------
 // cp = classe principal, cs = classe vizinha (códigos das artes), num = número das lâminas
@@ -60,7 +66,7 @@ D.PLANETAS=[
  {id:'aurea',    nome:'Áurea',    num:'02',naipe:'C',cp:'CANJ',cs:'ZAUR',povo:'Anjos',viz:'Caídos',
   poder:'Bênção de Áurea',ptxt:'Seu Grimório tem 30 páginas a mais.'},
  {id:'brasao',   nome:'Brasão',   num:'03',naipe:'E',cp:'CGUE',cs:'ZBRA',povo:'Guerreiros',viz:'Bárbaros',
-  poder:'Formação',ptxt:'Cada carta que pontua ganha +6 fichas se houver outra do mesmo número na jogada.'},
+  poder:'Formação',ptxt:'Cada carta que pontua ganha +6 fichas se houver outra igual a ela (mesmo número ou mesma figura) na jogada.'},
  {id:'feralia',  nome:'Ferália',  num:'04',naipe:'E',cp:'CFER',cs:'ZFER',povo:'Animais',viz:'Insetoides',
   poder:'Matilha',ptxt:'Cada carta que pontua ganha +3 fichas se houver outra da mesma cor na jogada.'},
  {id:'nexo',     nome:'Nexo',     num:'05',naipe:'O',cp:'CCIB',cs:'ZNEX',povo:'Ciborgues',viz:'Mutantes',
@@ -114,7 +120,9 @@ D.REGRA_TXT={
 
 // ---------- as 128 relíquias ----------
 // [classe, letra, nome, texto, passivos, uso, regra do adversário]
-// letra: A = Talismã (uso, 1 vez por mesa) · J = Artefato (sempre ligado) · Q = Feitiço (uso, 1 vez por mesa) · K = Grimório (sempre ligado)
+// As relíquias são cartas de poder que ficam FORA do baralho (o Ás, o Valete, a Dama e o Rei agora são cartas de jogar).
+// A letra aqui é só o código interno do tipo (vem das artes dos outros jogos); na tela aparece o tipo, nunca a letra:
+// A = Talismã (uso, 1 vez por mesa) · J = Artefato (sempre ligado) · Q = Feitiço (uso, 1 vez por mesa) · K = Grimório (sempre ligado)
 // passivos: {k,v,per,se,max} · uso: {k,...} · o motor (motor.js) lê estes códigos
 const R=[
 // 01 Verdélia · Anões e Elfas — vida e cura
@@ -124,7 +132,7 @@ const R=[
 ['CELF','K','Crônica das Raízes','+1 no multiplicador para cada 25 páginas do seu Grimório.',[{k:'M',v:1,per:'pag25'}],null,['pag',30]],
 // 02 Orcs — força bruta
 ['ZVER','A','Golpe Duplo','Nesta rodada, as cartas que pontuam valem o dobro de fichas.',null,{k:'dobro'},['atk',2]],
-['ZVER','J','Machado de Guerra','+3 no multiplicador em Trinca, Casa Cheia e Conselho.',[{k:'M',v:3,se:'j:3,5,7'}],null,['atk',3]],
+['ZVER','J','Machado de Guerra','+3 no multiplicador em Trinca, Casa Cheia, Conselho e Quina.',[{k:'M',v:3,se:'j:3,6,7,9'}],null,['atk',3]],
 ['ZVER','Q','Devorar','Destrói até 3 cartas escolhidas: +1 no multiplicador por carta até o fim da mesa.',null,{k:'devora',v:1,n:3},['furia']],
 ['ZVER','K','Grito de Guerra','Cada vez que você perde páginas, +1 no multiplicador até o fim da mesa.',[{k:'CRESCE',alvo:'M',v:1,quando:'dano_recebido'}],null,['furia']],
 // 03 Áurea · Anjos — proteção
@@ -163,7 +171,7 @@ const R=[
 ['CHUM','Q','Ordem do General','Nesta rodada, +12 fichas por carta que pontua.',null,{k:'fichas_carta',v:12},['atk',2]],
 ['CHUM','K','União das Nações','+1 no multiplicador por naipe diferente entre as cartas que pontuam.',[{k:'M',v:1,per:'naipes'}],null,['pag',25]],
 // 10 Rebeldes — explosões
-['ZTER','A','Detonar','Destrói até 2 cartas escolhidas: cada uma causa 3 de dano por nível, vezes o número da carta.',null,{k:'detona',v:3,n:2},['explode',10]],
+['ZTER','A','Detonar','Destrói até 2 cartas escolhidas: cada uma causa 3 de dano por nível, vezes as fichas da carta.',null,{k:'detona',v:3,n:2},['explode',10]],
 ['ZTER','J','Granada','Cada carta que você descarta causa 3 de dano por nível da mesa.',[{k:'FLAG',f:'granada',v:3}],null,['espinho',1]],
 ['ZTER','Q','Carro-Bomba','Descarta todas as cartas não escolhidas: 6 de dano por nível para cada uma.',null,{k:'bomba',v:6},['explode',12]],
 ['ZTER','K','Campo Minado','Toda vez que o adversário ataca, ele perde 8 páginas por nível da mesa.',[{k:'FLAG',f:'minas',v:8}],null,['espinho',2]],
@@ -214,7 +222,7 @@ const R=[
 ['CMAG','K','Biblioteca de Arcânia','Cada relíquia usada na mesa dá +1 no multiplicador e +10 fichas até o fim da mesa.',[{k:'M',v:1,per:'usadas'},{k:'F',v:10,per:'usadas'}],null,['mao',-1]],
 // 20 Bruxos — o adversário como arma
 ['ZARC','A','Mau-Olhado','6 de dano por nível para cada uma das 5 cartas do adversário.',null,{k:'dano',v:30},['veneno',1]],
-['ZARC','J','Boneco de Vodu','Se a sua jogada tiver uma carta do mesmo número de uma carta aberta do adversário, o multiplicador dobra.',[{k:'X',v:2,se:'vodu'}],null,['prende']],
+['ZARC','J','Boneco de Vodu','Se a sua jogada tiver uma carta igual (mesmo número ou figura) a uma carta aberta do adversário, o multiplicador dobra.',[{k:'X',v:2,se:'vodu'}],null,['prende']],
 ['ZARC','Q','Inveja','Nesta rodada, se a jogada do adversário for mais forte, você usa as fichas e o multiplicador da jogada dele.',null,{k:'inveja'},['rouba']],
 ['ZARC','K','Caldeirão da Bruxa','No fim de cada rodada, as cartas que sobraram na mão ganham +1 ficha para sempre.',[{k:'FLAG',f:'caldeirao'}],null,['bloq','P']],
 // 21 Ossário · Necromantes — cemitério

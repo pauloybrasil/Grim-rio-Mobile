@@ -151,6 +151,11 @@ U.abrirMesa=function(o){
       U.fechaFolha();if(a==='s'){const ev=P.apostar(R,M,v);if(ev){V.moedas=R.moedas;dTopo();dChips();Sm.sfx('moeda',.700);}}};}
   function infoAdv(){if(on){U.infoPlaneta(on.adv.pl);return;}const p=D.PL[A.pl],regras=A.rels.map(id=>'<div class="regra">'+U.rel(id,{w:80,cls:M.anulada?'anul':''})+'<span>'+esc(D.regraTxt(id))+'</span></div>').join('');
     U.folha('<div class="painel" style="border:0;background:none;box-shadow:none;padding:0;max-width:none"><h3>'+esc(A.nome)+'</h3><p>'+U.np(p.naipe)+' '+esc(p.nome)+' · Grimório de '+A.pagMax+' páginas · golpe '+A.atk+'</p>'+(regras||'<p style="color:var(--mut)">Sem relíquia nesta mesa.</p>')+'</div>');}
+  // o baralho aberto: o que ainda pode ser comprado (as apagadas já saíram)
+  function verBaralho(){const cont={};M.deck.forEach(c=>{const k=c.s+c.n;cont[k]=(cont[k]||0)+1;});const ordem=[14,13,12,11,10,9,8,7,6,5,4,3,2];
+    let h='<h3 style="font-size:17px;color:var(--gold2)">Seu baralho</h3><p style="font-family:var(--txf);font-size:14px;margin:6px 0 10px;color:var(--txt)">Restam '+M.deck.length+' de '+(52*(R.bar||1))+' cartas para comprar. As apagadas já saíram.</p><div class="bv">';
+    for(const s of ['C','O','E','P'])h+='<div class="bvl c'+s+'">'+U.np(s)+ordem.map(n=>{const k=cont[s+n]||0;return'<i class="'+(k?'':'z')+'">'+U.rotulo(n)+(k>1?'<sup>'+k+'</sup>':'')+'</i>';}).join('')+'</div>';
+    h+='</div><p class="adv" style="font-size:12.500px;color:var(--mut);margin-top:10px">Na sua mão: '+M.mao.length+' · No cemitério: '+M.descarte.length+'. As cartas do cemitério voltam para o baralho quando ele acaba.</p>';U.folha(h);}
   function cartaPorId(id){return V.mao.find(c=>c.id===id)||V.jogo.find(c=>c.id===id)||null;}
 
   // ---------- começo e fim ----------
@@ -161,9 +166,9 @@ U.abrirMesa=function(o){
       '<p>'+U.np(p.naipe)+' '+esc(p.nome)+(on?'':' · '+A.pagMax+' páginas · golpe '+A.atk)+'</p>'+regras+'<div class="dica">Toque para começar</div></div>',async()=>{fechaOver();Sm.sfx('livro',.700);
       for(const e of ini.ev)if(e.t==='info'){faixa(e.txt);await U.dorme(1000);}
       if(o.dica&&!U.S.visto.dica)await dicas();ocupado=false;dBotoes();});}
-  function dicas(){return new Promise(fim=>{const P4=[['cartas','Toque nas cartas para montar uma jogada. Pares, trincas e sequências valem mais.'],['jogar','Jogar: fichas × multiplicador viram páginas arrancadas do Grimório dele.'],['trocar','Uma vez por rodada, você pode Trocar cartas ou virar Escudo contra o golpe dele.'],['info','Zere as páginas dele em até '+C.rodadas+' rodadas. Segure o dedo em qualquer coisa para ler.']];let k=0;
-    const mostra=()=>{const cx=U.folha('<div class="leg" style="margin:0"><div>'+U.ico(P4[k][0])+'<span style="font-size:16px">'+P4[k][1]+'</span></div></div><div class="fbts"><button class="bt pri" data-a="s">'+(k<3?'Seguir':'Jogar')+'</button></div>',{fixa:true});
-      cx.onclick=e=>{if(!e.target.closest('[data-a]'))return;k++;if(k<4)mostra();else{U.fechaFolha();U.S.visto.dica=1;U.salva();fim();}};};mostra();});}
+  function dicas(){return new Promise(fim=>{const PS=[['cartas','Toque nas cartas para montar uma jogada. Duplas, trincas e fileiras valem mais. O baralho vai do 2 ao Ás.'],['jogar','Jogar: fichas × multiplicador viram páginas arrancadas do Grimório dele.'],['trocar','Uma vez por rodada, você pode Trocar cartas ou virar Escudo contra o golpe dele.'],['amuleto','Relíquias são cartas de poder que ficam fora do baralho. As de marca azul você toca para usar; as douradas valem sempre.'],['info','Zere as páginas dele em até '+C.rodadas+' rodadas. Segure o dedo em qualquer coisa para ler.']];let k=0;
+    const mostra=()=>{const cx=U.folha('<div class="leg" style="margin:0"><div>'+U.ico(PS[k][0])+'<span style="font-size:16px">'+PS[k][1]+'</span></div></div><div class="fbts"><button class="bt pri" data-a="s">'+(k<PS.length-1?'Seguir':'Jogar')+'</button></div>',{fixa:true});
+      cx.onclick=e=>{if(!e.target.closest('[data-a]'))return;k++;if(k<PS.length)mostra();else{U.fechaFolha();U.S.visto.dica=1;U.salva();fim();}};};mostra();});}
   function verMesa(volta){fechaOver();const b=document.createElement('button');b.className='bt pri verMesa';b.innerHTML='Continuar';tela.appendChild(b);b.onclick=()=>{b.remove();volta();};}
   function fim(){ocupado=true;dBotoes();U.fechaFolha();
     if(M.fim==='vitoria'){const pr=P.premio(R,M);if(pr.saque)U.descobre(pr.saque);const extra=o.extraVitoria?o.extraVitoria(pr)||[]:[];Sm.musica('vitoria');Sm.sfx('livro');
@@ -213,7 +218,7 @@ U.abrirMesa=function(o){
     if(t.closest('#cCampo')){U.toast(D.NAIPES[V.campo].nome+' em alta: +'+C.campo.bom+' fichas por carta. '+D.NAIPES[P.rivalDe(V.campo)].nome+': '+C.campo.ruim+'.',3200);return;}
     if(t.closest('#mInfo')){U.ajuda(R,{aposta:M.cfg.aposta&&!on,campo:M.cfg.campo});return;}
     if(t.closest('#mSair')){U.confirma(on?'Sair da partida? O amigo vence.':'Sair desta mesa? Ela recomeça do início quando você voltar.','Sair',()=>{if(on&&!acabouOnline)S_derrotaOnline();sai('saiu',{});});return;}
-    if(t.closest('#eDeck')){U.toast('Restam '+M.deck.length+' cartas no baralho. As jogadas e descartadas voltam quando ele acaba.',3200);return;}
+    if(t.closest('#eDeck')){verBaralho();return;}
     if(t.closest('#eEsc')){U.toast('Escudo: segura o golpe dele nesta rodada.');return;}
     if(ocupado&&t.closest('#mCentro,.m-adv'))fator=.150;});
   // arrastar uma carta da mão para cima joga a jogada (a carta arrastada entra na escolha)

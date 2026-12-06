@@ -7,7 +7,10 @@ const NA=D.ORDEM_NAIPES,cor=s=>D.NAIPES[s].cls;
 // ---------- sorteio ----------
 P.rng=seed=>{let a=(seed>>>0)||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};
 P.embaralha=(v,rnd)=>{for(let i=v.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[v[i],v[j]]=[v[j],v[i]];}return v;};
-P.baralho=()=>{const b=[];for(const s of NA)for(let n=2;n<=10;n++)b.push({id:s+n,n,s});return b;};
+// baralho completo: 2 a 10, Valete (11), Dama (12), Rei (13) e Ás (14). q = quantos baralhos juntos (1 ou 2)
+P.baralho=q=>{const b=[];for(let k=1;k<=(q||1);k++)for(const s of NA)for(let n=2;n<=14;n++)b.push({id:s+n+(k>1?'.'+k:''),n,s});return b;};
+// fichas de cada carta: o número dela; Valete, Dama e Rei valem 10; o Ás vale 11
+P.fichas=n=>n<=10?n:n===14?11:10;
 const baseId=id=>id.split('#')[0];
 
 // ---------- avaliar a jogada ----------
@@ -17,12 +20,14 @@ function avaliaFixo(cs){
   const g=Object.values(porN).sort((a,b)=>b.length-a.length||cs[b[0]].n-cs[a[0]].n);
   const flush=n===5&&cs.every(c=>c.s===cs[0].s);
   const ns=[...new Set(cs.map(c=>c.n))].sort((a,b)=>a-b);
-  const seq=n===5&&ns.length===5&&ns[4]-ns[0]===4;
+  // Fileira: 5 números seguidos; o Ás fecha por cima (10 a Ás) ou por baixo (Ás a 5)
+  const seq=n===5&&ns.length===5&&(ns[4]-ns[0]===4||ns.join(',')==='2,3,4,5,14');
   const todos=cs.map((_,i)=>i);
+  if(g[0].length>=5)return{j:9,pts:todos};
   if(seq&&flush)return{j:8,pts:todos};
-  if(g[0].length>=4)return{j:7,pts:g[0].slice()};
-  if(flush)return{j:6,pts:todos};
-  if(g[0].length===3&&g[1]&&g[1].length>=2)return{j:5,pts:[...g[0],...g[1].slice(0,2)]};
+  if(g[0].length>=4)return{j:7,pts:g[0].slice(0,4)};
+  if(g[0].length===3&&g[1]&&g[1].length>=2)return{j:6,pts:[...g[0],...g[1].slice(0,2)]};
+  if(flush)return{j:5,pts:todos};
   if(seq)return{j:4,pts:todos};
   if(g[0].length===3)return{j:3,pts:g[0].slice()};
   if(g[0].length===2&&g[1]&&g[1].length===2)return{j:2,pts:[...g[0],...g[1]]};
@@ -32,11 +37,12 @@ function avaliaFixo(cs){
 const soma=(r,cs)=>r.pts.reduce((a,i)=>a+cs[i].n,0);
 // com miragens (cartas w): testa todas as cartas possíveis e fica com a melhor jogada
 P.avalia=function(cs){
-  const wi=[];cs.forEach((c,i)=>{if(c.w)wi.push(i);});
-  if(!wi.length||wi.length>3){const r=avaliaFixo(cs);r.cartas=cs;r.soma=soma(r,cs);return r;}
+  let wi=[];cs.forEach((c,i)=>{if(c.w)wi.push(i);});
+  if(!wi.length){const r=avaliaFixo(cs);r.cartas=cs;r.soma=soma(r,cs);return r;}
+  wi=wi.slice(0,2);
   let best=null;const arr=cs.map(c=>({...c}));
   const rec=k=>{if(k===wi.length){const r=avaliaFixo(arr),s=soma(r,arr),key=r.j*1000+s;if(!best||key>best.key)best={key,r,s,arr:arr.map(c=>({...c}))};return;}
-    for(const s of NA)for(let n=10;n>=2;n--){arr[wi[k]].n=n;arr[wi[k]].s=s;rec(k+1);}};
+    for(const s of NA)for(let n=14;n>=2;n--){arr[wi[k]].n=n;arr[wi[k]].s=s;rec(k+1);}};
   rec(0);best.r.cartas=best.arr;best.r.soma=best.s;return best.r;
 };
 // melhor jogada de 5 entre as cartas dadas (usado pelo adversário)
@@ -46,9 +52,9 @@ P.melhor5=function(cs){let best=null;const n=cs.length,ix=[];
   rec(0,0);return best;};
 
 // ---------- trilha / corrida ----------
-P.novaRun=function(pl,modo,seed){const p=D.PL[pl];
+P.novaRun=function(pl,modo,seed,baralhos){const p=D.PL[pl];
   const R={modo:modo||'livre',pl,seed:seed||((Math.random()*2**31)|0),pagMax:C.paginas+(pl==='aurea'?30:0),moedas:C.moedasIniciais,
-    rels:[],niv:Array(9).fill(0),bonus:{},perdidas:0,vit:0,mesa:0,naipe:p.naipe};
+    rels:[],niv:Array(10).fill(0),bonus:{},perdidas:0,vit:0,mesa:0,naipe:p.naipe,bar:baralhos===2?2:1};
   R.pag=R.pagMax;return R;};
 P.nivelPag=L=>L<=8?C.mesaPag[L-1]:Math.round(C.mesaPag[7]*Math.pow(C.crescePag,L-8)/10)*10;
 P.nivelAtk=L=>L<=8?C.mesaAtk[L-1]:C.mesaAtk[7]+C.cresceAtk*(L-8);
@@ -86,7 +92,7 @@ const ctx0=(R,M)=>({R,M,sc:[],jog:[],n:0,j:-1,sobra:M.mao.length});
 // cfg: {L, adv:{nome,pl,rels:[],chefe}, aposta:bool, campo:bool, online:bool}
 P.novaMesa=function(R,cfg){
   const rnd=P.rng(R.seed+R.mesa*7919+17+(R.tent||0)*104729);R.mesa++;
-  const M={L:cfg.L,cfg,rnd,rod:0,rodMax:C.rodadas,deck:P.embaralha(P.baralho(),rnd),descarte:[],cemN:0,descN:0,mao:[],esporos:0,usadas:0,
+  const M={L:cfg.L,cfg,rnd,rod:0,rodMax:C.rodadas,deck:P.embaralha(P.baralho(R.bar),rnd),descarte:[],cemN:0,descN:0,mao:[],esporos:0,usadas:0,
     temp:[],anulada:false,aposta:{usada:false,valor:0,rod:0},explodiu:false,errou:false,sofreuAnt:false,ultInt:'',fim:null,seq:0,escudo:0,escResto:0,
     mb:{mult:0,fichas:0,marca:0,atkadv:0,decai:false,decaiN:0,ferida:0,escudo:0,veu:0,ignea:0},buffs:{},
     adv:{nome:cfg.adv.nome,pl:cfg.adv.pl,rels:(cfg.adv.rels||[]).slice(),chefe:!!cfg.adv.chefe,deck:[],mao:[],jog:{j:0,soma:0},ab:[]}};
@@ -217,7 +223,7 @@ P.usar=function(R,M,i,ids){ids=ids||[];if(P.podeUsar(R,M,i,ids))return null;cons
    case'cria_coringa':{const c={id:'W#'+(++M.seq),n:5,s:R.naipe,w:true,tmp:true};M.mao.push(c);ev.push({t:'troca',saem:[],novas:[c.id]});break;}
    case'copia':{const o=M.mao.find(z=>z.id===ids[0]),c={...o,id:baseId(o.id)+'#'+(++M.seq),tmp:true};delete c.presa;M.mao.push(c);ev.push({t:'troca',saem:[],novas:[c.id]});break;}
    case'devora':{const cs=tira(M,ids);aoDescartar(R,M,cs,ev);M.mb.mult+=u.v*cs.length;ev.push({t:'troca',saem:ids,novas:[]});if(u.pag)perdePag(R,M,u.pag*cs.length,'pago',ev);break;}
-   case'detona':{const cs=tira(M,ids);aoDescartar(R,M,cs,ev);ev.push({t:'troca',saem:ids,novas:[]});direto(R,M,cs.reduce((a,c)=>a+u.v*c.n*L,0),r.def.nome,ev);break;}
+   case'detona':{const cs=tira(M,ids);aoDescartar(R,M,cs,ev);ev.push({t:'troca',saem:ids,novas:[]});direto(R,M,cs.reduce((a,c)=>a+u.v*P.fichas(c.n)*L,0),r.def.nome,ev);break;}
    case'queima':{const cs=tira(M,ids);aoDescartar(R,M,cs,ev);ev.push({t:'troca',saem:ids,novas:[]});direto(R,M,u.v*L*cs.length,r.def.nome,ev);break;}
    case'bomba':{const fora=M.mao.filter(c=>!ids.includes(c.id)&&!c.presa).map(c=>c.id),cs=tira(M,fora);aoDescartar(R,M,cs,ev);ev.push({t:'troca',saem:fora,novas:[]});direto(R,M,u.v*L*cs.length,r.def.nome,ev);break;}
    case'fichas_perm':ids.forEach(id=>{const b=baseId(id);R.bonus[b]=(R.bonus[b]||0)+u.v;});ev.push({t:'modulo',ids,v:u.v});break;
@@ -241,7 +247,7 @@ P.pontua=function(R,M,ids){
   ps.push({t:'base',j:r.j,jb,nome:J[r.j].nome,F,M:Mu});
   const x={R,M,sc,jog:cs,n:sel.length,j:r.j,sobra:M.mao.length-sel.length};
   const bloq=P.regra(M,'bloq');
-  sc.forEach(c=>{let f=c.n+(R.bonus[baseId(c.id)]||0);
+  sc.forEach(c=>{let f=P.fichas(c.n)+(R.bonus[baseId(c.id)]||0);
     if(R.pl==='brasao'&&sc.some(o=>o!==c&&o.n===c.n))f+=6;
     if(R.pl==='feralia'&&sc.some(o=>o!==c&&cor(o.s)===cor(c.s)))f+=3;
     if(R.pl==='terrania'&&sc.some(o=>o!==c&&o.s===c.s))f+=5;
@@ -357,7 +363,7 @@ P.precoMelhoria=(R,j)=>C.precoMelhoria+R.niv[j];
 // pool: lista de ids de relíquia que podem aparecer
 P.ofertas=function(R,pool,rnd,extra){const fora=new Set(R.rels.map(r=>r.id)),l=P.embaralha(pool.filter(id=>!fora.has(id)),rnd);
   const n=3+(extra?1:0)+(R.rels.some(r=>D.REL[r.id].p.some(q=>q.f==='rota'))?1:0);
-  const js=[1,1,2,2,3,3,4,4,5,6,7,0];return{rels:l.slice(0,n),jogada:js[Math.floor(rnd()*js.length)],trocas:0};};
+  const js=[1,1,2,2,3,3,4,4,5,5,6,6,7,0];return{rels:l.slice(0,n),jogada:js[Math.floor(rnd()*js.length)],trocas:0};};
 P.comprarRel=function(R,id){const p=P.precoRel(R,id);if(R.moedas<p||R.rels.length>=C.maxReliquias||R.rels.some(r=>r.id===id))return false;R.moedas-=p;R.rels.push({id,usado:false,g:0});return true;};
 P.venderRel=function(R,i){const r=R.rels[i];if(!r)return 0;const v=Math.floor(D.REL[r.id].preco/2);R.rels.splice(i,1);R.moedas+=v;return v;};
 P.comprarMelhoria=function(R,j){const p=P.precoMelhoria(R,j);if(R.moedas<p)return false;R.moedas-=p;R.niv[j]++;return true;};

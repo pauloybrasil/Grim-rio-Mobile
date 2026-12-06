@@ -43,7 +43,9 @@ const ICO={
  refazer:'<path d="M5 12a7 7 0 1 0 2.300-5.200L5 9M5 4.500V9h4.500"/>',
  sobe:'<path d="M12 19V5M6 11l6-6 6 6"/>',
  teste:'<path d="M9 3h6M10 3v6l-5 9.500A1.500 1.500 0 006.300 21h11.400a1.500 1.500 0 001.300-2.500L14 9V3"/>',
- lixo:'<path d="M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13"/>'
+ lixo:'<path d="M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13"/>',
+ amuleto:'<path d="M7 3.500c0 4 2 6.300 5 7.300 3-1 5-3.300 5-7.300"/><circle cx="12" cy="15.800" r="4.700"/>',
+ artefato:'<circle cx="12" cy="12" r="3.200"/><path d="M12 3.500v3M12 17.500v3M3.500 12h3M17.500 12h3M6 6l2.100 2.100M15.900 15.900L18 18M18 6l-2.100 2.100M8.100 15.900L6 18"/>'
 };
 U.ico=(n,cls)=>'<svg class="ic'+(cls?' '+cls:'')+'" viewBox="0 0 24 24">'+(ICO[n]||'')+'</svg>';
 const NP={
@@ -75,24 +77,37 @@ U.art={
 const PELE={C:'COCE',O:'CDRA',E:'CGUE',P:'CNEC'},PELE_ADV={C:'ZPEL',O:'ZDRA',E:'ZBRA',P:'ZOSS'};
 U.pele=function(pl,adv){const p=D.PL[pl],m=Object.assign({},adv?PELE_ADV:PELE);m[p.naipe]=adv?p.cs:p.cp;return m;};
 const baseId=id=>String(id).split('#')[0];
+// Valete, Dama, Rei e Ás usam as quatro figuras mais fortes de cada povo (cartas 17 a 20 das artes)
+const ARTE_N={11:17,12:18,13:19,14:20};
+U.rotulo=n=>D.LETRA[n]||n;
+// ícone do tipo da relíquia (no lugar da letra): Talismã, Artefato, Feitiço, Grimório
+const TIPO_ICO={A:'amuleto',J:'artefato',Q:'estrela',K:'livro'};
+U.tipoIco=l=>U.ico(TIPO_ICO[l]);
 // carta do baralho · o:{pele, cls, bonus, k}
-U.carta=function(c,o){o=o||{};const code=(o.pele||PELE)[c.s],x=(c.n-2)/18*100,bn=o.bonus&&o.bonus[baseId(c.id)];
+U.carta=function(c,o){o=o||{};const code=(o.pele||PELE)[c.s],x=((ARTE_N[c.n]||c.n)-2)/18*100,bn=o.bonus&&o.bonus[baseId(c.id)];
   return '<div class="carta n'+c.s+(o.cls?' '+o.cls:'')+(c.w?' w':'')+(c.presa?' presa':'')+'" data-id="'+c.id+'"'+(o.k!=null?' style="--k:'+o.k+'"':'')+'>'+
     '<i class="arte" style="background-image:url(../s/'+code+'.webp);background-position:'+x+'% 0"></i>'+
-    '<b class="ix"><em>'+c.n+'</em>'+U.np(c.s)+'</b>'+(bn?'<span class="bn">+'+bn+'</span>':'')+(c.w?'<u class="mg">'+U.ico('estrela')+'</u>':'')+(c.presa?U.ico('cadeado','tr'):'')+'</div>';};
+    '<b class="ix"><em>'+U.rotulo(c.n)+'</em>'+U.np(c.s)+'</b>'+(bn?'<span class="bn">+'+bn+'</span>':'')+(c.w?'<u class="mg">'+U.ico('estrela')+'</u>':'')+(c.presa?U.ico('cadeado','tr'):'')+'</div>';};
 U.costa=k=>'<div class="carta costa"'+(k!=null?' style="--k:'+k+'"':'')+'></div>';
 U.rel=function(id,o){o=o||{};const r=D.REL[id];if(!r)return'';
-  return '<div class="rel l'+r.letra+(o.cls?' '+o.cls:'')+'" data-rel="'+id+'"'+(o.i!=null?' data-i="'+o.i+'"':'')+'><img loading="lazy" src="'+U.art.rel(id,o.w||140)+'" alt="" onerror="this.remove()"><b class="lt">'+r.letra+'</b>'+(o.extra||'')+'</div>';};
+  return '<div class="rel l'+r.letra+(o.cls?' '+o.cls:'')+'" data-rel="'+id+'"'+(o.i!=null?' data-i="'+o.i+'"':'')+'><img loading="lazy" src="'+U.art.rel(id,o.w||140,Math.round((o.w||140)*1.350))+'" alt="" onerror="this.remove()"><b class="lt">'+U.tipoIco(r.letra)+'</b>'+(o.extra||'')+'</div>';};
 U.selo=(pl,cls)=>'<div class="selo'+(cls?' '+cls:'')+'" data-pl="'+pl+'"><img src="'+U.art.planeta(pl,180)+'" alt="" onerror="this.remove()">'+U.np(D.PL[pl].naipe)+'</div>';
 
 // ---------- progresso salvo no aparelho ----------
-const CHAVE='pkg_v1';
-function novo(){return{v:1,cfg:{mus:.45,sfx:.8,rapido:false,teste:false},visto:{},tr:{},col:{rel:{},jog:{}},livre:{melhor:0,pl:{},run:null},on:{vit:0,der:0},abre:0};}
-function carrega(){try{const s=JSON.parse(localStorage.getItem(CHAVE)||'null');if(s&&s.v===1){const n=novo();for(const k in n)if(s[k]==null)s[k]=n[k];for(const k in n.cfg)if(s.cfg[k]==null)s.cfg[k]=n.cfg[k];return s;}}catch(e){}return novo();}
+const CHAVE='pkg_v2',ANTIGA='pkg_v1';
+function novo(){return{v:2,cfg:{mus:.45,sfx:.8,rapido:false,teste:false},visto:{},tr:{},col:{rel:{},jog:{}},livre:{melhor:0,pl:{},run:null},on:{vit:0,der:0},abre:0};}
+// progresso feito na v1 (baralho de 36): a ordem das jogadas mudou (Estandarte e Casa Cheia trocaram de lugar) e entrou a Quina
+function converte(s){if(s.v!==1)return s;s.v=2;
+  const corrida=R=>{if(!R||!Array.isArray(R.niv))return;while(R.niv.length<10)R.niv.push(0);const a=R.niv[5];R.niv[5]=R.niv[6];R.niv[6]=a;R.bar=1;R.inicial=1;};
+  for(const k in (s.tr||{}))corrida(s.tr[k].run);if(s.livre&&s.livre.run)corrida(s.livre.run.R);
+  const j=s.col&&s.col.jog;if(j){const a=j[5],c=j[6];delete j[5];delete j[6];if(c!=null)j[5]=c;if(a!=null)j[6]=a;}
+  return s;}
+function carrega(){try{const s=JSON.parse(localStorage.getItem(CHAVE)||localStorage.getItem(ANTIGA)||'null');if(s&&(s.v===1||s.v===2)){converte(s);const n=novo();for(const k in n)if(s[k]==null)s[k]=n[k];for(const k in n.cfg)if(s.cfg[k]==null)s.cfg[k]=n.cfg[k];return s;}}catch(e){}return novo();}
 U.S=carrega();
 U.recarrega=function(){U.S=carrega();};
 let tNuvem=0;
-U.salva=function(){try{localStorage.setItem(CHAVE,JSON.stringify(U.S));}catch(e){}clearTimeout(tNuvem);tNuvem=setTimeout(U.nuvem,3500);};
+U.grava=function(obj){try{localStorage.setItem(CHAVE,JSON.stringify(obj||U.S));}catch(e){}};
+U.salva=function(){U.grava();clearTimeout(tNuvem);tNuvem=setTimeout(U.nuvem,3500);};
 U.zera=function(){const cfg=U.S.cfg;U.S=novo();U.S.cfg=cfg;U.salva();};
 U.trilha=function(id){const t=U.S.tr[id]||(U.S.tr[id]={feitas:0,max:0,run:null,fim:false});if(t.max==null)t.max=t.feitas||0;return t;};
 const maxDe=id=>{const t=U.S.tr[id];return t?Math.max(t.max||0,t.feitas||0):0;};
@@ -141,8 +156,8 @@ U.confirma=function(txt,sim,fn,nao){const cx=U.folha('<p style="font-family:var(
 U.infoRel=function(id,o){o=o||{};const r=D.REL[id],p=D.PL[r.pl],povo=r.cls===p.cp?p.povo:p.viz;
   const bts=(o.botoes||[]).map((b,i)=>'<button class="bt'+(b.cls?' '+b.cls:'')+'" data-b="'+i+'"'+(b.off?' disabled':'')+'>'+b.txt+'</button>').join('');
   const cx=U.folha('<div class="fi"><div class="im"><img src="'+U.art.rel(id,300,450)+'" alt="" onerror="this.remove()"></div><div><h3>'+esc(r.nome)+'</h3>'+
-    '<div class="tp">'+U.np(p.naipe)+esc(D.TIPO[r.letra])+' · '+esc(povo)+'</div><p>'+esc(r.txt)+'</p>'+
-    (r.u?'<p style="color:#8fd3ff;font-size:13px">Toque para usar · uma vez por mesa</p>':'<p style="color:var(--gold);font-size:13px">Sempre ligada</p>')+
+    '<div class="tp">'+U.tipoIco(r.letra)+esc(D.TIPO[r.letra])+' · '+U.np(p.naipe)+esc(povo)+'</div><p>'+esc(r.txt)+'</p>'+
+    (r.u?'<p style="color:#8fd3ff;font-size:13px">Carta de poder, fora do baralho · toque para usar, uma vez por mesa</p>':'<p style="color:var(--gold);font-size:13px">Carta de poder, fora do baralho · vale sempre</p>')+
     (o.nota?'<p style="color:var(--verm);font-size:13.500px">'+esc(o.nota)+'</p>':'')+
     '<p class="adv">Na mão do adversário: '+esc(D.regraTxt(id))+'</p></div></div>'+(bts?'<div class="fbts">'+bts+'</div>':''));
   cx.onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const fn=o.botoes[+b.dataset.b].fn;U.fechaFolha();fn();};};
@@ -156,16 +171,18 @@ U.infoPlaneta=function(pl,o){o=o||{};const p=D.PL[pl];
     '<div class="tp">'+U.np(p.naipe)+esc(D.NAIPES[p.naipe].nome)+' · '+esc(p.povo)+' e '+esc(p.viz)+'</div><p><b style="font-family:var(--tit);color:var(--gold2)">'+esc(p.poder)+'</b><br>'+esc(p.ptxt)+'</p>'+
     (o.nota?'<p style="color:var(--mut);font-size:13px">'+esc(o.nota)+'</p>':'')+'</div></div>'+(bts?'<div class="fbts">'+bts+'</div>':''));
   cx.onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const fn=o.botoes[+b.dataset.b].fn;U.fechaFolha();fn();};};
-U.infoCarta=function(c,pele,bonus){const code=(pele||PELE)[c.s],bn=bonus&&bonus[baseId(c.id)]||0;
-  U.folha('<div class="fi"><div class="im"><img src="'+U.art.carta(code,c.n,360)+'" alt="" onerror="this.remove()"></div><div><h3 class="c'+c.s+'">'+c.n+' de '+D.NAIPES[c.s].nome+'</h3>'+
-    '<div class="tp">'+U.np(c.s)+'vale '+(c.n+bn)+' fichas'+(bn?' ('+c.n+' + '+bn+')':'')+'</div>'+
+U.infoCarta=function(c,pele,bonus){const code=(pele||PELE)[c.s],bn=bonus&&bonus[baseId(c.id)]||0,fx=P.fichas(c.n);
+  U.folha('<div class="fi"><div class="im"><img src="'+U.art.carta(code,ARTE_N[c.n]||c.n,360)+'" alt="" onerror="this.remove()"></div><div><h3 class="c'+c.s+'">'+D.nomeCarta(c.n)+' de '+D.NAIPES[c.s].nome+'</h3>'+
+    '<div class="tp">'+U.np(c.s)+'vale '+(fx+bn)+' fichas'+(bn?' ('+fx+' + '+bn+')':'')+'</div>'+
     (c.w?'<p>Miragem: nesta rodada vale como qualquer carta.</p>':'')+(c.presa?'<p>Presa pelo adversário: não pode ser jogada nem descartada nesta rodada.</p>':'')+
     '<p class="adv">As fichas da carta só contam quando ela faz parte da jogada.</p></div></div>');};
 // as jogadas e a legenda dos ícones (botão "i" da mesa)
-U.ajuda=function(R,o){o=o||{};const niv=R?R.niv:[];
+U.ajuda=function(R,o){o=o||{};const niv=R?R.niv:[],dois=R&&R.bar===2;
   const linhas=D.JOGADAS.map((j,i)=>({j,i})).reverse().map(({j,i})=>'<tr><td>'+esc(j.nome)+(niv[i]?' <span style="color:var(--mut);font:600 10px Inter">nv '+(niv[i]+1)+'</span>':'')+'<small>'+esc(j.ex)+'</small></td><td class="f">'+(j.f+(niv[i]||0)*C.melhoria.f)+'</td><td style="color:var(--mut)">×</td><td class="m">'+(j.m+(niv[i]||0)*C.melhoria.m)+'</td></tr>').join('');
   U.folha('<h3 style="font-size:16px;color:var(--gold2)">Jogadas</h3><table class="jg">'+linhas+'</table>'+
    '<div class="leg">'+
+   '<div>'+U.ico('cartas')+'<span>Baralho '+(dois?'duplo: 104 cartas (dois baralhos juntos)':'completo: 52 cartas')+', do 2 ao Ás. Valete, Dama e Rei valem 10 fichas; o Ás vale 11.'+(dois?'':' A Quina só sai com dois baralhos ou com miragem.')+'</span></div>'+
+   '<div>'+U.ico('amuleto')+'<span>Relíquias são cartas de poder que ficam fora do baralho. As de marca azul você toca para usar; as douradas valem sempre.</span></div>'+
    '<div>'+U.ico('livro')+'<span>Fichas × multiplicador = páginas arrancadas do Grimório dele. Zere em até '+C.rodadas+' rodadas.</span></div>'+
    '<div>'+U.ico('espada')+'<span>Ele vai atacar: o número é quantas páginas você perde.</span></div>'+
    '<div>'+U.ico('escudo')+'<span>Ele vai se proteger: o seu golpe vale metade.</span></div>'+

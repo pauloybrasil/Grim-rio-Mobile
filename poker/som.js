@@ -42,13 +42,14 @@ S.musica=function(k){S.quer=k;if(!S.livre||S.atual===k)return;S.atual=k;const ve
   const a=new Audio(MUS_BASE+MUS[k]);a.loop=!SEM_LOOP[k];a.volume=0;a.preload='auto';S.el=a;
   a.play().then(()=>sobe(a,S.vol.mus,500)).catch(()=>{if(S.el===a){S.el=null;S.atual='';}});
   if(SEM_LOOP[k])a.onended=()=>{if(S.el===a){S.el=null;S.atual='';}};};
-S.volume=function(tipo,val){S.vol[tipo]=val;if(tipo==='mus'){if(S.el)try{S.el.volume=val;}catch(e){}if(val<=0){const e=S.el;S.el=null;S.atual='';some(e,200);}else if(!S.el&&S.quer){const q=S.quer;S.atual='';S.musica(q);}}};
+S.volume=function(tipo,val){if(S.mudo)val=0;S.vol[tipo]=val;if(tipo==='mus'){if(S.el)try{S.el.volume=val;}catch(e){}if(val<=0){const e=S.el;S.el=null;S.atual='';some(e,200);}else if(!S.el&&S.quer){const q=S.quer;S.atual='';S.musica(q);}}};
 // o navegador só deixa tocar depois do primeiro toque na tela
 function libera(){if(S.livre)return;S.livre=true;ctx();carrega();if(S.quer){const q=S.quer;S.atual='';S.musica(q);}}
 S.inicia=function(vol){if(vol){S.vol.mus=vol.mus;S.vol.sfx=vol.sfx;}
+  if(/[?&]mudo=1/.test(location.search)){S.vol.mus=0;S.vol.sfx=0;S.mudo=true;}
   ['pointerdown','keydown','touchend'].forEach(e=>G.addEventListener(e,libera,{once:false,passive:true}));
   // tenta já tocar ao abrir (funciona quando o navegador confia no site)
-  try{const a=new Audio(MUS_BASE+MUS.menu);a.volume=0;a.loop=true;a.play().then(()=>{if(S.livre){a.pause();return;}S.livre=true;S.el=a;S.atual='menu';if(S.quer&&S.quer!=='menu'){S.atual='';S.el=null;a.pause();S.musica(S.quer);}else sobe(a,S.vol.mus,500);ctx();carrega();}).catch(()=>{});}catch(e){}
+  if(!S.mudo)try{const a=new Audio(MUS_BASE+MUS.menu);a.volume=0;a.loop=true;a.play().then(()=>{if(S.livre){a.pause();return;}S.livre=true;S.el=a;S.atual='menu';if(S.quer&&S.quer!=='menu'){S.atual='';S.el=null;a.pause();S.musica(S.quer);}else sobe(a,S.vol.mus,500);ctx();carrega();}).catch(()=>{});}catch(e){}
   document.addEventListener('visibilitychange',()=>{if(!S.el)return;if(document.hidden)S.el.pause();else S.el.play().catch(()=>{});});};
 G.PKS=S;
 })(window);
