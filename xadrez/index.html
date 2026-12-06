@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xadrez de Grimório v137</title>
+<title>Xadrez de Grimório v138</title>
 
 
 <style>
@@ -2140,7 +2140,7 @@ const HX=window.HX={run:null};
 function abre(k){({modo:telaModo,hist:telaHist,trilha:telaTrilha,colecao:telaCol,ranking:telaRank,ajustes:telaAj})[k]();show(k)}
 {const o=show;show=function(id){const r=o.apply(this,arguments);if(['modo','hist','trilha','colecao','ranking','ajustes'].includes(id))music('menu');else if(id==='cena')muStop(.8);if(id==='menu')atualizaMenu();return r}}
 
-const DUO=(a,b)=>`background:url('${CARTA(NUMS[a]+'-'+a,400,600)}') left 32%/50.4% auto no-repeat,url('${CARTA(NUMS[b]+'-'+b,400,600)}') right 32%/50.4% auto no-repeat,#10262e`;
+const DUO=window.DUO=(a,b)=>`background:url('${CARTA(NUMS[a]+'-'+a,400,600)}') left 32%/50.4% auto no-repeat,url('${CARTA(NUMS[b]+'-'+b,400,600)}') right 32%/50.4% auto no-repeat,#10262e`;
 const CAPA=()=>{try{return localStorage.getItem('xg-capa')||''}catch(e){return''}};
 function capaApply(){const c=CAPA(),u=c&&NUMS[c]?CARTA(NUMS[c]+'-'+c,720,1080):'';const e=document.getElementById('entrar');if(e)e.style.backgroundImage=u?`url('${u}')`:'';const m=q('modo');if(m)m.style.setProperty('--capa',`url('${u||CARTA(NUMS.brasao+'-brasao',720,1080)}')`)}
 setTimeout(capaApply,0);
@@ -2918,7 +2918,7 @@ document.addEventListener('click',e=>{if(!ON||!G||OVER)return;const d=q('duelo')
 // sair da partida online ao voltar ao menu
 {const o=show;show=function(id){if(ON&&id==='menu')window.onlSair();const r=o.apply(this,arguments);try{botoes()}catch(e){}return r}}
 function botoes(){const a=q('jogar2');if(a&&!q('jogarOn')){const b=document.createElement('button');b.id='jogarOn';b.className=a.className;b.innerHTML=a.classList.contains('mA-i')?'<b>Online</b><small>cada um no seu aparelho</small>':'Jogar online';a.after(b);b.onclick=e=>{e.stopPropagation();abrir()}}
- const m=q('md2');if(m&&!q('mdOn')){const b=document.createElement('button');b.id='mdOn';b.className=m.className;b.style.cssText=typeof DUO==='function'?DUO('nexo','arcania'):(m.getAttribute('style')||'');b.innerHTML='<b>Online</b><small>Cada um no seu aparelho</small>';m.after(b);b.onclick=e=>{e.stopPropagation();abrir()}}}
+ const m=q('md2');if(m&&!q('mdOn')){const b=document.createElement('button');b.id='mdOn';b.className=m.className;b.style.cssText=window.DUO?window.DUO('nexo','arcania'):(m.getAttribute('style')||'');b.innerHTML='<b>Online</b><small>Cada um no seu aparelho</small>';m.after(b);b.onclick=e=>{e.stopPropagation();abrir()}}}
 setTimeout(()=>{try{botoes()}catch(e){}},600);
 window.__onl={abrir,aplica:(e,v)=>aplica(e,v),snap,get ON(){return ON}};
 })();
