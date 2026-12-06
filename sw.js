@@ -16,7 +16,7 @@ async function audio(req){const u=req.url;let m=await caches.match(u,{ignoreVary
  return new Response(blob.slice(a,b+1),{status:206,statusText:'Partial Content',headers:{'Content-Type':m.headers.get('Content-Type')||'audio/mpeg','Content-Range':`bytes ${a}-${b}/${tam}`,'Content-Length':String(b-a+1),'Accept-Ranges':'bytes'}});}
 self.addEventListener('fetch',e=>{const req=e.request;if(req.method!=='GET')return;const u=req.url;if(!u.startsWith('http')||soRede(u))return;
  const local=u.startsWith(self.location.origin),pag=req.mode==='navigate'||/\.(html|js|json|webmanifest)(\?|$)/.test(u)&&local;
- if(local&&(u.includes('/mock/')||u.includes('/xadrez/')))return;
+ if(local&&(u.includes('/mock/')||u.includes('/xadrez/')||u.includes('/poker/')))return;
  if(/\.(mp3|ogg|m4a|wav)(\?|$)/.test(u)||req.destination==='audio'||req.headers.has('range')){e.respondWith(audio(req));return;}
  e.respondWith(pag?deRedePrimeiro(req):doCachePrimeiro(req));});
 // baixar tudo: o jogo manda a lista de áudios e o trabalhador guarda e avisa o progresso
