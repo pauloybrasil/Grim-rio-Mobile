@@ -26,7 +26,7 @@ F.mostra=function(o){F.tira();const app=q('#app'),cx=document.createElement('div
 U.foco=F;
 
 // ---------- guia: o roteiro fala e espera; a mesa e o Mercado avisam o que aconteceu ----------
-function Guia(sair){const g={p:null,esp:null,fim:false,sair};
+function Guia(sair){const g={p:null,esp:null,fim:false,sair,durante:null};
   // balão com botão: a pessoa lê e toca em Seguir
   g.fala=(alvo,txt,o)=>new Promise(r=>{if(g.fim)return;o=o||{};g.p={fala:1};F.mostra({alvo,txt,rot:o.rot,botao:o.botao||'Seguir',alto:o.alto,pad:o.pad,aoSeguir:()=>{g.p={fala:1};r();}});});
   // balão sem botão: a pessoa faz a ação pedida (só o que o passo libera responde ao toque)
@@ -43,16 +43,22 @@ function Guia(sair){const g={p:null,esp:null,fim:false,sair};
     g.pede(Object.assign({alvo:'#folha .cx',alto:true,txt:txt2},o2));let olha=true;
     const fechou=new Promise(r=>{const t=setInterval(()=>{if(!olha||g.fim){clearInterval(t);return;}if(!q('#folha.on')){clearInterval(t);r('fechou');}},300);});
     const res=await Promise.race([g.ate(ev),fechou]);olha=false;if(res!=='fechou')return res;g.esp=null;}};
-  g.acaba=()=>{g.fim=true;g.p=null;g.esp=null;F.tira();};
+  g.acaba=()=>{g.fim=true;g.p=null;g.esp=null;g.durante=null;F.tira();};
   return g;}
 const tem=(ids)=>d=>d.sel.length===ids.length&&ids.every(x=>d.sel.includes(x));
+// figuras dos balões: quanto vale cada carta e o multiplicador de algumas jogadas
+const VALORES='<span class="tval"><i><b>2 a 10</b><em>o número</em></i><i><b>J · Q · K</b><em>10</em></i><i><b>Ás</b><em>11</em></i></span>';
+const tabJog=()=>'<span class="tjog">'+[1,3,5,7].map(j=>{const J=D.JOGADAS[j];return '<i><u>'+J.nome+'</u><span><b class="f">'+J.f+'</b>×<b class="m">'+J.m+'</b></span></i>';}).join('')+'</span>';
+const escolhidas=()=>[...document.querySelectorAll('#mao .carta.sel')];
+const CONTA=['#placar','#jogo'];   // a conta parada: o placar e as cartas jogadas ficam acesos
+const fichasDe=r=>r.passos.filter(p=>p.t==='carta').map(p=>p.f);
 
 // cartas combinadas de cada mesa (a ordem em que saem do baralho)
 const M1={reis:['C13','E13'],fora:['P3','O4','P6'],noves:['O9','E9'],troca:['E7','P10','O12','O3'],copas:['C11','C10','C8','C5','C2'],
   deck:['C13','E13','O9','E9','P3','O4','P6','C5', 'C8','C2', 'C11','E7','P10','O12','O3', 'C10','E5','P12','O7', 'E2','P4','O6','E8']};
 const M2={ases:['E14','O14'],setes:['C7','P7'],deck:['E14','O14','C7','P7','O13','E5','C3','O2', 'P9','E4', 'O8','P5','E6','C9']};
 const LAMINA='CGUE-J',SANGUE='ZBRA-A',VITRINE=[LAMINA,SANGUE,'CANJ-J'];
-const INTS1=['atacar','atacar','proteger','atacar','atacar','atacar','atacar','atacar'],INTS2=['atacar','atacar','atacar','atacar','atacar','atacar','atacar','atacar'];
+const INTS1=['atacar','atacar','atacar','atacar','atacar','atacar','atacar','atacar'],INTS2=['atacar','atacar','atacar','atacar','atacar','atacar','atacar','atacar'];
 const ADV1={nome:'Aprendiz da Balança',pl:'mercantia',rels:[]},ADV2={nome:'Guarda da Balança',pl:'terrania',rels:[]};
 
 // ensaio sem tela: joga o roteiro no motor para saber quanto cada jogada arranca (os números dos balões vêm daqui)
@@ -72,23 +78,30 @@ U.tutorial=function(volta){
     const cx=U.folha('<p style="font-family:var(--txf);font-size:16px;line-height:1.45;margin:4px 2px 0">Sair do tutorial? Você pode voltar a ele pelo início.</p><div class="fbts"><button class="bt" data-a="n">Continuar o tutorial</button><button class="bt pri" data-a="s">Sair</button></div>',{fixa:true});
     cx.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;U.fechaFolha();if(b.dataset.a==='s')encerra();else if(f)f.style.display='';};};
 
-  // ================= mesa 1: jogada, páginas, escudo, troca, moedas =================
+  // ================= mesa 1: quanto vale a carta, a conta passo a passo, páginas, escudo, troca, moedas =================
   function mesa1(){g=Guia(sair);const d=ensaio1(R),pag=Math.floor((d[0]+d[1]+d[2]*.5)/10)*10;
     g.comeco=async a=>{const A=a.M.adv,R_=a.R;
       await g.fala('#aBarCx','Este é o <b>Grimório dele</b>: '+A.pagMax+' páginas. Arranque todas para vencer a mesa.',{rot:'Treino · 1 de 2'});
       await g.fala('#eBarCx','Este é o <b>seu Grimório</b>: '+R_.pag+' páginas. Se ele zerar, a mesa é dele.');
       await g.fala('#mPips','Cada mesa tem <b>'+C.rodadas+' rodadas</b>. Em cada rodada você faz <b>uma jogada</b>. Se as rodadas acabarem, a mesa também é dele.');
-      // ---- a primeira jogada
+      // ---- a primeira jogada: quanto vale cada carta e como a conta é feita
       g.pede({alvo:'#mao',cartas:M1.reis,txt:'Sua mão tem '+C.mao+' cartas. Duas cartas iguais formam uma <b>Dupla</b>. Toque nos dois <b>Reis</b>.',acao:'Toque nos dois Reis',ico:'cartas'});
       await g.ate('escolha',tem(M1.reis));
-      const r1=a.pontua(M1.reis),b1=r1.passos[0];
-      await g.fala('#placar','<b>'+b1.nome+'</b> vale '+b1.F+' fichas × '+b1.M+'. Cada carta que pontua soma as fichas dela: o Rei vale 10.');
-      g.pede({alvo:'#bJogar',toque:['#bJogar'],txt:'Fichas × multiplicador = <b>páginas arrancadas</b> do Grimório dele. Toque em <b>Jogar</b>.',acao:'Toque em Jogar'});
-      await g.ate('acao');g.limpa();await g.ate('depois');
-      await g.fala('#aBarCx','('+b1.F+' + 10 + 10) × '+b1.M+' = <b>'+r1.total+' páginas</b> arrancadas. Sobraram '+A.pag+'.');
+      const r1=a.pontua(M1.reis),b1=r1.passos[0],f1=fichasDe(r1);
+      await g.fala(escolhidas(),'Cada carta vale <b>fichas</b>. A etiqueta azul mostra quanto: cada Rei vale <b>'+f1[0]+'</b>.'+VALORES);
+      await g.fala('#pF','A caixa <b>azul</b> junta as fichas. A Dupla já começa com <b>'+b1.F+'</b>, e as cartas somam em cima.');
+      await g.fala('#pM','A caixa <b>vermelha</b> é o <b>multiplicador</b>. Na Dupla ele é <b>'+b1.M+'</b>: no fim, as fichas são multiplicadas por ele.');
+      g.pede({alvo:'#bJogar',toque:['#bJogar'],txt:'Toque em <b>Jogar</b> e acompanhe a conta. Ela vai parar em cada passo.',acao:'Toque em Jogar'});
+      await g.ate('acao');g.limpa();let nc=0;
+      g.durante=e=>{
+        if(e.t==='carta'){nc++;return g.fala(CONTA,nc===1?'Primeiro Rei: <b>+'+e.f+' fichas</b>. '+b1.F+' + '+e.f+' = <b>'+e.F+'</b> na caixa azul.':'Segundo Rei: <b>+'+e.f+'</b>. Agora são <b>'+e.F+' fichas</b>.');}
+        if(e.t==='total')return g.fala(CONTA,'Agora multiplica: '+e.F+' fichas × '+e.M+' = <b>'+e.total+'</b>. Esse é o seu golpe.');};
+      await g.ate('depois');g.durante=null;
+      await g.fala('#aBarCx','<b>'+r1.total+' páginas</b> arrancadas do Grimório dele. Sobraram '+A.pag+'.');
+      await g.fala(null,'O multiplicador vem da <b>jogada</b>. Quanto mais difícil de montar, maior ele é:'+tabJog()+'Por isso vale buscar jogadas melhores, e não só cartas altas.');
       await g.fala('#eBarCx','Depois da sua jogada, <b>ele ataca</b>: você perdeu '+(R_.pagMax-R_.pag)+' páginas. É assim que o seu Grimório se gasta.');
       // ---- escudo
-      await g.fala('#aInt','Aqui ele avisa o que vai fazer. <b>Espada</b>: ataca, e o número é quantas páginas você perde. <b>Escudo</b>: ele se protege. <b>Bolsa</b>: rouba uma moeda.');
+      await g.fala('#aInt','Aqui ele avisa o que vai fazer. <b>Espada</b>: ataca, e o número é quantas páginas você perde. <b>Escudo</b>: ele se protege e o seu golpe vale metade. <b>Bolsa</b>: rouba uma moeda.');
       g.pede({alvo:'#mao',cartas:M1.fora,txt:'Ele vai bater '+A.atk+' de novo. Escolha 3 cartas que você não vai usar: o <b>3</b>, o <b>4</b> e o <b>6</b>.',acao:'Toque no 3, no 4 e no 6',ico:'cartas'});
       await g.ate('escolha',tem(M1.fora));
       g.pede({alvo:'#bEscudo',toque:['#bEscudo'],txt:'Cada carta descartada vira <b>'+C.escudoCarta+' de escudo</b> nesta rodada. Toque em <b>Escudo</b>.',acao:'Toque em Escudo',ico:'escudo'});
@@ -96,19 +109,21 @@ U.tutorial=function(volta){
       await g.fala('#eEsc','Escudo '+a.M.escudo+': segura o golpe desta rodada. Uma vez por rodada você escolhe entre <b>Escudo</b> e <b>Trocar</b>.');
       g.pede({alvo:'#mao',cartas:M1.noves,txt:'Agora a jogada. Escolha os dois <b>Noves</b>.',acao:'Toque nos dois Noves',ico:'cartas'});
       await g.ate('escolha',tem(M1.noves));
-      g.pede({alvo:'#bJogar',toque:['#bJogar'],txt:'Toque em <b>Jogar</b> e veja o escudo trabalhar.',acao:'Toque em Jogar'});
+      const r2=a.pontua(M1.noves),b2=r2.passos[0],f2=fichasDe(r2);
+      g.pede({alvo:'#bJogar',toque:['#bJogar'],txt:'A mesma conta, com cartas menores: ('+b2.F+' + '+f2.join(' + ')+') × '+b2.M+' = <b>'+r2.total+'</b>. Toque em <b>Jogar</b>.',acao:'Toque em Jogar'});
       await g.ate('acao');g.limpa();await g.ate('depois');
       await g.fala('#eBarCx','O escudo segurou o golpe inteiro: <b>nenhuma página perdida</b> nesta rodada.');
-      // ---- trocar
-      await g.fala('#aInt','Agora ele vai <b>se proteger</b>: o seu golpe desta rodada vale metade.');
-      g.pede({alvo:'#mao',cartas:M1.troca,txt:'Você tem <b>4 cartas de Copas</b>. Com 5 do mesmo naipe sai um <b>Estandarte</b>. Escolha as 4 que <b>não</b> são de Copas.',acao:'Toque nas 4 que não são de Copas',ico:'cartas'});
+      // ---- trocar e uma jogada de multiplicador maior
+      g.pede({alvo:'#mao',cartas:M1.troca,txt:'Você tem <b>4 cartas de Copas</b>. Com 5 do mesmo naipe sai um <b>Estandarte</b>, que multiplica por '+D.JOGADAS[5].m+'. Escolha as 4 que <b>não</b> são de Copas.',acao:'Toque nas 4 que não são de Copas',ico:'cartas'});
       await g.ate('escolha',tem(M1.troca));
       g.pede({alvo:'#bTrocar',toque:['#bTrocar'],txt:'<b>Trocar</b> descarta as escolhidas e compra cartas novas do baralho.',acao:'Toque em Trocar',ico:'trocar'});
       await g.ate('acao');g.limpa();await g.ate('depois');
       g.pede({alvo:'#mao',cartas:M1.copas,txt:'Veio a quinta. Escolha as <b>5 cartas de Copas</b>.',acao:'Toque nas 5 de Copas',ico:'cartas'});
       await g.ate('escolha',tem(M1.copas));
-      const r3=a.pontua(M1.copas),b3=r3.passos[0];
-      g.pede({alvo:'#bJogar',toque:['#bJogar'],txt:'<b>'+b3.nome+'</b>: '+b3.F+' fichas × '+b3.M+', bem mais que uma Dupla. Toque em <b>Jogar</b>.',acao:'Toque em Jogar'});
+      const r3=a.pontua(M1.copas),b3=r3.passos[0],f3=fichasDe(r3),s3=f3.reduce((x,y)=>x+y,0);
+      await g.fala('#placar','<b>'+b3.nome+'</b> começa com '+b3.F+' fichas e multiplica por <b>'+b3.M+'</b>.');
+      await g.fala(escolhidas(),'As etiquetas das cartas somam '+f3.join(' + ')+' = <b>'+s3+' fichas</b>.');
+      g.pede({alvo:'#bJogar',toque:['#bJogar'],txt:'Conta: ('+b3.F+' + '+s3+') × '+b3.M+' = <b>'+r3.total+'</b>. Cartas baixas, multiplicador alto. Toque em <b>Jogar</b>.',acao:'Toque em Jogar'});
       await g.ate('acao');g.limpa();const v=await g.ate('vitoria');
       // ---- moedas e páginas de volta
       await g.fala(['#lnMoe','#lnDet'],'Mesa vencida: <b>+'+v.pr.moedas+' moedas</b>. São '+v.pr.base+' pela mesa e +1 por rodada que sobrou (até '+C.premioSobra+'). Chefes pagam +'+C.premioChefe+'.');
@@ -128,31 +143,38 @@ U.tutorial=function(volta){
       g.pede({alvo:'[data-ir="segue"]',toque:['[data-ir="segue"]'],txt:'Você leva até '+C.maxReliquias+' relíquias. Toque em <b>Seguir</b> para a próxima mesa.',acao:'Toque em Seguir'});};
     U.mercado({R,pool:VITRINE,ofertas:{rels:VITRINE,jogada:1,trocas:0},sub:'Treino',guia:g,onSeguir:()=>{g.acaba();mesa2();}});}
 
-  // ================= mesa 2: a relíquia em jogo =================
+  // ================= mesa 2: a relíquia em jogo, mexendo no multiplicador =================
   function mesa2(){g=Guia(sair);const d=ensaio2(R),pag=Math.max(60,Math.floor((d[0]+d[1])/10)*10-10);
-    const iL=R.rels.findIndex(r=>r.id===LAMINA),iS=R.rels.findIndex(r=>r.id===SANGUE);
+    const iL=R.rels.findIndex(r=>r.id===LAMINA),iS=R.rels.findIndex(r=>r.id===SANGUE),nL=D.REL[LAMINA].nome,nS=D.REL[SANGUE].nome;
     g.comeco=async a=>{
       await g.fala('#eRels','Suas relíquias ficam aqui, <b>fora do baralho</b>. Segurar o dedo em uma delas mostra o que ela faz.',{rot:'Treino · 2 de 2'});
-      g.pede({alvo:'#mao',cartas:M2.ases,txt:'Escolha os dois <b>Ases</b>.',acao:'Toque nos dois Ases',ico:'cartas'});
+      g.pede({alvo:'#mao',cartas:M2.ases,txt:'Escolha os dois <b>Ases</b>. O Ás é a carta que mais vale: 11 fichas.',acao:'Toque nos dois Ases',ico:'cartas'});
       await g.ate('escolha',tem(M2.ases));
       const r1=a.pontua(M2.ases),b1=r1.passos[0];
-      g.pede({alvo:'#bJogar',toque:['#bJogar'],txt:'Olhe a <b>'+D.REL[LAMINA].nome+'</b> entrar na conta. Toque em <b>Jogar</b>.',acao:'Toque em Jogar'});
-      await g.ate('acao');g.limpa();await g.ate('depois');
-      await g.fala('#eRels [data-i="'+iL+'"]','A relíquia mudou a conta: '+r1.F+' fichas × '+r1.M+' = <b>'+r1.total+'</b>. Sem ela seriam '+r1.F+' × '+b1.M+' = '+(r1.F*b1.M)+'.');
+      g.pede({alvo:'#bJogar',toque:['#bJogar'],txt:'Sem relíquia, seria ('+b1.F+' + '+fichasDe(r1).join(' + ')+') × '+b1.M+' = '+(r1.F*b1.M)+'. Toque em <b>Jogar</b> e veja a <b>'+nL+'</b> entrar na conta.',acao:'Toque em Jogar'});
+      await g.ate('acao');g.limpa();
+      g.durante=e=>{
+        if(e.t==='bonus'&&e.x)return g.fala(CONTA,'A <b>'+nL+'</b> entra aqui: o multiplicador '+(e.M/e.x)+' vira <b>'+e.M+'</b> (vezes '+e.x+').');
+        if(e.t==='total')return g.fala(CONTA,e.F+' fichas × '+e.M+' = <b>'+e.total+'</b>. A relíquia não mexeu nas cartas: mexeu no multiplicador.');};
+      await g.ate('depois');g.durante=null;
       // ---- onde fica o resto
       await g.fala('#aMao','As cartas dele: duas ficam abertas. Mais adiante, na <b>Aposta Alta</b>, ganha quem tiver a jogada mais forte.');
       await g.fala('#eDeck','O seu baralho. Toque aqui, quando quiser, para ver as cartas que ainda podem sair.');
       await g.fala('#eSelo','O selo do <b>seu planeta</b>. Cada planeta tem um poder próprio; no fim eu mostro todos.');
-      await g.fala('#mInfo','No <b>i</b> ficam a tabela de jogadas e a legenda de tudo o que aparece na mesa.');
+      await g.fala('#mInfo','No <b>i</b> ficam a tabela de jogadas, com as fichas e o multiplicador de cada uma, e a legenda da mesa.');
       // ---- a relíquia de usar
-      await g.naFolha('#eRels [data-i="'+iS+'"]','Agora a de marca <b>azul</b>. Toque em <b>'+D.REL[SANGUE].nome+'</b>.','Toque em <b>Usar</b>. O efeito vale só nesta rodada.','acao',{acao:'Toque na relíquia azul'},{acao:'Toque em Usar'});
+      await g.naFolha('#eRels [data-i="'+iS+'"]','Agora a de marca <b>azul</b>. Toque em <b>'+nS+'</b>.','Toque em <b>Usar</b>. O efeito vale só nesta rodada.','acao',{acao:'Toque na relíquia azul'},{acao:'Toque em Usar'});
       g.limpa();await g.ate('depois');
       g.pede({alvo:'#mao',cartas:M2.setes,txt:'Ela fica apagada até a próxima mesa. Agora escolha os dois <b>Setes</b>.',acao:'Toque nos dois Setes',ico:'cartas'});
       await g.ate('escolha',tem(M2.setes));
-      const r2=a.pontua(M2.setes);
-      g.pede({alvo:'#bJogar',toque:['#bJogar'],txt:'As duas relíquias <b>se somam</b>: '+r2.F+' fichas × '+r2.M+'. Toque em <b>Jogar</b>.',acao:'Toque em Jogar'});
-      await g.ate('acao');g.limpa();await g.ate('vitoria');
-      await g.fala('.painel','<b>'+r2.total+' páginas</b> com uma Dupla de Setes. É assim que se vencem as mesas grandes: a jogada certa, relíquias que combinam e moedas bem gastas.');
+      g.pede({alvo:'#bJogar',toque:['#bJogar'],txt:'Dupla de Setes é uma jogada pequena. Toque em <b>Jogar</b> e veja as duas relíquias no multiplicador.',acao:'Toque em Jogar'});
+      await g.ate('acao');g.limpa();
+      g.durante=e=>{
+        if(e.t==='bonus'&&e.m&&!e.x)return g.fala(CONTA,'<b>'+nS+'</b>: multiplicador '+(e.M-e.m)+' + '+e.m+' = <b>'+e.M+'</b>.');
+        if(e.t==='bonus'&&e.x)return g.fala(CONTA,'<b>'+nL+'</b>: '+(e.M/e.x)+' × '+e.x+' = <b>'+e.M+'</b>.');
+        if(e.t==='total')return g.fala(CONTA,e.F+' fichas × '+e.M+' = <b>'+e.total+' páginas</b> com dois Setes.');};
+      await g.ate('vitoria');g.durante=null;
+      await g.fala('.painel','É assim que se vencem as mesas grandes: as <b>cartas</b> dão as fichas, a <b>jogada</b> dá o multiplicador e as <b>relíquias</b> aumentam os dois.');
       g.pede({alvo:'#bCont',txt:'Fim do treino. Toque em <b>Continuar</b> para conhecer os planetas.',acao:'Toque em Continuar'});};
     U.abrirMesa({R,guia:g,titulo:'Treino · mesa 2 de 2',cfg:{L:1,pag,atk:8,adv:ADV2,deck:M2.deck,ints:INTS2},
       onFim:res=>{g.acaba();if(res==='vitoria')fim();else encerra();}});}

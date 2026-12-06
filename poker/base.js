@@ -87,9 +87,9 @@ const TIPO_ICO={A:'amuleto',J:'artefato',Q:'estrela',K:'livro'};
 U.tipoIco=l=>U.ico(TIPO_ICO[l]);
 // carta do baralho · o:{pele, cls, bonus, k}
 U.carta=function(c,o){o=o||{};const code=(o.pele||PELE)[c.s],x=((ARTE_N[c.n]||c.n)-2)/18*100,bn=o.bonus&&o.bonus[baseId(c.id)];
-  return '<div class="carta n'+c.s+(o.cls?' '+o.cls:'')+(c.w?' w':'')+(c.presa?' presa':'')+'" data-id="'+c.id+'"'+(o.k!=null?' style="--k:'+o.k+'"':'')+'>'+
+  return '<div class="carta n'+c.s+(o.cls?' '+o.cls:'')+(c.w?' w':'')+(c.presa?' presa':'')+(o.vf!=null?' temvf':'')+'" data-id="'+c.id+'"'+(o.k!=null?' style="--k:'+o.k+'"':'')+'>'+
     '<i class="arte" style="background-image:url(../s/'+code+'.webp);background-position:'+x+'% 0"></i>'+
-    '<b class="ix"><em>'+U.rotulo(c.n)+'</em>'+U.np(c.s)+'</b>'+(bn?'<span class="bn">+'+bn+'</span>':'')+(c.w?'<u class="mg">'+U.ico('estrela')+'</u>':'')+(c.presa?U.ico('cadeado','tr'):'')+'</div>';};
+    '<b class="ix"><em>'+U.rotulo(c.n)+'</em>'+U.np(c.s)+'</b>'+(bn?'<span class="bn">+'+bn+'</span>':'')+(o.vf!=null?'<i class="vf">+'+o.vf+'</i>':'')+(c.w?'<u class="mg">'+U.ico('estrela')+'</u>':'')+(c.presa?U.ico('cadeado','tr'):'')+'</div>';};
 U.costa=k=>'<div class="carta costa"'+(k!=null?' style="--k:'+k+'"':'')+'></div>';
 U.rel=function(id,o){o=o||{};const r=D.REL[id];if(!r)return'';
   return '<div class="rel l'+r.letra+(o.cls?' '+o.cls:'')+'" data-rel="'+id+'"'+(o.i!=null?' data-i="'+o.i+'"':'')+'><img loading="lazy" src="'+U.art.rel(id,o.w||140,Math.round((o.w||140)*1.350))+'" alt="" onerror="this.remove()"><b class="lt">'+U.tipoIco(r.letra)+'</b>'+(o.extra||'')+'</div>';};

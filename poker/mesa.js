@@ -66,7 +66,8 @@ U.abrirMesa=function(o){
   function dDeck(){let h=U.ico('baralho')+M.deck.length;if(R.pl==='pelagia')h=P.proximas(M,3).map(c=>U.carta(c,{pele:peleEu})).join('')+h;$('#eDeck').innerHTML=h;}
   function ordenada(){const l=V.mao.slice();if(ordem==='n')l.sort((a,b)=>b.n-a.n||ORD_NAIPE[a.s]-ORD_NAIPE[b.s]);else l.sort((a,b)=>ORD_NAIPE[a.s]-ORD_NAIPE[b.s]||b.n-a.n);return l;}
   function dMao(novas,pv){const l=ordenada(),n=l.length,ml=n>1?Math.min(5,((med.w-24)-n*med.cw)/(n-1)):0,m=$('#mao');m.style.setProperty('--ml',ml+'px');if(pv===undefined)pv=previa();
-    m.innerHTML=l.map(c=>{let cls='';if(sel.includes(c.id))cls='sel'+(pv&&!pv.pts.includes(c.id)?' fora':'');if(novas&&novas.includes(c.id))cls+=' nova';return U.carta(c,{pele:peleEu,bonus:R.bonus,cls});}).join('');}
+    const vf={};if(pv)pv.passos.forEach(p=>{if(p.t==='carta')vf[p.id]=p.f;});   // quanto cada carta escolhida soma em fichas
+    m.innerHTML=l.map(c=>{let cls='';if(sel.includes(c.id))cls='sel'+(pv&&!pv.pts.includes(c.id)?' fora':'');if(novas&&novas.includes(c.id))cls+=' nova';return U.carta(c,{pele:peleEu,bonus:R.bonus,cls,vf:sel.includes(c.id)?vf[c.id]:null});}).join('');}
   function dBotoes(){const n=sel.length,pode=!ocupado&&!M.fim,desc=pode&&n>=1&&M.descUsos<P.descMax(R,M),por=P.regra(M,'fraco')?2:C.escudoCarta;
     bT.disabled=!desc;bE.disabled=!desc;bE.innerHTML=U.ico('escudo')+'<span>Escudo'+(n?' +'+por*n:'')+'</span>';
     if(n||on){bJ.className='bt pri';bJ.innerHTML=U.ico('jogar')+'<span>Jogar</span>';bJ.disabled=!pode||!n;}
@@ -124,7 +125,9 @@ U.abrirMesa=function(o){
       case'online':meu={rod:M.rod,pontos:e.pontos};break;
       case'rodada':if(leve)break;await dorme(420);sync(false);desenha(e.novas);Sm.sfx('carta',.800);await dorme(420);break;
       case'fim':await dorme(350);return;
-     }}}
+     }
+     // tutorial: o guia pode parar a conta neste passo para explicar
+     if(guia&&guia.durante){const p=guia.durante(e);if(p)await p;if(!vivo)return;}}}
   function depois(){if(!vivo)return;sync(true);desenha();ocupado=false;dBotoes();if(M.fim&&!on)fim();else if(guia)guia.passo('depois',{acao:ultAcao});}
 
   // ---------- ações do jogador ----------
