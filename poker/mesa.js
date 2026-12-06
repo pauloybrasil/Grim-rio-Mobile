@@ -79,7 +79,11 @@ U.abrirMesa=function(o){
     e.style.left=(r.left-b.left+r.width/2+(dx||0))+'px';e.style.top=(r.top-b.top+(dy||0))+'px';tela.appendChild(e);setTimeout(()=>e.remove(),1100);}
   function pulsa(el,cls){if(!el)return;cls=cls||'pulsa';el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);}
   function faixa(txt){if(!vivo)return;const e=document.createElement('div');e.className='faixa';e.textContent=txt;tela.appendChild(e);setTimeout(()=>e.remove(),1500);}
-  async function conta(el,de,para,ms){const t0=performance.now(),dur=Math.max(60,ms*fator);return new Promise(res=>{const passo=()=>{const k=Math.min(1,(performance.now()-t0)/dur);el.textContent=Math.round(de+(para-de)*k);if(k<1&&vivo)requestAnimationFrame(passo);else res();};passo();});}
+  // contador do total: sobe na tela quadro a quadro, mas termina no tempo certo mesmo com a aba em segundo plano
+  function conta(el,de,para,ms){const dur=Math.max(60,ms*fator),t0=performance.now();let fim=false;
+    return new Promise(res=>{const acaba=()=>{if(fim)return;fim=true;el.textContent=para;res();};
+      const passo=()=>{if(fim)return;const k=Math.min(1,(performance.now()-t0)/dur);el.textContent=Math.round(de+(para-de)*k);if(k<1&&vivo)requestAnimationFrame(passo);else acaba();};
+      passo();setTimeout(acaba,dur+80);});}
   const fonte=de=>!de?$('#placar'):de.tipo==='rel'?$('#eRels [data-i="'+de.i+'"]')||$('#placar'):de.tipo==='planeta'?$('#eSelo .selo'):$('#placar');
 
   // toca a lista de acontecimentos que o motor devolveu
