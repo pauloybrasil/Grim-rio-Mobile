@@ -113,7 +113,7 @@ U.nuvem=async function(){if(!N||!N.user)return;const s=U.S,leve=JSON.parse(JSON.
 
 // ---------- telas, avisos e folhas ----------
 U.tela=function(nome,html,o){o=o||{};const cx=q('#telas'),t=document.createElement('section');t.className='tela'+(o.cls?' '+o.cls:'');if(o.id)t.id=o.id;t.innerHTML=html;cx.innerHTML='';cx.appendChild(t);U.atual=nome;
-  U.fechaFolha();if(o.fundo!==undefined)U.fundo(o.fundo,o.reserva);if(o.mus)Sm.musica(o.mus);return t;};
+  U.fechaFolha();if(o.fundo!==undefined)U.fundo(o.fundo,o.reserva);q('#fundo').classList.toggle('esc',!!o.escuro);if(o.mus)Sm.musica(o.mus);return t;};
 let fundoAtual='';
 U.fundo=function(url,reserva){const f=q('#fundo');if(!url){fundoAtual='';f.classList.remove('on');return;}if(url===fundoAtual)return;fundoAtual=url;
   const poe=u=>{if(fundoAtual!==url)return;f.style.backgroundImage='url("'+u+'")';f.classList.add('on');};

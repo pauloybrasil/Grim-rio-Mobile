@@ -26,18 +26,20 @@ function tInicio(){if(!capa){capa=CAPAS[U.S.abre%CAPAS.length];U.S.abre++;U.salv
 
 // ================= CENAS DA HISTÓRIA =================
 function partes(t){const fr=t.match(/[^.!?…]+[.!?…]+\s*/g)||[t],out=[];let cur='';fr.forEach(f=>{if(cur&&(cur+f).length>190){out.push(cur.trim());cur=f;}else cur+=f;});if(cur.trim())out.push(cur.trim());return out;}
-function cena(c,fim,titulo){const ps=partes(c.t),n=ps.length,imgs=c.i||[];let k=0,lado=0,relogio=0,vivo=true;
+function cena(trechos,fim,titulo){
+  // cada trecho vira um ou mais quadros (texto longo é dividido); as imagens do trecho entram junto com o texto dele
+  const qs=[];trechos.forEach(b=>{const ps=partes(b[0]),im=b.slice(1),s=ps.length,m=im.length;ps.forEach((tx,j)=>qs.push({tx,im:im.slice(Math.ceil(j*m/s),Math.ceil((j+1)*m/s))}));});
+  const n=qs.length,todas=qs.flatMap(x=>x.im);let k=0,lado=0,relogio=0,vivo=true,vista=-1;
   const t=U.tela('cena','<div class="ims" style="background:#04090c url(ui/mesa.webp) center/cover"><div class="im" id="imA"></div><div class="im" id="imB"></div></div><div class="vn"></div><div class="toq"></div>'+
     '<button class="bt ico pular" id="cPular">'+U.ico('pular')+'</button><div class="cx">'+(titulo?'<div class="tt">'+esc(titulo)+'</div>':'')+'<div class="tx" id="cTx"></div><div class="pg" id="cPg"></div></div>',{id:'cena',fundo:null,mus:'menu'});
-  function img(ix){if(!vivo||!imgs[ix])return;const url=U.art.ref(imgs[ix],900),el=q(lado?'#imB':'#imA',t),outro=q(lado?'#imA':'#imB',t);lado=1-lado;
+  function img(ref){if(!vivo||!ref)return;const url=U.art.ref(ref,900),el=q(lado?'#imB':'#imA',t),outro=q(lado?'#imA':'#imB',t);lado=1-lado;
     const im=new Image();im.onload=()=>{if(!vivo)return;el.style.backgroundImage='url("'+url+'")';el.classList.add('on');outro.classList.remove('on');};im.src=url;
-    if(imgs[ix+1]){const pre=new Image();pre.src=U.art.ref(imgs[ix+1],900);}}
-  function mostra(){clearInterval(relogio);const tx=q('#cTx',t);tx.textContent=ps[k];tx.style.animation='none';void tx.offsetWidth;tx.style.animation='';
-    q('#cPg',t).innerHTML=ps.map((_,i)=>'<i class="'+(i<=k?'f':'')+'"></i>').join('');
-    // as imagens acompanham o texto: cada trecho mostra as suas, uma depois da outra
-    const a=Math.floor(k*imgs.length/n),b=Math.max(a,Math.floor((k+1)*imgs.length/n)-1);let j=a;if(imgs.length)img(j);if(b>a)relogio=setInterval(()=>{j++;if(j>b){clearInterval(relogio);return;}img(j);},3600);
+    vista=Math.max(vista,todas.indexOf(ref));const prox=todas[vista+1];if(prox){const pre=new Image();pre.src=U.art.ref(prox,900);}}
+  function mostra(){clearInterval(relogio);const x=qs[k],tx=q('#cTx',t);tx.textContent=x.tx;tx.style.animation='none';void tx.offsetWidth;tx.style.animation='';
+    q('#cPg',t).innerHTML=qs.map((_,i)=>'<i class="'+(i<=k?'f':'')+'"></i>').join('');
+    if(x.im.length){let j=0;img(x.im[0]);if(x.im.length>1)relogio=setInterval(()=>{j++;if(j>=x.im.length){clearInterval(relogio);return;}img(x.im[j]);},3400);}
     Sm.sfx('vira',.300);}
-  const sai=()=>{vivo=false;clearInterval(relogio);fim();};
+  const sai=()=>{if(!vivo)return;vivo=false;clearInterval(relogio);fim();};
   t.onclick=e=>{if(e.target.closest('#cPular')){sai();return;}k++;if(k>=n)sai();else mostra();};mostra();}
 U.cenas=function(lista,fim,titulo){let i=0;const prox=()=>{if(i>=lista.length){fim();return;}cena(lista[i++],prox,titulo);};prox();};
 
@@ -47,7 +49,7 @@ function tHistoria(){if(!U.S.visto.prologo){U.S.visto.prologo=1;U.salva();U.cena
     return '<button class="pcard'+(tr.fim?' fim':'')+'" data-tr="'+id+'"><img src="'+U.art.planeta(id,360)+'" alt="" onerror="this.remove()"><span class="pr">'+(tr.fim?U.ico('check'):'')+tr.feitas+'/'+H.TOTAL+'</span>'+
      '<span class="tx"><b>'+U.np(p.naipe)+esc(T.nome)+'</b><small>'+esc(T.sub)+'</small></span></button>';}).join('');
   const t=U.tela('historia',topo('História','Quatro mundos, uma mesa','<button class="bt ico" data-ir="prologo">'+U.ico('livro')+'</button>')+'<div class="rol"><div class="cartoes">'+cards+'</div>'+
-   (U.trilhasFim()===4?'<div class="fbts"><button class="bt" data-ir="epilogo">'+U.ico('estrela')+'Epílogo</button></div>':'')+'</div>',{fundo:U.art.ref('c:ZMER-20',900),reserva:'ui/mesa.webp',mus:'menu'});
+   (U.trilhasFim()===4?'<div class="fbts"><button class="bt" data-ir="epilogo">'+U.ico('estrela')+'Epílogo</button></div>':'')+'</div>',{fundo:U.art.ref('c:ZMER-20',900),reserva:'ui/mesa.webp',mus:'menu',escuro:true});
   t.onclick=e=>{const b=e.target.closest('[data-ir],[data-tr]');if(!b)return;toque();if(b.dataset.tr){tTrilha(b.dataset.tr);return;}
     if(b.dataset.ir==='volta')tInicio();else if(b.dataset.ir==='prologo')U.cenas([H.prologo],tHistoria,'A Mesa dos Quatro');else U.cenas([H.epilogo],tHistoria,'Epílogo');};}
 const embAdv=(a,w)=>a.rels&&a.rels.length?U.art.rel(a.rels[0],w):U.art.planeta(a.pl,w);
@@ -59,7 +61,7 @@ function tTrilha(pl){const T=H.trilhas[pl],tr=U.trilha(pl),lista=H.lista(pl),p=D
   const atual=lista[tr.feitas],fim=tr.feitas>=H.TOTAL;
   const t=U.tela('trilha',topo(T.nome,T.sub+' · '+T.dupla,tr.feitas>0?'<button class="bt ico" data-ir="zera">'+U.ico('refazer')+'</button>':'')+(tr.run&&!fim?resumoRun(tr.run):'')+'<div class="rol">'+h+'</div>'+
    '<div class="pe">'+(fim?'<button class="bt" data-ir="final">'+U.ico('livro')+'Rever o final</button>':'<button class="bt pri" data-ir="joga">'+U.ico('jogar')+esc((atual.final?'Final':'Mesa '+(atual.k+1))+' · '+atual.m.adv.nome)+'</button>')+'</div>',
-   {fundo:U.art.planeta(pl,700),reserva:'ui/mesa.webp',mus:'menu'});
+   {fundo:U.art.planeta(pl,700),reserva:'ui/mesa.webp',mus:'menu',escuro:true});
   t.onclick=e=>{const r=e.target.closest('.resumo .rel');if(r){U.infoRel(r.dataset.rel);return;}const b=e.target.closest('[data-ir],[data-k]');if(!b)return;toque();
     if(b.dataset.k!=null){const k=+b.dataset.k;if(k===tr.feitas)jogarMesa(pl,k,true);else if(k<tr.feitas){const it=lista[k],cs=[it.m.cena];if(it.m.pos)cs.push(it.m.pos);U.cenas(cs,()=>tTrilha(pl),it.atoObj.n+' · '+it.atoObj.t);}else U.toast('Vença a mesa anterior primeiro.');return;}
     const a=b.dataset.ir;if(a==='volta')tHistoria();else if(a==='joga')jogarMesa(pl,tr.feitas);else if(a==='final')U.cenas([T.fim],()=>tTrilha(pl),'Fim do ano');
@@ -92,7 +94,7 @@ U.mercado=function(o){const R=o.R,rnd=P.rng(R.seed+R.mesa*31+5+(R.tent||0)*7);le
       '<button class="sv'+(R.moedas<pt?' caro':'')+'" data-s="troca">'+U.ico('refazer')+'<span><b>Outras ofertas</b><small>'+U.ico('moeda')+pt+'</small></span></button>'+
       '<button class="sv" data-s="ajuda">'+U.ico('info')+'<span><b>Jogadas</b><em>ver a tabela</em></span></button></div>'+
       '<h4>Suas relíquias · '+R.rels.length+' de '+C.maxReliquias+'</h4><div class="ofs">'+(R.rels.map((r,i)=>{const d=D.REL[r.id];return '<button class="of l'+d.letra+'" data-meu="'+i+'"><img loading="lazy" src="'+U.art.rel(r.id,220,330)+'" alt="" onerror="this.remove()"><b class="lt">'+d.letra+'</b><span class="nm" style="bottom:6px">'+esc(d.nome)+'</span></button>';}).join('')||'<div class="vazio" style="grid-column:1/-1;padding:10px">Nenhuma ainda.</div>')+'</div></div>'+
-      '<div class="pe"><button class="bt pri" data-ir="segue">Seguir'+U.ico('pular')+'</button></div>',{fundo:U.art.ref('c:ZMER-10',900),reserva:'ui/mesa.webp',mus:'menu'});
+      '<div class="pe"><button class="bt pri" data-ir="segue">Seguir'+U.ico('pular')+'</button></div>',{fundo:U.art.ref('c:ZMER-10',900),reserva:'ui/mesa.webp',mus:'menu',escuro:true});
     t.onclick=e=>{const b=e.target.closest('[data-of],[data-s],[data-meu],[data-ir]');if(!b)return;toque();
       if(b.dataset.of){const id=b.dataset.of,pr=P.precoRel(R,id),nota=cheio?'Sem espaço: venda uma relíquia antes.':R.moedas<pr?'Faltam moedas.':'';
         U.infoRel(id,{nota,botoes:[{txt:U.ico('moeda')+'Comprar · '+pr,cls:'pri',off:!!nota,fn:()=>{if(P.comprarRel(R,id)){levou[id]=1;U.descobre(id);Sm.sfx('reliquia');U.salva();desenha();}}}]});return;}
@@ -114,7 +116,7 @@ function advLivre(R,n){const rnd=P.rng(R.seed+n*977+3),outros=D.PLANETAS.filter(
 function tLivre(){const L=U.S.livre,run=L.run;
   const cards=D.PLANETAS.map(p=>{const ok=U.liberado(p.id),m=L.pl[p.id];return '<button class="pcard'+(ok?'':' tr')+'" data-pl="'+p.id+'"><img loading="lazy" src="'+U.art.planeta(p.id,200)+'" alt="" onerror="this.remove()">'+(ok?(m?'<span class="pr">'+U.ico('trofeu')+m+'</span>':''):'<span class="pr">'+U.ico('cadeado')+'</span>')+'<span class="tx"><b>'+U.np(p.naipe)+esc(p.nome)+'</b></span></button>';}).join('');
   const t=U.tela('livre',topo('Mesa Livre','Mesas sem fim · recorde '+L.melhor)+'<div class="rol">'+(run?'<div class="fbts" style="margin:0 0 14px"><button class="bt pri" data-ir="cont">'+U.ico('jogar')+'Continuar · Mesa '+run.n+' · '+esc(D.PL[run.R.pl].nome)+'</button></div>':'')+'<div class="cartoes c4">'+cards+'</div></div>',
-   {fundo:U.art.ref('u:04',900),reserva:'ui/mesa.webp',mus:'menu'});
+   {fundo:U.art.ref('u:04',900),reserva:'ui/mesa.webp',mus:'menu',escuro:true});
   t.onclick=e=>{const b=e.target.closest('[data-ir],[data-pl]');if(!b)return;toque();
     if(b.dataset.ir==='volta'){tInicio();return;}if(b.dataset.ir==='cont'){mesaLivre();return;}
     const pl=b.dataset.pl;if(!U.liberado(pl)){U.infoPlaneta(pl,{nota:U.comoLibera(pl)});return;}
@@ -142,11 +144,11 @@ function tOnline(){sairOnline();
   q('.centro>.ic',t).style.cssText='font-size:44px;color:var(--gold)';
   t.onclick=e=>{const b=e.target.closest('[data-ir]');if(!b)return;toque();const a=b.dataset.ir;if(a==='volta'){tInicio();return;}ON={papel:a==='cria'?'casa':'visita'};onPlaneta();};}
 function onPlaneta(){const cards=D.PLANETAS.filter(p=>U.liberado(p.id)).map(p=>'<button class="pcard" data-pl="'+p.id+'"><img loading="lazy" src="'+U.art.planeta(p.id,200)+'" alt="" onerror="this.remove()"><span class="tx"><b>'+U.np(p.naipe)+esc(p.nome)+'</b></span></button>').join('');
-  const t=U.tela('onpl',topo('Seu planeta','Escolha com quem você joga')+'<div class="rol"><div class="cartoes c4">'+cards+'</div></div>',{});
+  const t=U.tela('onpl',topo('Seu planeta','Escolha com quem você joga')+'<div class="rol"><div class="cartoes c4">'+cards+'</div></div>',{escuro:true});
   t.onclick=e=>{const b=e.target.closest('[data-ir],[data-pl]');if(!b)return;toque();if(b.dataset.ir==='volta'){tOnline();return;}const pl=b.dataset.pl;
     U.infoPlaneta(pl,{botoes:[{txt:'Escolher',cls:'pri',fn:()=>{ON.pl=pl;onRels();}}]});};}
 function onRels(){const pool=P.embaralha(D.RELIQUIAS.filter(D.relOnline).map(r=>r.id),P.rng((Math.random()*2**31)|0)).slice(0,6);let esc3=[];
-  const t=U.tela('onrel',topo('Suas relíquias','Escolha 3 · segure para ler')+'<div class="rol merc esc5"><div class="ofs" id="orOf"></div></div><div class="pe"><button class="bt pri" id="orOk" disabled>Pronto · 0 de 3</button></div>',{});
+  const t=U.tela('onrel',topo('Suas relíquias','Escolha 3 · segure para ler')+'<div class="rol merc esc5"><div class="ofs" id="orOf"></div></div><div class="pe"><button class="bt pri" id="orOk" disabled>Pronto · 0 de 3</button></div>',{escuro:true});
   const des=()=>{q('#orOf',t).innerHTML=pool.map(id=>{const r=D.REL[id];return '<button class="of l'+r.letra+(esc3.includes(id)?' sel':'')+'" data-of="'+id+'"><img loading="lazy" src="'+U.art.rel(id,220,330)+'" alt="" onerror="this.remove()"><b class="lt">'+r.letra+'</b><span class="nm" style="bottom:6px">'+esc(r.nome)+'</span></button>';}).join('');
     const b=q('#orOk',t);b.disabled=esc3.length!==3;b.textContent='Pronto · '+esc3.length+' de 3';};
   U.segura(t,'.of[data-of]',el=>U.infoRel(el.dataset.of));
@@ -182,7 +184,7 @@ function tColecao(){const S=U.S,tot=D.RELIQUIAS.length,tem=D.RELIQUIAS.filter(r=
     D.PLANETAS.map(p=>'<button class="pcard'+(U.liberado(p.id)?'':' tr')+'" data-pl="'+p.id+'"><img loading="lazy" src="'+U.art.planeta(p.id,200)+'" alt="" onerror="this.remove()"><span class="tx"><b>'+U.np(p.naipe)+esc(p.nome)+'</b></span></button>').join('')+'</div>';}
   else{const fez=D.JOGADAS.filter((_,i)=>S.col.jog[i]).length;corpo='<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--gold2)"><span>Jogadas feitas</span><b>'+fez+' de 9</b></div><div class="prog"><i style="width:'+(fez/9*100)+'%"></i></div><table class="jg">'+
     D.JOGADAS.map((j,i)=>({j,i})).reverse().map(({j,i})=>'<tr'+(S.col.jog[i]?'':' style="opacity:.45"')+'><td>'+esc(j.nome)+'<small>'+esc(j.ex)+(j.chance==='sempre'?' · sempre dá para fazer':' · aparece em '+j.chance+' das mãos')+'</small></td><td class="f">'+j.f+'</td><td style="color:var(--mut)">×</td><td class="m">'+j.m+'</td><td style="text-align:right;font-weight:800;color:#ffe9a8">'+(S.col.jog[i]||'—')+'</td></tr>').join('')+'</table><p style="font-size:12px;color:var(--mut);margin-top:10px">A última coluna é o seu maior golpe com cada jogada.</p>';}
-  const t=U.tela('colecao',topo('Coleção','História: '+U.mesasFeitas()+' de 44 mesas · '+U.trilhasFim()+' de 4 trilhas')+'<div class="abas"><button data-aba="rel" class="'+(abaCol==='rel'?'on':'')+'">Relíquias</button><button data-aba="pl" class="'+(abaCol==='pl'?'on':'')+'">Planetas</button><button data-aba="jog" class="'+(abaCol==='jog'?'on':'')+'">Jogadas</button></div><div class="rol">'+corpo+'</div>',{fundo:U.art.ref('u:09',900),reserva:'ui/mesa.webp',mus:'menu'});
+  const t=U.tela('colecao',topo('Coleção','História: '+U.mesasFeitas()+' de 44 mesas · '+U.trilhasFim()+' de 4 trilhas')+'<div class="abas"><button data-aba="rel" class="'+(abaCol==='rel'?'on':'')+'">Relíquias</button><button data-aba="pl" class="'+(abaCol==='pl'?'on':'')+'">Planetas</button><button data-aba="jog" class="'+(abaCol==='jog'?'on':'')+'">Jogadas</button></div><div class="rol">'+corpo+'</div>',{fundo:U.art.ref('u:09',900),reserva:'ui/mesa.webp',mus:'menu',escuro:true});
   t.onclick=e=>{const b=e.target.closest('[data-ir],[data-aba],[data-rel],[data-pl]');if(!b)return;toque();
     if(b.dataset.ir==='volta')tInicio();else if(b.dataset.aba){abaCol=b.dataset.aba;tColecao();}
     else if(b.dataset.rel){if(S.col.rel[b.dataset.rel])U.infoRel(b.dataset.rel);else U.toast('Ainda não encontrada. Ela aparece no Mercado ou na mão de um adversário.',2800);}
@@ -192,7 +194,7 @@ function tColecao(){const S=U.S,tot=D.RELIQUIAS.length,tem=D.RELIQUIAS.filter(r=
 async function tRanking(){const p=N.perfil&&N.perfil();
   const desenha=(lista,falhou)=>{const linhas=falhou||!N.cli()?'<div class="vazio">Sem conexão com o servidor. Tente de novo daqui a pouco.</div>':lista==null?'<div class="vazio"><div class="gira" style="margin:0 auto 12px"></div>Carregando…</div>':lista.length?lista.map((r,i)=>'<div class="rk'+(p&&r.id===p.id?' eu':'')+'"><span class="po">'+(i+1)+'</span>'+(r.foto?'<img src="'+esc(r.foto)+'" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<span class=av></span>\'">':'<span class="av"></span>')+'<span class="nm">'+esc(r.nome)+'<small>'+r.mesas+' mesas · livre '+r.livre+' · online '+r.online+'</small></span><b>'+r.pontos+'</b></div>').join(''):'<div class="vazio">Ninguém no ranking ainda. Seja o primeiro.</div>';
     const t=U.tela('ranking',topo('Ranking','Seus pontos: '+U.pontos())+'<div class="rol">'+(p?'':'<div class="fbts" style="margin:0 0 14px"><button class="bt pri" data-ir="entra">Entrar com Google</button></div><p style="font-family:var(--txf);font-size:13.500px;color:var(--mut);margin:0 0 14px;line-height:1.400">Entrando, seus pontos aparecem aqui e o progresso fica guardado na sua conta.</p>')+linhas+
-      (p?'<div class="fbts"><button class="bt" data-ir="sai">'+U.ico('sair')+'Sair da conta</button></div>':'')+'</div>',{fundo:U.art.ref('u:10',900),reserva:'ui/mesa.webp',mus:'menu'});
+      (p?'<div class="fbts"><button class="bt" data-ir="sai">'+U.ico('sair')+'Sair da conta</button></div>':'')+'</div>',{fundo:U.art.ref('u:10',900),reserva:'ui/mesa.webp',mus:'menu',escuro:true});
     t.onclick=async e=>{const b=e.target.closest('[data-ir]');if(!b)return;toque();const a=b.dataset.ir;if(a==='volta')tInicio();else if(a==='entra'){const m=await N.entrar();if(m)U.toast(m,3200);}else if(a==='sai'){await N.sair();tRanking();}};};
   desenha(N.lista||null);if(p)await U.nuvem();const l=await N.ranking();if(U.atual==='ranking')desenha(l||N.lista,!l&&!N.lista);}
 
@@ -205,7 +207,7 @@ function tAjustes(){const S=U.S,c=S.cfg,p=N.perfil&&N.perfil();
    '<div class="aj" data-l="teste">'+U.ico('teste')+'<span>Modo teste: liberar todos os planetas</span><i class="lig'+(c.teste?' on':'')+'"></i></div>'+
    '<div class="aj" data-ir="conta">'+U.ico('pessoas')+'<span>'+(p?'Conta: '+esc(p.nome):'Entrar com Google')+'</span>'+U.ico(p?'sair':'voltar')+'</div>'+
    '<div class="aj" data-ir="apaga">'+U.ico('lixo')+'<span>Apagar o progresso deste aparelho</span></div>'+
-   '<p style="font-family:var(--txf);font-size:13px;color:var(--mut);line-height:1.450;margin-top:16px">Poker do Grimório · A Mesa dos Quatro. Um jogo do universo Grimório. Durante a contagem do golpe, toque na mesa para acelerar.</p></div>',{fundo:U.art.ref('u:02',900),reserva:'ui/mesa.webp',mus:'menu'});
+   '<p style="font-family:var(--txf);font-size:13px;color:var(--mut);line-height:1.450;margin-top:16px">Poker do Grimório · A Mesa dos Quatro. Um jogo do universo Grimório. Durante a contagem do golpe, toque na mesa para acelerar.</p></div>',{fundo:U.art.ref('u:02',900),reserva:'ui/mesa.webp',mus:'menu',escuro:true});
   q('.aj[data-ir="conta"] .ic:last-child',t).style.transform=p?'':'rotate(180deg)';
   t.oninput=e=>{const r=e.target.closest('[data-v]');if(!r)return;const v=+r.value/100;c[r.dataset.v]=v;Sm.volume(r.dataset.v,v);if(r.dataset.v==='sfx')Sm.sfx('ficha',.800);U.salva();};
   t.onclick=async e=>{const l=e.target.closest('[data-l]');if(l){toque();c[l.dataset.l]=!c[l.dataset.l];U.salva();q('.lig',l).classList.toggle('on',c[l.dataset.l]);return;}
@@ -221,6 +223,7 @@ async function aoEntrar(){const d=await N.baixar();
 function partida(){Sm.inicia(U.S.cfg);
   if(N&&N.inicia)N.inicia((u,novo)=>{if(novo)aoEntrar();else if(!u&&(U.atual==='ranking'||U.atual==='ajustes'||U.atual==='inicio'))({ranking:tRanking,ajustes:tAjustes,inicio:tInicio})[U.atual]();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)try{localStorage.setItem('pkg_v1',JSON.stringify(U.S));}catch(e){}});
+  try{history.pushState({pk:1},'');G.addEventListener('popstate',()=>{history.pushState({pk:1},'');if(q('#folha.on')){U.fechaFolha();return;}const b=q('#telas [data-ir="volta"]')||q('#mSair');if(b)b.click();});}catch(e){}
   tInicio();}
 U.inicio=tInicio;
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',partida);else partida();
