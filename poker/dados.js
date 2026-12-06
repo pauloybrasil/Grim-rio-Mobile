@@ -2,17 +2,20 @@
 // Tudo que é número de equilíbrio fica aqui, para ajustar sem mexer no motor.
 (function(G){
 const D={};
-D.VERSAO='v2-baralho-completo';
+D.VERSAO='v3-tutorial-desafio';
 
 // ---------- números gerais ----------
 D.CFG={
   paginas:100,           // Grimório do jogador
   curaVitoria:25,        // páginas recuperadas a cada mesa vencida (história e livre)
   pisoMesa:50,           // na história, toda mesa começa com pelo menos isso
+  pisoDerrota:10,        // cada derrota na mesma mesa sobe esse piso (a mesa repetida começa com mais páginas)
+  alivio:10, alivioMax:6, // cada derrota na mesma mesa tira 10% das páginas do adversário (até 6 vezes)
   mao:8, jogada:5, rodadas:8,
   escudoCarta:3,         // escudo por carta descartada para Escudo
   moedasIniciais:4,
-  premioMesa:4,          // moedas por mesa vencida (+1 por rodada que sobrou)
+  premioMesa:4,          // moedas por mesa vencida
+  premioSobra:3,         // +1 moeda por rodada que sobrou, até este teto
   premioChefe:3,
   maxReliquias:5,
   preco:{A:3,Q:4,J:5,K:7},
@@ -22,9 +25,11 @@ D.CFG={
   melhoria:{f:8,m:1},    // cada nível de jogada
   campo:{bom:10,ruim:-5},
   // páginas e ataque do adversário por nível de mesa (1 a 8); depois disso cresce sozinho
-  mesaPag:[300,420,560,740,960,1250,1600,2100],
+  // calibrado com partidas simuladas (v3): um jogador bom leva de 2 a 5 rodadas por mesa e chega às finais com o Grimório apertado
+  mesaPag:[400,1000,1750,2550,3200,3750,4300,5000],
   mesaAtk:[6,7,8,10,12,13,15,18],
-  crescePag:1.3, cresceAtk:2,
+  crescePag:1.3, cresceAtk:2,   // Mesa Livre depois da mesa 8
+  finalPag:[5000,5600,6300], finalAtk:[18,19,20],   // os três duelos finais da história
   apostaDe:3, campoDe:5, // mesa em que cada regra entra na história
   onlinePaginas:100, onlineDiv:10, onlineNivel:4
 };
@@ -62,39 +67,64 @@ D.nomeCarta=n=>D.NOME_CARTA[n]||String(n);
 // cp = classe principal, cs = classe vizinha (códigos das artes), num = número das lâminas
 D.PLANETAS=[
  {id:'verdelia', nome:'Verdélia', num:'01',naipe:'C',cp:'CELF',cs:'ZVER',povo:'Anões e Elfas',viz:'Orcs',
+  est:'defesa',curto:'Cura 2 páginas por carta de Copas que pontua.',dica:'Monte jogadas cheias de Copas.',
   poder:'Raízes Vivas',ptxt:'No fim da rodada, recupera 2 páginas por carta de Copas que pontuou.'},
  {id:'aurea',    nome:'Áurea',    num:'02',naipe:'C',cp:'CANJ',cs:'ZAUR',povo:'Anjos',viz:'Caídos',
+  est:'defesa',curto:'Grimório com 30 páginas a mais.',dica:'Aguenta mesas longas: dá para trocar mais e proteger menos.',
   poder:'Bênção de Áurea',ptxt:'Seu Grimório tem 30 páginas a mais.'},
  {id:'brasao',   nome:'Brasão',   num:'03',naipe:'E',cp:'CGUE',cs:'ZBRA',povo:'Guerreiros',viz:'Bárbaros',
+  est:'golpe',curto:'+6 fichas em cada carta repetida na jogada.',dica:'Busque duplas, trincas e Casa Cheia.',
   poder:'Formação',ptxt:'Cada carta que pontua ganha +6 fichas se houver outra igual a ela (mesmo número ou mesma figura) na jogada.'},
  {id:'feralia',  nome:'Ferália',  num:'04',naipe:'E',cp:'CFER',cs:'ZFER',povo:'Animais',viz:'Insetoides',
+  est:'golpe',curto:'+3 fichas por carta com outra da mesma cor.',dica:'Jogue cartas de uma cor só: vermelhas ou pretas.',
   poder:'Matilha',ptxt:'Cada carta que pontua ganha +3 fichas se houver outra da mesma cor na jogada.'},
  {id:'nexo',     nome:'Nexo',     num:'05',naipe:'O',cp:'CCIB',cs:'ZNEX',povo:'Ciborgues',viz:'Mutantes',
+  est:'golpe',curto:'Carta que pontua ganha +2 fichas para sempre.',dica:'Repita as mesmas cartas: elas crescem a corrida inteira.',
   poder:'Módulos',ptxt:'Cada carta que pontua ganha um módulo: +2 fichas nela para sempre.'},
  {id:'arcania',  nome:'Arcânia',  num:'06',naipe:'O',cp:'CMAG',cs:'ZARC',povo:'Magos',viz:'Bruxos',
+  est:'visao',curto:'Vê as 5 cartas dele e tem 1 carta a mais na mão.',dica:'Mais opções por rodada; ótima para a Aposta Alta.',
   poder:'Olho Arcano',ptxt:'Você vê as 5 cartas do adversário e sua mão tem 1 carta a mais.'},
  {id:'ossario',  nome:'Ossário',  num:'07',naipe:'P',cp:'CNEC',cs:'ZOSS',povo:'Necromantes',viz:'Cultistas',
+  est:'golpe',curto:'+1 ficha por carta no cemitério.',dica:'Troque e jogue muitas cartas: o fim da mesa bate mais forte.',
   poder:'Força do Cemitério',ptxt:'+1 ficha para cada carta no cemitério (jogadas e descartadas na mesa).'},
  {id:'ignea',    nome:'Ígnea',    num:'08',naipe:'P',cp:'CELE',cs:'ZIGN',povo:'Elementais',viz:'Forjadores',
+  est:'defesa',curto:'+6 de escudo por rodada; sem perder páginas, o multiplicador sobe.',dica:'Segure todos os golpes e o multiplicador cresce sozinho.',
   poder:'Muralha de Magma',ptxt:'+6 de escudo em toda rodada. Cada rodada sem perder páginas dá +1 no multiplicador até o fim da mesa.'},
  {id:'pelagia',  nome:'Pelágia',  num:'09',naipe:'C',cp:'COCE',cs:'ZPEL',povo:'Oceânicos',viz:'Profundos',
+  est:'visao',curto:'Vê as 3 próximas cartas do baralho.',dica:'Saiba o que vem antes de Trocar.',
   poder:'Maré Vista',ptxt:'Você vê as 3 próximas cartas do seu baralho.'},
  {id:'micora',   nome:'Micora',   num:'10',naipe:'C',cp:'CMIC',cs:'ZMIC',povo:'Micélio',viz:'Parasitas',
+  est:'golpe',curto:'+2 fichas por carta descartada na mesa.',dica:'Troque ou use Escudo em toda rodada.',
   poder:'Esporos',ptxt:'Cada carta descartada vira um esporo: +2 fichas por esporo até o fim da mesa.'},
  {id:'terrania', nome:'Terrânia', num:'11',naipe:'E',cp:'CHUM',cs:'ZTER',povo:'Humanos',viz:'Rebeldes',
+  est:'golpe',curto:'+5 fichas por carta com outra do mesmo naipe.',dica:'Busque Estandarte e jogadas com naipe repetido.',
   poder:'União',ptxt:'Cada carta que pontua ganha +5 fichas se houver outra do mesmo naipe na jogada.'},
  {id:'saharion', nome:'Sahárion', num:'12',naipe:'E',cp:'CSAH',cs:'ZSAH',povo:'Nômades',viz:'Saqueadores',
+  est:'golpe',curto:'Uma carta da mão vale como qualquer carta.',dica:'Trincas, Fileiras e Estandartes saem mais fácil.',
   poder:'Miragem',ptxt:'A cada rodada, uma carta da sua mão é uma miragem: vale como qualquer carta.'},
  {id:'corsaria', nome:'Corsária', num:'13',naipe:'P',cp:'CPIR',cs:'ZCOR',povo:'Piratas',viz:'Leviatãs',
+  est:'tesouro',curto:'Vencendo, leva a relíquia do adversário.',dica:'Relíquias de graça: guarde espaço para elas.',
   poder:'Saque',ptxt:'Ao vencer a mesa, você fica com a relíquia do adversário (se tiver espaço).'},
  {id:'infernia', nome:'Inférnia', num:'14',naipe:'P',cp:'CINF',cs:'ZINF',povo:'Infernais',viz:'Condenados',
+  est:'risco',curto:'Paga 5 páginas por +2 no multiplicador (até 3 vezes por rodada).',dica:'Golpes enormes, mas cuide do seu Grimório.',
   poder:'Pacto',ptxt:'Toque no selo do planeta: paga 5 páginas e ganha +2 no multiplicador nesta rodada (até 3 vezes por rodada).'},
  {id:'dracaria', nome:'Dracária', num:'15',naipe:'O',cp:'CDRA',cs:'ZDRA',povo:'Dracônicos',viz:'Serpes',
+  est:'golpe',curto:'Cada jogada queima 4% das páginas dele.',dica:'Qualquer jogada fere; ótimo contra Grimórios grandes.',
   poder:'Queimar',ptxt:'Depois de cada jogada sua, o adversário perde 4% das páginas que tinha no começo da mesa.'},
  {id:'mercantia',nome:'Mercantia',num:'16',naipe:'O',cp:'CMER',cs:'ZMER',povo:'Mercadores',viz:'Mercenários',
+  est:'tesouro',curto:'Juros em moedas e relíquias 1 moeda mais baratas.',dica:'Guarde moedas: elas rendem a cada mesa.',
   poder:'Juros',ptxt:'No fim de cada mesa, +1 moeda para cada 4 guardadas (máx. 5). Relíquias custam 1 moeda a menos.'}
 ];
 D.PL={};D.PLANETAS.forEach((p,i)=>{p.i=i;D.PL[p.id]=p;});
+// estilo de cada planeta (para comparar na hora de escolher)
+D.ESTILOS={
+  golpe:  {nome:'Golpe',  ico:'espada', cor:'#ff8a8e', txt:'Bate mais forte: fichas e multiplicador.'},
+  defesa: {nome:'Defesa', ico:'escudo', cor:'#7fc0ff', txt:'Aguenta mais: cura, escudo e páginas.'},
+  visao:  {nome:'Visão',  ico:'olho',   cor:'#c9a6ff', txt:'Vê mais: cartas dele e do baralho.'},
+  tesouro:{nome:'Tesouro',ico:'moeda',  cor:'#e8b84a', txt:'Mais moedas e relíquias.'},
+  risco:  {nome:'Risco',  ico:'raio',   cor:'#ff9d5c', txt:'Paga páginas para bater muito.'}
+};
+D.ORDEM_ESTILOS=['golpe','defesa','visao','tesouro','risco'];
 D.plDaClasse=c=>D.PLANETAS.find(p=>p.cp===c||p.cs===c);
 
 // ---------- regras que uma relíquia dá ao ADVERSÁRIO quando é ele quem a segura ----------

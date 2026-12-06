@@ -19,10 +19,37 @@ function tInicio(){if(!capa){capa=CAPAS[U.S.abre%CAPAS.length];U.S.abre++;U.salv
    '<button class="mi" data-ir="colecao">'+U.ico('cartas')+'<span>Coleção</span></button>'+
    '<button class="mi" data-ir="ranking">'+U.ico('trofeu')+'<span>Ranking</span></button>'+
    '<button class="mi" data-ir="ajustes">'+U.ico('ajustes')+'<span>Ajustes</span></button>'+
-   '<button class="mi" data-ir="regras">'+U.ico('info')+'<span>Como jogar</span></button>'+
+   '<button class="mi" data-ir="planetas">'+U.ico('planeta')+'<span>Planetas</span></button>'+
+   '<button class="mi t2'+(U.S.visto.tutorial?'':' novo')+'" data-ir="tutorial">'+U.ico('aula')+'<span>Tutorial<small>partida guiada · 3 min</small></span></button>'+
+   '<button class="mi" data-ir="regras">'+U.ico('info')+'<span>Jogadas</span></button>'+
    '</div><div class="rodape"><span>'+D.VERSAO+'</span><span class="conta" data-ir="ranking">'+(p?(p.foto?'<img src="'+esc(p.foto)+'" alt="" referrerpolicy="no-referrer">':'')+esc(p.nome.split(' ')[0]):'')+'</span></div></div>',
    {cls:'inicio',fundo:U.art.ref(capa,900),reserva:'ui/mesa.webp',mus:'menu'});
-  t.onclick=e=>{const b=e.target.closest('[data-ir]');if(!b)return;toque();({historia:tHistoria,livre:tLivre,online:tOnline,colecao:tColecao,ranking:tRanking,ajustes:tAjustes,regras:()=>U.ajuda(null,{aposta:1,campo:1})})[b.dataset.ir]();};}
+  const vai={historia:tHistoria,livre:tLivre,online:tOnline,colecao:tColecao,ranking:tRanking,ajustes:tAjustes,regras:()=>U.ajuda(null,{aposta:1,campo:1}),planetas:()=>tPlanetas(),tutorial:()=>U.tutorial(tInicio)};
+  t.onclick=e=>{const b=e.target.closest('[data-ir]');if(!b)return;toque();const a=b.dataset.ir;
+    // primeira vez: oferece a partida tutorial antes de sentar à mesa
+    if((a==='historia'||a==='livre')&&!U.S.visto.tutorial&&!U.mesasFeitas()&&!U.S.livre.melhor){U.S.visto.tutorial=1;U.salva();
+      const cx=U.folha('<h3 style="font-size:17px;color:var(--gold2)">Primeira vez na mesa?</h3><p style="font-family:var(--txf);font-size:15px;line-height:1.45;margin:8px 0 0">A partida tutorial mostra onde fica cada coisa, como se perde página, como se ganha moeda e como uma relíquia muda o jogo.</p><div class="fbts"><button class="bt" data-a="n">Agora não</button><button class="bt pri" data-a="s">'+U.ico('aula')+'Jogar o tutorial</button></div>',{fixa:true});
+      cx.onclick=ev=>{const k=ev.target.closest('[data-a]');if(!k)return;U.fechaFolha();(k.dataset.a==='s'?vai.tutorial:vai[a])();};return;}
+    vai[a]();};}
+
+// ================= PLANETAS: a diferença entre eles =================
+// lista agrupada por estilo (Golpe, Defesa, Visão, Tesouro, Risco) · o:{ids, trava(id), dir(id,ok)}
+function listaPlanetas(o){o=o||{};let h='';
+  D.ORDEM_ESTILOS.forEach(e=>{const E=D.ESTILOS[e],l=D.PLANETAS.filter(p=>p.est===e&&(!o.ids||o.ids.includes(p.id)));if(!l.length)return;
+    h+='<h4 class="eh" style="--ec:'+E.cor+'">'+U.ico(E.ico)+'<b>'+esc(E.nome)+'</b><small>'+esc(E.txt)+'</small></h4>'+
+      l.map(p=>{const ok=!o.trava||o.trava(p.id);return '<button class="plin'+(ok?'':' tr')+'" data-pl="'+p.id+'" style="--ec:'+E.cor+'"><span class="th"><img loading="lazy" src="'+U.art.planeta(p.id,120)+'" alt="" onerror="this.remove()"></span>'+
+        '<span class="tx"><b>'+U.np(p.naipe)+'<u>'+esc(p.nome)+'</u><i>'+esc(p.poder)+'</i></b><small>'+esc(p.curto)+'</small></span>'+(o.dir?o.dir(p.id,ok):'')+'</button>';}).join('');});
+  return '<div class="plist">'+h+'</div>';}
+// tela para comparar os planetas · o:{titulo, sub, fim, nota}
+function tPlanetas(o){o=o||{};
+  const t=U.tela('planetas',topo(o.titulo||'Planetas',o.sub||'Cada um joga de um jeito')+'<div class="rol comp">'+(o.nota?'<p class="pnota">'+o.nota+'</p>':'')+
+    listaPlanetas({trava:U.liberado,dir:(id,ok)=>ok?'':'<span class="pr">'+U.ico('cadeado')+'</span>'})+'</div>'+
+    (o.fim?'<div class="pe"><button class="bt" data-ir="livre">'+U.ico('infinito')+'Mesa Livre</button><button class="bt pri" data-ir="historia">'+U.ico('mapa')+'História</button></div>':''),
+    {fundo:U.art.ref('u:04',900),reserva:'ui/mesa.webp',mus:'menu',escuro:true});
+  t.onclick=e=>{const b=e.target.closest('[data-ir],[data-pl]');if(!b)return;toque();
+    if(b.dataset.pl){const pl=b.dataset.pl;U.infoPlaneta(pl,{nota:U.liberado(pl)?'':U.comoLibera(pl)});return;}
+    ({volta:tInicio,livre:tLivre,historia:tHistoria})[b.dataset.ir]();};}
+U.telaPlanetas=tPlanetas;
 
 // ================= CENAS DA HISTÓRIA =================
 function partes(t){const fr=t.match(/[^.!?…]+[.!?…]+\s*/g)||[t],out=[];let cur='';fr.forEach(f=>{if(cur&&(cur+f).length>190){out.push(cur.trim());cur=f;}else cur+=f;});if(cur.trim())out.push(cur.trim());return out;}
@@ -47,7 +74,7 @@ U.cenas=function(lista,fim,titulo){let i=0;const prox=()=>{if(i>=lista.length){f
 function tHistoria(){if(!U.S.visto.prologo){U.S.visto.prologo=1;U.salva();U.cenas([H.prologo],tHistoria,'A Mesa dos Quatro');return;}
   const cards=H.ORDEM.map(id=>{const T=H.trilhas[id],tr=U.trilha(id),p=D.PL[id];
     return '<button class="pcard'+(tr.fim?' fim':'')+'" data-tr="'+id+'"><img src="'+U.art.planeta(id,360)+'" alt="" onerror="this.remove()"><span class="pr">'+(tr.fim?U.ico('check'):'')+tr.feitas+'/'+H.TOTAL+'</span>'+
-     '<span class="tx"><b>'+U.np(p.naipe)+esc(T.nome)+'</b><small>'+esc(T.sub)+'</small></span></button>';}).join('');
+     '<span class="tx"><b>'+U.np(p.naipe)+esc(T.nome)+'</b><small>'+esc(T.sub)+'</small><span class="pw">'+U.estilo(id)+'<em>'+esc(p.curto)+'</em></span></span></button>';}).join('');
   const t=U.tela('historia',topo('História','Quatro mundos, uma mesa','<button class="bt ico" data-ir="prologo">'+U.ico('livro')+'</button>')+'<div class="rol"><div class="cartoes">'+cards+'</div>'+
    (U.trilhasFim()===4?'<div class="fbts"><button class="bt" data-ir="epilogo">'+U.ico('estrela')+'Epílogo</button></div>':'')+'</div>',{fundo:U.art.ref('c:ZMER-20',900),reserva:'ui/mesa.webp',mus:'menu',escuro:true});
   t.onclick=e=>{const b=e.target.closest('[data-ir],[data-tr]');if(!b)return;toque();if(b.dataset.tr){tTrilha(b.dataset.tr);return;}
@@ -60,28 +87,31 @@ function tTrilha(pl){const T=H.trilhas[pl],tr=U.trilha(pl),lista=H.lista(pl),p=D
       return '<button class="no '+est+'" data-k="'+x.k+'"><span class="im">'+(est==='tr'?U.ico('cadeado'):'<img src="'+embAdv(x.m.adv,160)+'" alt="" onerror="this.remove()">')+'</span><small>'+esc(est==='tr'?'· · ·':x.m.adv.nome)+'</small></button>';}).join('')+'</div></div>';});
   const atual=lista[tr.feitas],fim=tr.feitas>=H.TOTAL;
   const t=U.tela('trilha',topo(T.nome,T.sub+' · '+T.dupla,tr.feitas>0?'<button class="bt ico" data-ir="zera">'+U.ico('refazer')+'</button>':'')+(tr.run&&!fim?resumoRun(tr.run):'')+'<div class="rol">'+h+'</div>'+
-   '<div class="pe">'+(fim?'<button class="bt" data-ir="final">'+U.ico('livro')+'Rever o final</button>':'<button class="bt pri" data-ir="joga">'+U.ico('jogar')+esc((atual.final?'Final':'Mesa '+(atual.k+1))+' · '+atual.m.adv.nome)+'</button>')+'</div>',
+   '<div class="pe">'+(fim?'<button class="bt" data-ir="final">'+U.ico('livro')+'Rever o final</button>':(tr.run&&tr.feitas>0?'<button class="bt" data-ir="merc" style="flex:0 0 auto">'+U.ico('moeda')+'Mercado</button>':'')+'<button class="bt pri" data-ir="joga">'+U.ico('jogar')+esc((atual.final?'Final':'Mesa '+(atual.k+1))+' · '+atual.m.adv.nome)+'</button>')+'</div>',
    {fundo:U.art.planeta(pl,700),reserva:'ui/mesa.webp',mus:'menu',escuro:true});
   t.onclick=e=>{const r=e.target.closest('.resumo .rel');if(r){U.infoRel(r.dataset.rel);return;}const b=e.target.closest('[data-ir],[data-k]');if(!b)return;toque();
     if(b.dataset.k!=null){const k=+b.dataset.k;if(k===tr.feitas)jogarMesa(pl,k,true);else if(k<tr.feitas){const it=lista[k],cs=[it.m.cena];if(it.m.pos)cs.push(it.m.pos);U.cenas(cs,()=>tTrilha(pl),it.atoObj.n+' · '+it.atoObj.t);}else U.toast('Vença a mesa anterior primeiro.');return;}
-    const a=b.dataset.ir;if(a==='volta')tHistoria();else if(a==='joga')jogarMesa(pl,tr.feitas);else if(a==='final')U.cenas([T.fim],()=>tTrilha(pl),'Fim do ano');
-    else if(a==='zera')U.confirma('Recomeçar a trilha de '+T.nome+' do início? Relíquias e moedas desta trilha voltam ao zero. A coleção e os planetas abertos continuam.','Recomeçar',()=>{tr.feitas=0;tr.run=null;tr.cenaVista=0;U.salva();tTrilha(pl);});};}
+    const a=b.dataset.ir;if(a==='volta')tHistoria();else if(a==='joga')jogarMesa(pl,tr.feitas);else if(a==='merc')U.mercado({R:tr.run,pool:poolHist(),sub:'Salão da Balança',onSeguir:()=>{U.salva();tTrilha(pl);}});else if(a==='final')U.cenas([T.fim],()=>tTrilha(pl),'Fim do ano');
+    else if(a==='zera')U.confirma('Recomeçar a trilha de '+T.nome+' do início? Relíquias e moedas desta trilha voltam ao zero. A coleção e os planetas abertos continuam.','Recomeçar',()=>{tr.feitas=0;tr.run=null;tr.cenaVista=0;tr.quedas=0;U.salva();tTrilha(pl);});};}
 function jogarMesa(pl,k,rever){const tr=U.trilha(pl),T=H.trilhas[pl],it=H.lista(pl)[k],rot=it.atoObj.n+' · '+it.atoObj.t;
   if(tr.cenaVista===k+1&&!rever){mesaHist(pl,k);return;}
   const cs=[];if(k===0)cs.push(T.abre);if(it.primeiraDoAto&&it.atoObj.abre)cs.push(it.atoObj.abre);cs.push(it.m.cena);
   U.cenas(cs,()=>{tr.cenaVista=k+1;U.salva();mesaHist(pl,k);},rot);}
 function mesaHist(pl,k){const tr=U.trilha(pl),T=H.trilhas[pl],it=H.lista(pl)[k];if(!tr.run){tr.run=P.novaRun(pl,'historia');U.salva();}
   if(!tr.run.inicial){escolheInicial(tr.run,()=>mesaHist(pl,k),()=>tTrilha(pl));return;}
-  const R=tr.run;R.pag=Math.max(R.pag,Math.min(R.pagMax,C.pisoMesa));const foto=JSON.stringify(R);U.salva();
+  // cada derrota nesta mesa: o seu Grimório começa com mais páginas e o dele com menos
+  const qd=Math.min(C.alivioMax,tr.quedas||0),R=tr.run;R.pag=Math.max(R.pag,Math.min(R.pagMax,C.pisoMesa+C.pisoDerrota*qd));const foto=JSON.stringify(R);U.salva();
   const volta=()=>{const r=JSON.parse(foto);r.tent=(r.tent||0)+1;tr.run=r;U.salva();};
-  U.abrirMesa({R,cfg:{L:it.L,adv:it.m.adv,aposta:it.aposta,campo:it.campo},titulo:it.final?'Final · '+(it.idx+1)+' de 3':'Mesa '+(k+1)+' de 8',dica:true,
+  U.abrirMesa({R,cfg:{L:it.L,adv:it.m.adv,aposta:it.aposta,campo:it.campo,alivio:C.alivio*qd,pag:it.final?C.finalPag[it.idx]:0,atk:it.final?C.finalAtk[it.idx]:0},titulo:it.final?'Final · '+(it.idx+1)+' de 3':'Mesa '+(k+1)+' de 8',dica:true,
+    extraDerrota:()=>{const n=Math.min(C.alivioMax,(tr.quedas||0)+1),piso=Math.min(R.pagMax,C.pisoMesa+C.pisoDerrota*n);
+      return[['Na próxima, o Grimório dele','−'+C.alivio*n+'%'],['O seu começa com pelo menos',U.ico('livro')+piso],['Mercado aberto antes de tentar',U.ico('moeda')+R.moedas]];},
     extraVitoria:()=>{const novo=U.liberaAgora(pl,k+1);return novo&&(tr.max||0)<k+1&&!U.S.cfg.teste?['Novo planeta na Mesa Livre: <b style="color:var(--gold2)">'+esc(D.PL[novo].nome)+'</b>']:[];},
     onFim:res=>{
-      if(res==='vitoria'){tr.feitas=k+1;tr.max=Math.max(tr.max||0,tr.feitas);tr.cenaVista=0;U.salva();
+      if(res==='vitoria'){tr.feitas=k+1;tr.max=Math.max(tr.max||0,tr.feitas);tr.cenaVista=0;tr.quedas=0;U.salva();
         const segue=()=>{if(k+1>=H.TOTAL){tr.fim=true;U.salva();const cs=[T.fim];if(U.trilhasFim()===4&&!U.S.visto.epilogo){U.S.visto.epilogo=1;U.salva();cs.push(H.epilogo);}U.cenas(cs,()=>tTrilha(pl),'Fim do ano');}
           else U.mercado({R,pool:poolHist(),sub:'Salão da Balança',onSeguir:()=>{U.salva();tTrilha(pl);}});};
         if(it.m.pos)U.cenas([it.m.pos],segue,it.atoObj.n+' · '+it.atoObj.t);else segue();}
-      else{volta();tTrilha(pl);if(res==='derrota')U.toast('A mesa recomeça do início. Seu Grimório volta como estava.',3200);}}});}
+      else{volta();if(res==='derrota'){tr.quedas=(tr.quedas||0)+1;tr.run.lojaN=(tr.run.lojaN||0)+1;U.salva();}tTrilha(pl);if(res==='derrota')U.toast(tr.feitas>0?'A mesa recomeça. O Mercado está aberto antes de tentar de novo.':'A mesa recomeça do início.',3400);}}});}
 
 // ================= PRIMEIRA RELÍQUIA =================
 // as relíquias são cartas de poder que ficam fora do baralho; a primeira é escolhida aqui, as outras vêm do Mercado
@@ -94,7 +124,12 @@ function escolheInicial(R,fim,volta){const p=D.PL[R.pl],tres=P.embaralha(D.RELIQ
 
 // ================= MERCADO =================
 // o:{R,pool,sub,onSeguir}
-U.mercado=function(o){const R=o.R,rnd=P.rng(R.seed+R.mesa*31+5+(R.tent||0)*7);let of=P.ofertas(R,o.pool,rnd);const levou={};
+// o:{R,pool,sub,onSeguir,ofertas,guia} · as ofertas de cada parada ficam guardadas na corrida: voltar ao Mercado antes da mesa mostra as mesmas
+// (as ofertas só mudam depois de uma derrota de verdade: sair da mesa e voltar não troca a vitrine)
+U.mercado=function(o){const R=o.R,g=o.guia||null,vez=R.lojaN||0,chave=R.mesa+':'+vez,volta=!o.ofertas&&R.loja&&R.loja.k===chave;
+  const rnd=P.rng(R.seed+R.mesa*31+5+vez*7+(volta?(R.loja.of.trocas+1)*977:0));
+  let of=o.ofertas?JSON.parse(JSON.stringify(o.ofertas)):volta?R.loja.of:P.ofertas(R,o.pool,rnd);const levou=volta?R.loja.levou:{};
+  const guarda=()=>{if(!o.ofertas)R.loja={k:chave,of,levou};};guarda();
   function desenha(){const cheio=R.rels.length>=C.maxReliquias,pt=C.precoTroca+of.trocas,pj=P.precoMelhoria(R,of.jogada),jg=D.JOGADAS[of.jogada];
     const t=U.tela('mercado',topo('Mercado',o.sub||'',moedas(R.moedas))+'<div class="rol merc"><h4 style="margin-top:2px">Relíquias à venda</h4><div class="ofs">'+
       of.rels.map(id=>{const r=D.REL[id],pr=P.precoRel(R,id);return '<button class="of l'+r.letra+(levou[id]?' vend':'')+(R.moedas<pr?' caro':'')+'" data-of="'+id+'"><img loading="lazy" src="'+U.art.rel(id,220,330)+'" alt="" onerror="this.remove()"><b class="lt">'+U.tipoIco(r.letra)+'</b><span class="nm">'+esc(r.nome)+'</span><span class="pc">'+U.ico('moeda')+pr+'</span></button>';}).join('')+'</div>'+
@@ -105,28 +140,28 @@ U.mercado=function(o){const R=o.R,rnd=P.rng(R.seed+R.mesa*31+5+(R.tent||0)*7);le
       '<button class="sv" data-s="ajuda">'+U.ico('info')+'<span><b>Jogadas</b><em>ver a tabela</em></span></button></div>'+
       '<h4>Suas relíquias · '+R.rels.length+' de '+C.maxReliquias+'</h4><div class="ofs">'+(R.rels.map((r,i)=>{const d=D.REL[r.id];return '<button class="of l'+d.letra+'" data-meu="'+i+'"><img loading="lazy" src="'+U.art.rel(r.id,220,330)+'" alt="" onerror="this.remove()"><b class="lt">'+U.tipoIco(d.letra)+'</b><span class="nm" style="bottom:6px">'+esc(d.nome)+'</span></button>';}).join('')||'<div class="vazio" style="grid-column:1/-1;padding:10px">Nenhuma ainda.</div>')+'</div></div>'+
       '<div class="pe"><button class="bt pri" data-ir="segue">Seguir'+U.ico('pular')+'</button></div>',{fundo:U.art.ref('c:ZMER-10',900),reserva:'ui/mesa.webp',mus:'menu',escuro:true});
-    t.onclick=e=>{const b=e.target.closest('[data-of],[data-s],[data-meu],[data-ir]');if(!b)return;toque();
+    t.onclick=e=>{if(g&&g.bloqueia(e.target))return;const b=e.target.closest('[data-of],[data-s],[data-meu],[data-ir]');if(!b)return;toque();
       if(b.dataset.of){const id=b.dataset.of,pr=P.precoRel(R,id),nota=cheio?'Sem espaço: venda uma relíquia antes.':R.moedas<pr?'Faltam moedas.':'';
-        U.infoRel(id,{nota,botoes:[{txt:U.ico('moeda')+'Comprar · '+pr,cls:'pri',off:!!nota,fn:()=>{if(P.comprarRel(R,id)){levou[id]=1;U.descobre(id);Sm.sfx('reliquia');U.salva();desenha();}}}]});return;}
+        U.infoRel(id,{nota,fixa:!!g,botoes:[{txt:U.ico('moeda')+'Comprar · '+pr,cls:'pri',off:!!nota,fn:()=>{if(P.comprarRel(R,id)){levou[id]=1;if(!g)U.descobre(id);Sm.sfx('reliquia');guarda();U.salva();desenha();if(g)g.passo('comprou',{id});}}}]});if(g)g.passo('folha',{id});return;}
       if(b.dataset.meu!=null){const i=+b.dataset.meu,r=R.rels[i],v=Math.floor(D.REL[r.id].preco/2);
         U.infoRel(r.id,{botoes:[{txt:U.ico('moeda')+'Vender · +'+v,cls:'per',fn:()=>{P.venderRel(R,i);Sm.sfx('moeda',.700);U.salva();desenha();}}]});return;}
       const s=b.dataset.s;
       if(s==='jog'){if(P.comprarMelhoria(R,of.jogada)){Sm.sfx('bonus',.700);U.salva();desenha();}else U.toast('Faltam moedas.');}
       else if(s==='pag'){if(R.pag>=R.pagMax)U.toast('Seu Grimório já está inteiro.');else if(P.comprarPaginas(R)){Sm.sfx('livro',.700);U.salva();desenha();}else U.toast('Faltam moedas.');}
-      else if(s==='troca'){if(R.moedas<pt){U.toast('Faltam moedas.');return;}R.moedas-=pt;const n=of.trocas+1;of=P.ofertas(R,o.pool,rnd);of.trocas=n;Sm.sfx('vira');U.salva();desenha();}
+      else if(s==='troca'){if(R.moedas<pt){U.toast('Faltam moedas.');return;}R.moedas-=pt;const n=of.trocas+1;of=P.ofertas(R,o.pool,rnd);of.trocas=n;Sm.sfx('vira');guarda();U.salva();desenha();}
       else if(s==='ajuda')U.ajuda(R,{aposta:1,campo:1});
       else if(b.dataset.ir==='segue')o.onSeguir();
-      else if(b.dataset.ir==='volta')U.confirma('Sair do Mercado? As ofertas desta parada se perdem.','Sair',o.onSeguir);};}
-  desenha();};
+      else if(b.dataset.ir==='volta'){if(g)g.sair();else o.onSeguir();}};}
+  desenha();if(g)g.comeco({R});};
 
 // ================= MESA LIVRE =================
 function advLivre(R,n){const rnd=P.rng(R.seed+n*977+3),outros=D.PLANETAS.filter(p=>p.id!==R.pl),p=outros[Math.floor(rnd()*outros.length)],chefe=n%4===0;
   const qt=n<=1?0:chefe||n>=9?2:1,ids=P.embaralha(D.RELIQUIAS.filter(r=>r.pl===p.id).map(r=>r.id),rnd).slice(0,qt);
   return{nome:chefe?'Campeão de '+p.nome:(rnd()<.500?p.povo:p.viz)+' de '+p.nome,pl:p.id,rels:ids,chefe:chefe?1:0};}
 function tLivre(){const L=U.S.livre,run=L.run;
-  const cards=D.PLANETAS.map(p=>{const ok=U.liberado(p.id),m=L.pl[p.id];return '<button class="pcard'+(ok?'':' tr')+'" data-pl="'+p.id+'"><img loading="lazy" src="'+U.art.planeta(p.id,200)+'" alt="" onerror="this.remove()">'+(ok?(m?'<span class="pr">'+U.ico('trofeu')+m+'</span>':''):'<span class="pr">'+U.ico('cadeado')+'</span>')+'<span class="tx"><b>'+U.np(p.naipe)+esc(p.nome)+'</b></span></button>';}).join('');
+  const lista=listaPlanetas({trava:U.liberado,dir:(id,ok)=>ok?(L.pl[id]?'<span class="pr">'+U.ico('trofeu')+L.pl[id]+'</span>':''):'<span class="pr">'+U.ico('cadeado')+'</span>'});
   const dois=r=>r.R.bar===2?' · 2 baralhos':'';
-  const t=U.tela('livre',topo('Mesa Livre','Mesas sem fim · recorde '+L.melhor)+'<div class="rol">'+(run?'<div class="fbts" style="margin:0 0 14px"><button class="bt pri" data-ir="cont">'+U.ico('jogar')+'Continuar · Mesa '+run.n+' · '+esc(D.PL[run.R.pl].nome)+dois(run)+'</button></div>':'')+'<div class="cartoes c4">'+cards+'</div></div>',
+  const t=U.tela('livre',topo('Mesa Livre','Mesas sem fim · recorde '+L.melhor)+'<div class="rol">'+(run?'<div class="fbts" style="margin:0 0 14px"><button class="bt pri" data-ir="cont">'+U.ico('jogar')+'Continuar · Mesa '+run.n+' · '+esc(D.PL[run.R.pl].nome)+dois(run)+'</button></div>':'')+lista+'</div>',
    {fundo:U.art.ref('u:04',900),reserva:'ui/mesa.webp',mus:'menu',escuro:true});
   t.onclick=e=>{const b=e.target.closest('[data-ir],[data-pl]');if(!b)return;toque();
     if(b.dataset.ir==='volta'){tInicio();return;}if(b.dataset.ir==='cont'){mesaLivre();return;}
@@ -155,8 +190,8 @@ function tOnline(){sairOnline();
    '<p style="font-size:13px;color:var(--mut)">Vitórias online: '+U.S.on.vit+'</p></div>',{fundo:U.art.ref('u:07',900),reserva:'ui/mesa.webp',mus:'menu'});
   q('.centro>.ic',t).style.cssText='font-size:44px;color:var(--gold)';
   t.onclick=e=>{const b=e.target.closest('[data-ir]');if(!b)return;toque();const a=b.dataset.ir;if(a==='volta'){tInicio();return;}ON={papel:a==='cria'?'casa':'visita'};onPlaneta();};}
-function onPlaneta(){const cards=D.PLANETAS.filter(p=>U.liberado(p.id)).map(p=>'<button class="pcard" data-pl="'+p.id+'"><img loading="lazy" src="'+U.art.planeta(p.id,200)+'" alt="" onerror="this.remove()"><span class="tx"><b>'+U.np(p.naipe)+esc(p.nome)+'</b></span></button>').join('');
-  const t=U.tela('onpl',topo('Seu planeta','Escolha com quem você joga')+'<div class="rol"><div class="cartoes c4">'+cards+'</div></div>',{escuro:true});
+function onPlaneta(){
+  const t=U.tela('onpl',topo('Seu planeta','Escolha com quem você joga')+'<div class="rol">'+listaPlanetas({ids:D.PLANETAS.filter(p=>U.liberado(p.id)).map(p=>p.id)})+'</div>',{escuro:true});
   t.onclick=e=>{const b=e.target.closest('[data-ir],[data-pl]');if(!b)return;toque();if(b.dataset.ir==='volta'){tOnline();return;}const pl=b.dataset.pl;
     U.infoPlaneta(pl,{botoes:[{txt:'Escolher',cls:'pri',fn:()=>{ON.pl=pl;onRels();}}]});};}
 function onRels(){const pool=P.embaralha(D.RELIQUIAS.filter(D.relOnline).map(r=>r.id),P.rng((Math.random()*2**31)|0)).slice(0,6);let esc3=[];
@@ -219,11 +254,13 @@ function tAjustes(){const S=U.S,c=S.cfg,p=N.perfil&&N.perfil();
    '<div class="aj" data-l="teste">'+U.ico('teste')+'<span>Modo teste: liberar todos os planetas</span><i class="lig'+(c.teste?' on':'')+'"></i></div>'+
    '<div class="aj" data-ir="conta">'+U.ico('pessoas')+'<span>'+(p?'Conta: '+esc(p.nome):'Entrar com Google')+'</span>'+U.ico(p?'sair':'voltar')+'</div>'+
    '<div class="aj" data-ir="apaga">'+U.ico('lixo')+'<span>Apagar o progresso deste aparelho</span></div>'+
+   '<div class="aj" data-ir="v2">'+U.ico('refazer')+'<span>Versão anterior guardada: v2-baralho-completo</span>'+U.ico('pular')+'</div>'+
+   '<div class="aj" data-ir="v1">'+U.ico('refazer')+'<span>Versão guardada: v1-mesa-dos-quatro</span>'+U.ico('pular')+'</div>'+
    '<p style="font-family:var(--txf);font-size:13px;color:var(--mut);line-height:1.450;margin-top:16px">Poker do Grimório · A Mesa dos Quatro. Um jogo do universo Grimório. Durante a contagem do golpe, toque na mesa para acelerar.</p></div>',{fundo:U.art.ref('u:02',900),reserva:'ui/mesa.webp',mus:'menu',escuro:true});
   q('.aj[data-ir="conta"] .ic:last-child',t).style.transform=p?'':'rotate(180deg)';
   t.oninput=e=>{const r=e.target.closest('[data-v]');if(!r)return;const v=+r.value/100;c[r.dataset.v]=v;Sm.volume(r.dataset.v,v);if(r.dataset.v==='sfx')Sm.sfx('ficha',.800);U.salva();};
   t.onclick=async e=>{const l=e.target.closest('[data-l]');if(l){toque();c[l.dataset.l]=!c[l.dataset.l];U.salva();q('.lig',l).classList.toggle('on',c[l.dataset.l]);return;}
-    const b=e.target.closest('[data-ir]');if(!b)return;toque();const a=b.dataset.ir;if(a==='volta')tInicio();
+    const b=e.target.closest('[data-ir]');if(!b)return;toque();const a=b.dataset.ir;if(a==='volta')tInicio();else if(a==='v2'||a==='v1')location.href=a+'/';
     else if(a==='conta'){if(p){await N.sair();tAjustes();}else{const m=await N.entrar();if(m)U.toast(m,3200);}}
     else if(a==='apaga')U.confirma('Apagar todo o progresso deste aparelho: trilhas, coleção e recordes? Isso não pode ser desfeito.','Apagar',()=>{U.zera();U.toast('Progresso apagado.');tAjustes();});};}
 

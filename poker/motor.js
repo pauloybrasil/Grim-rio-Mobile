@@ -96,9 +96,10 @@ P.novaMesa=function(R,cfg){
     temp:[],anulada:false,aposta:{usada:false,valor:0,rod:0},explodiu:false,errou:false,sofreuAnt:false,ultInt:'',fim:null,seq:0,escudo:0,escResto:0,
     mb:{mult:0,fichas:0,marca:0,atkadv:0,decai:false,decaiN:0,ferida:0,escudo:0,veu:0,ignea:0},buffs:{},
     adv:{nome:cfg.adv.nome,pl:cfg.adv.pl,rels:(cfg.adv.rels||[]).slice(),chefe:!!cfg.adv.chefe,deck:[],mao:[],jog:{j:0,soma:0},ab:[]}};
+  if(cfg.deck){const topo=[];cfg.deck.forEach(id=>{const k=M.deck.findIndex(c=>c.id===id);if(k>=0)topo.push(M.deck.splice(k,1)[0]);});M.deck=M.deck.concat(topo.reverse());}
   R.rels.forEach(r=>{r.usado=false;r.g=0;});
   let padv=0;ops(R,M,'PADV').forEach(({o})=>padv+=o.v);
-  const A=M.adv;A.pagMax=Math.max(10,Math.round(P.nivelPag(cfg.L)*(1+P.regra(M,'pag')/100)*(1-Math.min(60,padv)/100)));A.pag=A.pagMax;A.atk=P.nivelAtk(cfg.L);
+  const A=M.adv;A.pagMax=Math.max(10,Math.round((cfg.pag||P.nivelPag(cfg.L))*(1+P.regra(M,'pag')/100)*(1-Math.min(60,padv)/100)*(1-(cfg.alivio||0)/100)));A.pag=A.pagMax;A.atk=cfg.atk||P.nivelAtk(cfg.L);
   const ev=[];
   if(flag(R,M,'diario')&&A.rels.length){M.temp.push({id:A.rels[0],usado:false,g:0});ev.push({t:'info',txt:'Você copiou '+D.REL[A.rels[0]].nome+'.'});}
   if(flag(R,M,'codigo')){const ids=P.embaralha(M.deck.map(c=>c.id),rnd).slice(0,4);ids.forEach(id=>R.bonus[id]=(R.bonus[id]||0)+5);ev.push({t:'modulo',ids,v:5});}
@@ -144,7 +145,8 @@ function iniciaRodada(R,M,ev){
   const ord=P.embaralha([0,1,2,3,4],M.rnd);A.ab=ord.slice(0,2).sort();
   let it='atacar';if(!M.cfg.online){const r=M.rnd();
     if(P.regra(M,'sempre')||(M.ultInt&&M.ultInt!=='atacar'))it='atacar';else it=r<.5?'atacar':r<.76?'proteger':(R.moedas>0?'roubar':'atacar');
-    if(M.rod===1&&M.L===1)it='atacar';}
+    if(M.rod===1&&M.L===1)it='atacar';
+    if(M.cfg.ints&&M.cfg.ints[M.rod-1])it=M.cfg.ints[M.rod-1];}
   A.int=it;M.ultInt=it;
   if(flag(R,M,'pri_trava')&&M.rod===1)M.buffs.travado=true;
   M.campo=M.cfg.campo?NA[Math.floor(M.rnd()*4)]:null;
@@ -349,7 +351,8 @@ P.recebeOnline=function(R,M,pontos){const ev=[];let atk=Math.ceil(pontos/C.onlin
   M.escudo=Math.max(0,M.escudo-Math.ceil(bl/fat));ev.push({t:'adv',int:'atacar',atk,bloqueado:bl,perda,escudo:M.escudo});if(perda>0)perdePag(R,M,perda,'ataque',ev);return ev;};
 
 // ---------- prêmio e Mercado ----------
-P.premio=function(R,M){const o={moedas:C.premioMesa+Math.max(0,M.rodMax-M.rod)+(M.adv.chefe?C.premioChefe:0),extras:[],saque:null,perdeu:null};
+P.premio=function(R,M){const sobra=Math.min(C.premioSobra,Math.max(0,M.rodMax-M.rod)),chefe=M.adv.chefe?C.premioChefe:0;
+  const o={moedas:C.premioMesa+sobra+chefe,base:C.premioMesa,sobra,chefe,extras:[],saque:null,perdeu:null};
   if(flag(R,M,'rota')){o.moedas+=3;o.extras.push('Rota Comercial +3');}
   if(flag(R,M,'soldo')){o.moedas+=2;o.extras.push('Soldo +2');}
   if(R.pl==='mercantia'){const j=Math.min(5,Math.floor(R.moedas/4));if(j){o.moedas+=j;o.extras.push('Juros +'+j);}}

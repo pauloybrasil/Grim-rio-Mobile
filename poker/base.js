@@ -45,6 +45,8 @@ const ICO={
  teste:'<path d="M9 3h6M10 3v6l-5 9.500A1.500 1.500 0 006.300 21h11.400a1.500 1.500 0 001.300-2.500L14 9V3"/>',
  lixo:'<path d="M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13"/>',
  amuleto:'<path d="M7 3.500c0 4 2 6.300 5 7.300 3-1 5-3.300 5-7.300"/><circle cx="12" cy="15.800" r="4.700"/>',
+ aula:'<path d="M2.500 9.500L12 5l9.500 4.500L12 14z"/><path d="M6.500 11.700V16c1.600 1.400 3.400 2 5.500 2s3.900-.600 5.500-2v-4.300M21.500 9.500v5"/>',
+ planeta:'<circle cx="12" cy="12" r="5.200"/><path d="M7.300 14.600c-3 1.600-4.600 3.100-4.200 4 .700 1.400 5.600-.100 10.900-3.200s9.100-6.700 8.400-8.100c-.400-.800-2.300-.600-4.900.300"/>',
  artefato:'<circle cx="12" cy="12" r="3.200"/><path d="M12 3.500v3M12 17.500v3M3.500 12h3M17.500 12h3M6 6l2.100 2.100M15.900 15.900L18 18M18 6l-2.100 2.100M8.100 15.900L6 18"/>'
 };
 U.ico=(n,cls)=>'<svg class="ic'+(cls?' '+cls:'')+'" viewBox="0 0 24 24">'+(ICO[n]||'')+'</svg>';
@@ -91,6 +93,8 @@ U.carta=function(c,o){o=o||{};const code=(o.pele||PELE)[c.s],x=((ARTE_N[c.n]||c.
 U.costa=k=>'<div class="carta costa"'+(k!=null?' style="--k:'+k+'"':'')+'></div>';
 U.rel=function(id,o){o=o||{};const r=D.REL[id];if(!r)return'';
   return '<div class="rel l'+r.letra+(o.cls?' '+o.cls:'')+'" data-rel="'+id+'"'+(o.i!=null?' data-i="'+o.i+'"':'')+'><img loading="lazy" src="'+U.art.rel(id,o.w||140,Math.round((o.w||140)*1.350))+'" alt="" onerror="this.remove()"><b class="lt">'+U.tipoIco(r.letra)+'</b>'+(o.extra||'')+'</div>';};
+// etiqueta do estilo do planeta (Golpe, Defesa, Visão, Tesouro, Risco)
+U.estilo=function(pl,so){const p=D.PL[pl],e=D.ESTILOS[p.est];return '<span class="est" style="--ec:'+e.cor+'">'+U.ico(e.ico)+(so?'':esc(e.nome))+'</span>';};
 U.selo=(pl,cls)=>'<div class="selo'+(cls?' '+cls:'')+'" data-pl="'+pl+'"><img src="'+U.art.planeta(pl,180)+'" alt="" onerror="this.remove()">'+U.np(D.PL[pl].naipe)+'</div>';
 
 // ---------- progresso salvo no aparelho ----------
@@ -159,7 +163,7 @@ U.infoRel=function(id,o){o=o||{};const r=D.REL[id],p=D.PL[r.pl],povo=r.cls===p.c
     '<div class="tp">'+U.tipoIco(r.letra)+esc(D.TIPO[r.letra])+' · '+U.np(p.naipe)+esc(povo)+'</div><p>'+esc(r.txt)+'</p>'+
     (r.u?'<p style="color:#8fd3ff;font-size:13px">Carta de poder, fora do baralho · toque para usar, uma vez por mesa</p>':'<p style="color:var(--gold);font-size:13px">Carta de poder, fora do baralho · vale sempre</p>')+
     (o.nota?'<p style="color:var(--verm);font-size:13.500px">'+esc(o.nota)+'</p>':'')+
-    '<p class="adv">Na mão do adversário: '+esc(D.regraTxt(id))+'</p></div></div>'+(bts?'<div class="fbts">'+bts+'</div>':''));
+    '<p class="adv">Na mão do adversário: '+esc(D.regraTxt(id))+'</p></div></div>'+(bts?'<div class="fbts">'+bts+'</div>':''),{fixa:o.fixa});
   cx.onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const fn=o.botoes[+b.dataset.b].fn;U.fechaFolha();fn();};};
 // regra de uma relíquia vista do lado do adversário
 U.infoRegra=function(id,anulada){const r=D.REL[id];
@@ -168,7 +172,8 @@ U.infoRegra=function(id,anulada){const r=D.REL[id];
 U.infoPlaneta=function(pl,o){o=o||{};const p=D.PL[pl];
   const bts=(o.botoes||[]).map((b,i)=>'<button class="bt'+(b.cls?' '+b.cls:'')+'" data-b="'+i+'"'+(b.off?' disabled':'')+'>'+b.txt+'</button>').join('');
   const cx=U.folha('<div class="fi"><div class="im"><img src="'+U.art.planeta(pl,300)+'" alt="" onerror="this.remove()"></div><div><h3>'+esc(p.nome)+'</h3>'+
-    '<div class="tp">'+U.np(p.naipe)+esc(D.NAIPES[p.naipe].nome)+' · '+esc(p.povo)+' e '+esc(p.viz)+'</div><p><b style="font-family:var(--tit);color:var(--gold2)">'+esc(p.poder)+'</b><br>'+esc(p.ptxt)+'</p>'+
+    '<div class="tp">'+U.np(p.naipe)+esc(D.NAIPES[p.naipe].nome)+' · '+esc(p.povo)+' e '+esc(p.viz)+'</div><div>'+U.estilo(pl)+'</div><p style="margin-top:8px"><b style="font-family:var(--tit);color:var(--gold2)">'+esc(p.poder)+'</b><br>'+esc(p.ptxt)+'</p>'+
+    '<p class="comoj">'+U.ico('aula')+'<span>'+esc(p.dica)+'</span></p>'+
     (o.nota?'<p style="color:var(--mut);font-size:13px">'+esc(o.nota)+'</p>':'')+'</div></div>'+(bts?'<div class="fbts">'+bts+'</div>':''));
   cx.onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const fn=o.botoes[+b.dataset.b].fn;U.fechaFolha();fn();};};
 U.infoCarta=function(c,pele,bonus){const code=(pele||PELE)[c.s],bn=bonus&&bonus[baseId(c.id)]||0,fx=P.fichas(c.n);
@@ -190,6 +195,8 @@ U.ajuda=function(R,o){o=o||{};const niv=R?R.niv:[],dois=R&&R.bar===2;
    '<div>'+U.ico('trocar')+'<span>Uma vez por rodada: Trocar cartas, ou virar Escudo ('+C.escudoCarta+' por carta).</span></div>'+
    (o.aposta?'<div>'+U.ico('aposta')+'<span>Aposta Alta, uma por mesa: jogada mais forte que a dele dobra o seu golpe e devolve a aposta em dobro. Mais fraca: você perde as moedas e ele bate o dobro.</span></div>':'')+
    (o.campo?'<div>'+U.np('O')+'<span>Naipe da rodada: +'+C.campo.bom+' fichas por carta desse naipe, '+C.campo.ruim+' por carta do naipe rival (Copas × Espadas, Ouros × Paus).</span></div>':'')+
+   '<div>'+U.ico('moeda')+'<span>Moedas: +'+C.premioMesa+' por mesa vencida, +1 por rodada que sobrar (até '+C.premioSobra+') e +'+C.premioChefe+' em chefe. No Mercado elas viram relíquias, níveis de jogada e páginas.</span></div>'+
+   '<div>'+U.ico('refazer')+'<span>Na história, cada derrota na mesma mesa alivia a próxima tentativa: o Grimório dele volta '+C.alivio+'% menor e o seu começa com mais páginas.</span></div>'+
    '<div>'+U.ico('correr')+'<span>Sem carta escolhida, o botão vira Correr: você guarda a mão e leva só meio golpe.</span></div>'+
    '<div>'+U.ico('info')+'<span>Segure o dedo em qualquer carta, relíquia ou selo para ler.</span></div></div>');};
 })(window);

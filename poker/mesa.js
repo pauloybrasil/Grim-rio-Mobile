@@ -4,13 +4,14 @@
 const U=G.PKU,D=G.PKD,P=G.PK,C=D.CFG,Sm=G.PKS,q=U.q,esc=U.esc;
 const ORD_NAIPE={C:0,O:1,E:2,P:3};
 
-// o:{R,cfg,titulo,onFim(res,info),extraVitoria(premio),dica,online}
+// o:{R,cfg,titulo,onFim(res,info),extraVitoria(premio),extraDerrota(),dica,online,guia}
+// guia: roteiro da partida tutorial. A mesa avisa o que acontece (guia.passo) e pergunta o que pode ser tocado (guia.bloqueia)
 U.abrirMesa=function(o){
-  const R=o.R,on=o.online||null,ini=P.novaMesa(R,o.cfg),M=ini.M,A=M.adv;
+  const R=o.R,on=o.online||null,guia=o.guia||null,ini=P.novaMesa(R,o.cfg),M=ini.M,A=M.adv;
   const peleEu=U.pele(R.pl,false),peleAdv=U.pele(on?on.adv.pl:A.pl,!on);
-  A.rels.forEach(U.descobre);R.rels.forEach(r=>U.descobre(r.id));
+  if(!guia){A.rels.forEach(U.descobre);R.rels.forEach(r=>U.descobre(r.id));}
   let ocupadoAnim=false,sel=[],ocupado=true,fator=1,ordem=U.S.cfg.ordem||'n',correrArmado=0,vivo=true,med={w:390,cw:62};
-  let meu=null,meuRes=false,deleRes=false,acabouOnline=false,resolvida=0;const jogs={};
+  let meu=null,meuRes=false,deleRes=false,acabouOnline=false,resolvida=0,ultAcao='';const jogs={};
   const V={};
   const emb=on?U.art.planeta(on.adv.pl,200):(A.rels.length?U.art.rel(A.rels[0],200):U.art.planeta(A.pl,200));
 
@@ -71,7 +72,7 @@ U.abrirMesa=function(o){
     if(n||on){bJ.className='bt pri';bJ.innerHTML=U.ico('jogar')+'<span>Jogar</span>';bJ.disabled=!pode||!n;}
     else{bJ.className='bt sec';bJ.innerHTML=U.ico('correr')+'<span>Correr</span>';bJ.disabled=!pode;}}
   function desenha(novas){dTopo();dAdv();dChips();const pv=previa();dPlacar(pv);dJogo();dRels();dEuPag();dEsc();dDeck();dMao(novas,pv);dBotoes();}
-  function escolha(){const pv=previa();dPlacar(pv);dMao(null,pv);dBotoes();}
+  function escolha(){const pv=previa();dPlacar(pv);dMao(null,pv);dBotoes();if(guia)guia.passo('escolha',{sel:sel.slice(),pv});}
 
   // ---------- efeitos ----------
   const dorme=ms=>new Promise(r=>setTimeout(r,Math.max(16,ms*fator)));
@@ -124,25 +125,26 @@ U.abrirMesa=function(o){
       case'rodada':if(leve)break;await dorme(420);sync(false);desenha(e.novas);Sm.sfx('carta',.800);await dorme(420);break;
       case'fim':await dorme(350);return;
      }}}
-  function depois(){if(!vivo)return;sync(true);desenha();ocupado=false;dBotoes();if(M.fim&&!on)fim();}
+  function depois(){if(!vivo)return;sync(true);desenha();ocupado=false;dBotoes();if(M.fim&&!on)fim();else if(guia)guia.passo('depois',{acao:ultAcao});}
 
   // ---------- ações do jogador ----------
   async function executa(ids,op){const snap={mao:A.mao.slice(),jog:Object.assign({},A.jog)},pv=ids.length?P.pontua(R,M,ids):null,ev=P.jogar(R,M,ids,op);if(!ev){U.toast('Não dá para jogar essas cartas.');return;}
-    sel=[];if(pv){const j=U.S.col.jog;j[pv.j]=Math.max(j[pv.j]||0,pv.total);}
+    sel=[];if(pv&&!guia){const j=U.S.col.jog;j[pv.j]=Math.max(j[pv.j]||0,pv.total);}
+    ultAcao=op&&op.correu?'correr':'jogar';if(guia)guia.passo('acao',{acao:ultAcao,pv,ev});
     ocupadoAnim=true;await anima(ev,snap);ocupadoAnim=false;if(!vivo)return;
     if(on){ocupado=true;dBotoes();const ult=ev.find(e=>e.t==='jogada');if(!meu)meu={rod:M.rod,pontos:0};on.enviar('jog',{rod:M.rod,pontos:meu.pontos,nome:pv?pv.nome:'',cartas:ult?ult.cartas:[]});if(jogs[M.rod])resolve();else espera(true);return;}
     depois();}
   function aJogar(){if(ocupado||M.fim)return;if(!sel.length){if(on)return;const t=Date.now();if(t-correrArmado>2600){correrArmado=t;U.toast('Correr: você guarda a mão e leva só meio golpe. Toque de novo.',2600);return;}correrArmado=0;executa([],{correu:true});return;}
     executa(sel.slice());}
-  async function acao(ev,novas,som){ocupado=true;V.mao=M.mao.slice();V.escudo=M.escudo;sel=sel.filter(id=>M.mao.some(c=>c.id===id&&!c.presa));dMao(novas);dEsc();dRels();dBotoes();Sm.sfx(som||'carta');await anima(ev,null,true);depois();}
-  function aTrocar(){if(ocupado||!sel.length)return;const ev=P.trocar(R,M,sel.slice());if(!ev){U.toast('Carta presa não pode ser trocada.');return;}const t=ev.find(e=>e.t==='troca');acao(ev,t?t.novas:[]);}
-  function aEscudo(){if(ocupado||!sel.length)return;const ev=P.escudar(R,M,sel.slice());if(!ev){U.toast('Carta presa não pode virar escudo.');return;}acao(ev,[],'bloqueia');}
-  function usaRel(i){if(ocupado)return;const ev=P.usar(R,M,i,sel.slice());if(!ev)return;const novas=[];ev.forEach(e=>{if(e.t==='troca')novas.push(...e.novas);});acao(ev,novas,'reliquia');}
+  async function acao(ev,novas,som,tipo){ultAcao=tipo||'';if(guia)guia.passo('acao',{acao:ultAcao,ev});ocupado=true;V.mao=M.mao.slice();V.escudo=M.escudo;sel=sel.filter(id=>M.mao.some(c=>c.id===id&&!c.presa));dMao(novas);dEsc();dRels();dBotoes();Sm.sfx(som||'carta');await anima(ev,null,true);depois();}
+  function aTrocar(){if(ocupado||!sel.length)return;const ev=P.trocar(R,M,sel.slice());if(!ev){U.toast('Carta presa não pode ser trocada.');return;}const t=ev.find(e=>e.t==='troca');acao(ev,t?t.novas:[],null,'trocar');}
+  function aEscudo(){if(ocupado||!sel.length)return;const ev=P.escudar(R,M,sel.slice());if(!ev){U.toast('Carta presa não pode virar escudo.');return;}acao(ev,[],'bloqueia','escudo');}
+  function usaRel(i){if(ocupado)return;const ev=P.usar(R,M,i,sel.slice());if(!ev)return;const novas=[];ev.forEach(e=>{if(e.t==='troca')novas.push(...e.novas);});acao(ev,novas,'reliquia','usar');}
   function tocaRel(i){const r=P.minhas(R,M).find(x=>x.i===i);if(!r)return;let bot=[],nota='';
     if(r.def.u&&!M.fim){const m=r.st.usado?'Já usada nesta mesa.':ocupado?'Espere a sua vez.':P.podeUsar(R,M,i,sel);nota=m;bot=[{txt:'Usar',cls:'pri',off:!!m,fn:()=>usaRel(i)}];}
-    U.infoRel(r.id,{botoes:bot,nota});}
+    U.infoRel(r.id,{botoes:bot,nota,fixa:!!guia});if(guia)guia.passo('folha',{rel:r.id});}
   function tocaSelo(){const bot=[];let nota='';
-    if(R.pl==='infernia'){const n=M.buffs.pacto||0,pode=!ocupado&&!M.fim&&n<3&&R.pag>5;nota='Pactos nesta rodada: '+n+' de 3.';bot.push({txt:'Fazer pacto',cls:'pri',off:!pode,fn:()=>{const ev=P.pacto(R,M);if(ev)acao(ev,[],'reliquia');}});}
+    if(R.pl==='infernia'){const n=M.buffs.pacto||0,pode=!ocupado&&!M.fim&&n<3&&R.pag>5;nota='Pactos nesta rodada: '+n+' de 3.';bot.push({txt:'Fazer pacto',cls:'pri',off:!pode,fn:()=>{const ev=P.pacto(R,M);if(ev)acao(ev,[],'reliquia','pacto');}});}
     U.infoPlaneta(R.pl,{botoes:bot,nota});}
   function abreAposta(){if(ocupado||M.fim)return;const max=Math.min(5,R.moedas);if(max<1){U.toast('Você não tem moedas para apostar.');return;}let v=Math.min(2,max);
     const cx=U.folha('<h3 style="font-size:17px;color:var(--gold2)">Aposta Alta</h3><p style="font-family:var(--txf);font-size:14.500px;line-height:1.450;margin:8px 0 0">Vale para esta rodada. Jogada mais forte que a dele: o seu golpe dobra e a aposta volta em dobro. Mais fraca: você perde as moedas e ele bate o dobro.</p>'+
@@ -165,6 +167,7 @@ U.abrirMesa=function(o){
     over('<div class="painel"><div class="emb"><img src="'+emb+'" alt="" onerror="this.remove()"></div><h3>'+esc(on?on.adv.nome:A.nome)+'</h3>'+
       '<p>'+U.np(p.naipe)+' '+esc(p.nome)+(on?'':' · '+A.pagMax+' páginas · golpe '+A.atk)+'</p>'+regras+'<div class="dica">Toque para começar</div></div>',async()=>{fechaOver();Sm.sfx('livro',.700);
       for(const e of ini.ev)if(e.t==='info'){faixa(e.txt);await U.dorme(1000);}
+      if(guia){ocupado=false;dBotoes();guia.comeco({tela,M,R,sel:()=>sel.slice(),pontua:ids=>P.pontua(R,M,ids)});return;}
       if(o.dica&&!U.S.visto.dica)await dicas();ocupado=false;dBotoes();});}
   function dicas(){return new Promise(fim=>{const PS=[['cartas','Toque nas cartas para montar uma jogada. Duplas, trincas e fileiras valem mais. O baralho vai do 2 ao Ás.'],['jogar','Jogar: fichas × multiplicador viram páginas arrancadas do Grimório dele.'],['trocar','Uma vez por rodada, você pode Trocar cartas ou virar Escudo contra o golpe dele.'],['amuleto','Relíquias são cartas de poder que ficam fora do baralho. As de marca azul você toca para usar; as douradas valem sempre.'],['info','Zere as páginas dele em até '+C.rodadas+' rodadas. Segure o dedo em qualquer coisa para ler.']];let k=0;
     const mostra=()=>{const cx=U.folha('<div class="leg" style="margin:0"><div>'+U.ico(PS[k][0])+'<span style="font-size:16px">'+PS[k][1]+'</span></div></div><div class="fbts"><button class="bt pri" data-a="s">'+(k<PS.length-1?'Seguir':'Jogar')+'</button></div>',{fixa:true});
@@ -173,14 +176,16 @@ U.abrirMesa=function(o){
   function fim(){ocupado=true;dBotoes();U.fechaFolha();
     if(M.fim==='vitoria'){const pr=P.premio(R,M);if(pr.saque)U.descobre(pr.saque);const extra=o.extraVitoria?o.extraVitoria(pr)||[]:[];Sm.musica('vitoria');Sm.sfx('livro');
       const mostra=()=>{over('<div class="painel"><h3 class="v">Vitória</h3><div class="linhas">'+
-        '<div class="ln"><span>Moedas</span><b>'+U.ico('moeda')+'+'+pr.moedas+'</b></div>'+pr.extras.map(x=>'<div class="ln"><span>'+esc(x)+'</span></div>').join('')+
-        (pr.cura?'<div class="ln"><span>Páginas recuperadas</span><b>'+U.ico('livro')+'+'+pr.cura+'</b></div>':'')+
+        '<div class="ln" id="lnMoe"><span>Moedas</span><b>'+U.ico('moeda')+'+'+pr.moedas+'</b></div>'+
+        '<div class="ln det" id="lnDet"><span>mesa +'+pr.base+(pr.sobra?' · rodadas que sobraram +'+pr.sobra:'')+(pr.chefe?' · chefe +'+pr.chefe:'')+pr.extras.map(x=>' · '+esc(x)).join('')+'</span></div>'+
+        (pr.cura?'<div class="ln" id="lnCura"><span>Páginas recuperadas</span><b>'+U.ico('livro')+'+'+pr.cura+'</b></div>':'')+
         (pr.saque?'<div class="ln"><span>Saque: '+esc(D.REL[pr.saque].nome)+'</span>'+U.rel(pr.saque,{w:80})+'</div>':'')+
         (pr.perdeu?'<div class="ln"><span>'+esc(D.REL[pr.perdeu].nome)+' foi embora (sem moeda para o contrato)</span></div>':'')+
         extra.map(x=>'<div class="ln"><span>'+x+'</span></div>').join('')+
-        '</div><div class="bts"><button class="bt" data-a="v">'+U.ico('olho')+'Mesa</button><button class="bt pri" data-a="c">Continuar</button></div></div>',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='v')verMesa(mostra);else sai('vitoria',pr);});};mostra();}
+        '</div><div class="bts">'+(guia?'':'<button class="bt" data-a="v">'+U.ico('olho')+'Mesa</button>')+'<button class="bt pri" data-a="c" id="bCont">Continuar</button></div></div>',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='v')verMesa(mostra);else sai('vitoria',pr);});};mostra();if(guia)guia.passo('vitoria',{pr});}
     else{const motivo=R.pag<=0?'O seu Grimório chegou à última página.':'As '+M.rodMax+' rodadas acabaram e o Grimório dele ainda tem páginas.';Sm.musica('derrota');
-      const mostra=()=>{over('<div class="painel"><h3 class="d">Derrota</h3><p>'+motivo+'</p><div class="bts"><button class="bt" data-a="v">'+U.ico('olho')+'Mesa</button><button class="bt pri" data-a="c">Continuar</button></div></div>',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='v')verMesa(mostra);else sai('derrota',{mesa:R.mesa});});};mostra();}}
+      const extra=o.extraDerrota?o.extraDerrota()||[]:[];
+      const mostra=()=>{over('<div class="painel"><h3 class="d">Derrota</h3><p>'+motivo+'</p>'+(extra.length?'<div class="linhas">'+extra.map(x=>'<div class="ln"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join('')+'</div>':'')+'<div class="bts"><button class="bt" data-a="v">'+U.ico('olho')+'Mesa</button><button class="bt pri" data-a="c">Continuar</button></div></div>',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='v')verMesa(mostra);else sai('derrota',{mesa:R.mesa});});};mostra();}}
   function sai(res,info){vivo=false;G.removeEventListener('resize',aoMedir);if(on){on.aoMsg=null;on.aoSair=null;}o.onFim(res,info);}
 
   // ---------- online: os dois jogam ao mesmo tempo e trocam os golpes ----------
@@ -204,8 +209,8 @@ U.abrirMesa=function(o){
     on.aoSair=()=>{if(vivo&&!acabouOnline)fimOnline('vitoria','O amigo saiu da sala.');};}
 
   // ---------- toques ----------
-  U.segura(tela,'.carta[data-id]',el=>{const id=el.dataset.id,c=cartaPorId(id);if(c){U.infoCarta(c,peleEu,R.bonus);return;}const k=V.advMao.findIndex(x=>x.id===id);if(k>=0&&V.ab.includes(k))U.infoCarta(V.advMao[k],peleAdv);});
-  tela.addEventListener('click',e=>{const t=e.target;
+  U.segura(tela,'.carta[data-id]',el=>{if(guia)return;const id=el.dataset.id,c=cartaPorId(id);if(c){U.infoCarta(c,peleEu,R.bonus);return;}const k=V.advMao.findIndex(x=>x.id===id);if(k>=0&&V.ab.includes(k))U.infoCarta(V.advMao[k],peleAdv);});
+  tela.addEventListener('click',e=>{const t=e.target;if(guia&&guia.bloqueia(t))return;
     const c=t.closest('#mao .carta');if(c){if(ocupado||M.fim)return;const id=c.dataset.id,obj=V.mao.find(x=>x.id===id);if(!obj)return;
       if(sel.includes(id))sel=sel.filter(x=>x!==id);else{if(obj.presa){U.toast('Carta presa nesta rodada.');return;}if(sel.length>=C.jogada){U.toast('No máximo '+C.jogada+' cartas.');return;}sel.push(id);}
       Sm.sfx('escolhe',.550,1+sel.length*.050);escolha();return;}
@@ -224,7 +229,7 @@ U.abrirMesa=function(o){
   // arrastar uma carta da mão para cima joga a jogada (a carta arrastada entra na escolha)
   let arr=null;const mao=$('#mao');
   mao.addEventListener('pointerdown',e=>{const c=e.target.closest('.carta');arr=c?{id:c.dataset.id,x:e.clientX,y:e.clientY}:null;},{passive:true});
-  tela.addEventListener('pointerup',e=>{const a=arr;arr=null;if(!a||ocupado||M.fim)return;if(a.y-e.clientY<56||Math.abs(e.clientX-a.x)>90)return;
+  tela.addEventListener('pointerup',e=>{const a=arr;arr=null;if(!a||ocupado||M.fim||guia)return;if(a.y-e.clientY<56||Math.abs(e.clientX-a.x)>90)return;
     const obj=V.mao.find(x=>x.id===a.id);if(!obj||obj.presa)return;U._ignora=true;setTimeout(()=>{U._ignora=false;},350);
     if(!sel.includes(a.id)){if(sel.length>=C.jogada)return;sel.push(a.id);}aJogar();},{passive:true});
   tela.addEventListener('pointercancel',()=>{arr=null;},{passive:true});
