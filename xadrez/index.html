@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xadrez de Grimório v136</title>
+<title>Xadrez de Grimório v137</title>
 
 
 <style>
@@ -828,6 +828,16 @@ body.review #duelo .dock .actions,body.review #duelo .hint{opacity:.35;pointer-e
 <script src="dados-historia.js?v=121"></script>
 <script src="dados-rotas.js?v=135"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style id="v137">
+#modo .hx-body{display:flex;flex-direction:column}#modo .hx-modo{flex:1;min-height:0}
+#modo .hx-mc{flex:2 1 150px;height:auto;min-height:130px}#modo .hx-mc.sm{flex:1 1 96px;min-height:90px}
+#modo.hx-scr{background:linear-gradient(180deg,rgba(10,8,6,.78),rgba(10,8,6,.94)),var(--capa,none) center 30%/cover,#0b0806}
+.hx-pc{background-size:auto 111%!important;background-position:50% 100%!important}
+#lado .lfc img{top:-10%;height:110%}
+.hx-zoom{grid-template-rows:auto auto;align-content:center;gap:14px}
+.hx-zoom .zcapa{justify-self:center;border:0;border-radius:10px;padding:12px 22px;font:800 13px var(--fd);letter-spacing:.14em;text-transform:uppercase;background:#f0e6d2;color:#15100d;cursor:pointer}
+.hx-zoom .zcapa.on{background:transparent;color:#f0e6d2;box-shadow:inset 0 0 0 1px var(--gold)}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1307,7 +1317,8 @@ function show(id){for(const s of document.querySelectorAll('.scr'))s.classList.t
 let TT=0;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(TT);TT=setTimeout(()=>e.classList.remove('on'),1900)}
 function dia(t,s){const b=$('dia');b.querySelector('b').textContent=t;b.querySelector('small').textContent=s||'';b.classList.remove('on');void b.offsetWidth;b.classList.add('on')}
 const SART={s:'CGUE',h:'ZBRA',c:'CNEC',d:'ZOSS'};
-function cardHTML(pl,c){const sc=SUIT[c.su]||SUIT.s;return `<div class="card gc" style="--nc:${sc.cor};background-image:url(s/${SART[c.su]||'CGUE'}.webp);background-position-x:${artPos(c.v)}"><div class="fr"></div><div class="md"><b>${sc.sym}</b></div><div class="cn">${c.v}<i>${sc.sym}</i></div><div class="cn cn2">${c.v}<i>${sc.sym}</i></div></div>`}
+const CSP=(pl,c,mg)=>{pl=pl||(G&&G.th&&(G.th[c.own]||G.th[typeof handSide==='function'?handSide():'w']));const r=RG[pl];return r?`../s/${r[mg?3:2]}.webp`:`s/${SART[c.su]||'CGUE'}.webp`};
+function cardHTML(pl,c){const sc=SUIT[c.su]||SUIT.s;return `<div class="card gc" style="--nc:${sc.cor};background-image:url(${CSP(pl,c)});background-position-x:${artPos(c.v)}"><div class="fr"></div><div class="md"><b>${sc.sym}</b></div><div class="cn">${c.v}<i>${sc.sym}</i></div><div class="cn cn2">${c.v}<i>${sc.sym}</i></div></div>`}
 const emb=(pl,sz)=>`<span class="emb" style="--ts:${RG[pl][1]};--tb:${RG[pl][0]};--tg:${RG[pl][1]}55${sz?`;width:${sz}px;height:${sz}px`:''}">${icon(pl)}</span>`;
 // ---------- partículas ----------
 let PT=[],PC=null,PR=0;
@@ -1644,7 +1655,7 @@ function openLado(){let sc=$('lado');if(!sc){sc=document.createElement('section'
    if(lpFired){lpFired=false;return}
    const b=e.target.closest('[data-f],[data-me],#lBack,#lGo');if(!b)return;if(b.id==='lBack'){show('menu');return}
    if(b.id==='lGo'){try{localStorage.setItem('xg-lado3',JSON.stringify(LADO));localStorage.setItem('xg-lado',LADO.me)}catch(e){}ME=LADO.me;MODE='ai';const th={[LADO.me]:LADO.mine,[OP(LADO.me)]:LADO.ai};PICK={step:1,w:th.w,b:th.b,cur:null};startGame();return}
-   if(b.dataset.f)LADO[b.dataset.who]=b.dataset.f;else LADO.me=b.dataset.me;sc.innerHTML=ladoHTML()})}
+   if(b.dataset.f)LADO[b.dataset.who]=b.dataset.f;else LADO.me=b.dataset.me;{const y=sc.querySelector('.lbody')?sc.querySelector('.lbody').scrollTop:0;sc.innerHTML=ladoHTML();const lb=sc.querySelector('.lbody');if(lb)lb.scrollTop=y}})}
  sc.innerHTML=ladoHTML();show('lado')}
 
 // ---------- v64: cores do tabuleiro ----------
@@ -1872,7 +1883,7 @@ document.addEventListener('click',e=>{if(LP.on){e.stopImmediatePropagation();e.p
 document.addEventListener('contextmenu',e=>{if(e.target.closest('#duelo'))e.preventDefault()},true);document.addEventListener('selectstart',e=>{if(e.target.closest&&e.target.closest('#duelo'))e.preventDefault()},true);
 // ---------- v85: cartas magicas na tela ----------
 const MGF={A:20,V:14,D:16,R:18};
-{const o=cardHTML;cardHTML=function(pl,c){if(c.k==='n')return o(pl,c);const sc=SUIT[c.su]||SUIT.s,L=RANK[c.k];return `<div class="card gc mg" style="--nc:${sc.cor};background-image:url(s/${SART[c.su]||'CGUE'}.webp);background-position-x:${artPos(MGF[c.k])}"><div class="fr"></div><div class="md"><b>${sc.sym}</b></div><div class="cn">${L}<i>${sc.sym}</i></div><div class="cn cn2">${L}<i>${sc.sym}</i></div><div class="mgk">${MGI[c.k]}</div></div>`}}
+{const o=cardHTML;cardHTML=function(pl,c){if(c.k==='n')return o(pl,c);const sc=SUIT[c.su]||SUIT.s,L=RANK[c.k];return `<div class="card gc mg" style="--nc:${sc.cor};background-image:url(${CSP(pl,c,1)});background-position-x:${artPos(MGF[c.k])}"><div class="fr"></div><div class="md"><b>${sc.sym}</b></div><div class="cn">${L}<i>${sc.sym}</i></div><div class="cn cn2">${L}<i>${sc.sym}</i></div><div class="mgk">${MGI[c.k]}</div></div>`}}
 const MGI={A:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',V:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 3.5l6 6-9 9-4-2-2-4z"/><path d="M5 19l3-3"/></svg>',D:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2 8 12.7 4 8.8 9.5 8z"/></svg>',R:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3v18M6 4h11l-3 4 3 4H6"/></svg>'};
 // so numeros e o As entram na batalha; o As vale conforme o planeta
 {const o=btAvail;btAvail=function(side){const B=UI.bt,L=o(side).filter(c=>c.k==='n'||c.k==='A');if(B)for(const c of L)if(c.k==='A')c.v=magV(G,side,B.m,B.dal);return L}}
@@ -2009,7 +2020,7 @@ document.addEventListener('pointerdown',e=>{const t=e.target.closest('.encT');if
 
 /* v136 — peças sob encantamento piscam de tempo em tempo (5 estilos; o i no canto continua) */
 const ENCPN=['Pulso','Lampejo','Aura no chão','Faísca','Contorno'];
-const ENCT={brasao:'own',aurea:'own',feralia:'own',ignea:'own',micora:'own',nexo:'mod',dracaria:'own',ossario:'foe',terrania:'foe',infernia:'foe',saharion:'foe',verdelia:'king',arcania:'king',corsaria:'king',mercantia:'king',pelagia:'fking'};
+const ENCT={brasao:'own',aurea:'own',feralia:'own',ignea:'own',micora:'own',nexo:'mod',dracaria:'own',ossario:'foe',terrania:'foe',infernia:'foe',saharion:'foe',verdelia:'own',arcania:'king',corsaria:'king',mercantia:'king',pelagia:'fking'};
 function encBlink(){const bd=document.getElementById('board');if(!bd)return;bd.querySelectorAll('.sq.encb').forEach(e=>{e.classList.remove('encb','e1','e2','e3','e4','e5')});
  const st=VIS.encp==null?1:VIS.encp;if(!st||!G||OVER||!G.ench)return;
  for(const c of['w','b']){if(!G.ench[c])continue;const pl=G.th[c],k=ENCT[pl]||'own',o=c==='w'?'b':'w',col=encCol(pl);let ids=[];
@@ -2129,12 +2140,16 @@ const HX=window.HX={run:null};
 function abre(k){({modo:telaModo,hist:telaHist,trilha:telaTrilha,colecao:telaCol,ranking:telaRank,ajustes:telaAj})[k]();show(k)}
 {const o=show;show=function(id){const r=o.apply(this,arguments);if(['modo','hist','trilha','colecao','ranking','ajustes'].includes(id))music('menu');else if(id==='cena')muStop(.8);if(id==='menu')atualizaMenu();return r}}
 
+const DUO=(a,b)=>`background:url('${CARTA(NUMS[a]+'-'+a,400,600)}') left 32%/50.4% auto no-repeat,url('${CARTA(NUMS[b]+'-'+b,400,600)}') right 32%/50.4% auto no-repeat,#10262e`;
+const CAPA=()=>{try{return localStorage.getItem('xg-capa')||''}catch(e){return''}};
+function capaApply(){const c=CAPA(),u=c&&NUMS[c]?CARTA(NUMS[c]+'-'+c,720,1080):'';const e=document.getElementById('entrar');if(e)e.style.backgroundImage=u?`url('${u}')`:'';const m=q('modo');if(m)m.style.setProperty('--capa',`url('${u||CARTA(NUMS.brasao+'-brasao',720,1080)}')`)}
+setTimeout(capaApply,0);
 function telaModo(){const f=FLAT[Math.min(PR(),TOTAL-1)];
  tela('modo',`${topo('Jogar')}<div class="hx-body"><div class="hx-modo">
  <button class="hx-mc" id="mdH" style='--img:${BGU(S[preDe(f.ai,f.bi)[0]].i[0],720,420)}'><b>História</b><small>${resumo()}</small></button>
  <button class="hx-mc" id="mdL" style="--img:url('${IMG('P-00-4-tabuleiro-vazio',720,420)}')"><b>Partida livre</b><small>Contra a máquina · escolha o planeta</small></button>
- <button class="hx-mc sm" id="md2" style="--img:url('${IMG('P-00-5-quatro-mundos',720,240)}')"><b>2 jogadores</b><small>No mesmo aparelho</small></button></div></div>`);
- q('mdH').onclick=entraHist;q('mdL').onclick=()=>{HX.run=null;openLado()};q('md2').onclick=()=>{HX.run=null;ME='w';autoPick('2p')}}
+ <button class="hx-mc sm" id="md2" style="${DUO('brasao','ossario')}"><b>2 jogadores</b><small>No mesmo aparelho</small></button></div></div>`);
+ capaApply();q('mdH').onclick=entraHist;q('mdL').onclick=()=>{HX.run=null;openLado()};q('md2').onclick=()=>{HX.run=null;ME='w';autoPick('2p')}}
 
 function entraHist(){if(!P.pro){cenas(['P-00'],()=>{P.pro=1;salva();abre('hist')},'Prólogo');return}abre('hist')}
 function telaHist(){const rot=[['brasao','Guerreiro','Brasão'],['verdelia','Elfa','Verdélia'],['ossario','Necromante','Ossário'],['nexo','Ciborgue','Nexo']];
@@ -2298,9 +2313,9 @@ function telaCol(){const ord=['brasao','ossario','verdelia','nexo','aurea','fera
  <div class="hx-sec">Planetas</div><div class="hx-g4">${ord.map(id=>{const on=ACTIVE.includes(id);return `<button class="hx-pc ${on?'':'lk'}" data-pl="${id}" style="background-image:url('${CARTA(NUMS[id]+'-'+id,200,300)}')"><small>${PM[id].n}</small></button>`}).join('')}</div>
  <div class="hx-sec">Cenas da história</div><div class="hx-g3">${todas.map(c=>{const on=P.vistas.includes(c);return `<button class="hx-sc ${on?'':'lk'}" data-sc="${c}" ${on?`style='background-image:${BGU(S[c].i[0],240,426)}'`:''}></button>`}).join('')}</div></div>`);
  const s=q('colecao');
- s.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{const id=b.dataset.pl;if(!ACTIVE.includes(id)){toast(PM[id].n+' chega nas próximas versões');return}zoom(CARTA(NUMS[id]+'-'+id,720,1080))});
+ s.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{const id=b.dataset.pl;if(!ACTIVE.includes(id)){toast(PM[id].n+' chega nas próximas versões');return}zoom(CARTA(NUMS[id]+'-'+id,720,1080),id)});
  s.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const c=b.dataset.sc;if(!P.vistas.includes(c)){toast('Cena ainda não liberada');return}cenas([c],()=>abre('colecao'),'Coleção')})}
-function zoom(src){const d=document.createElement('div');d.className='hx-zoom';d.innerHTML=`<img src="${src}" alt="">`;d.onclick=()=>d.remove();document.body.appendChild(d)}
+function zoom(src,pl){const d=document.createElement('div');d.className='hx-zoom';const on=pl&&CAPA()===pl;d.innerHTML=`<img src="${src}" alt="">${pl?`<button class="zcapa ${on?'on':''}">${on?'Capa atual · voltar à padrão':'Usar como capa'}</button>`:''}`;d.onclick=e=>{const b=e.target.closest('.zcapa');if(b){try{if(on)localStorage.removeItem('xg-capa');else localStorage.setItem('xg-capa',pl)}catch(_){}capaApply();toast(on?'Capa padrão de volta':PM[pl].n+' agora é a capa')}d.remove()};document.body.appendChild(d)}
 
 // ---------- ajustes ----------
 window.hxAjMz=()=>{if(q('ajustes')&&q('ajustes').classList.contains('on'))telaAj()};
@@ -2632,7 +2647,7 @@ const T={
 verdelia:{A:{n:'Seiva das Elfas',d:'Na batalha: +1 para cada peça sua na batalha, e o seu Rei recupera 2 de vida.',v:(s,side,B)=>btIds(B,side).length,on:side=>{G.hp={...G.hp,[side]:Math.min(KMAX(G,side),G.hp[side]+2)}}},
  V:{n:'Coração de Âmbar',d:'Cada batalha que a peça equipada vencer devolve 1 de vida ao seu Rei.',eq:'ambar'},
  D:{n:'Elo com a Vida',d:'Até o começo do seu próximo turno, cada peça que cair, sua ou do adversário, dá 1 de vida ao seu Rei.',fx:(ns,me)=>{ns.elo={c:me,ply:ns.ply}}},
- R:{n:'Árvore-Mãe',d:'Enquanto ativo, seu Rei ganha 1 de vida no começo de cada turno seu. Quebra quando o seu Rei leva dano.'}},
+ R:{n:'Árvore-Mãe',d:'Enquanto ativo, seu Rei ganha 1 de vida no começo de cada turno seu. Quebra quando qualquer peça sua cai.'}},
 aurea:{A:{n:'Resgate',d:'Na batalha: se o seu lado perder, a sua peça principal não cai: volta para a casa dela com 1 de defesa.',v:()=>0},
  V:{n:'Lança da Aurora',d:'A peça equipada aguenta 1 batalha perdida: em vez de cair, fica de pé com 1 de defesa, e a lança some.',eq:'lanca',fx:(ns,me,i)=>{ns.b[i]={...ns.b[i],lan:1}}},
  D:{n:'Trégua Celestial',d:'A luz cobre o campo: até o seu próximo turno, ninguém ataca ninguém.',fx:ns=>{ns.truce=ns.ply+2}},
@@ -2741,11 +2756,11 @@ function post(s,m,ns){const at=s.turn,df=OP(at),A=s.b[m.f],dsq=m.ep!==undefined?
   if(s.th[c]==='terrania'&&c===df&&atkOn){const q=ns.b[m.t];ns.b[m.t]={...q,a:(q.a||0)-1}}
   if(c===df&&atkOn&&lost[c].some(q=>q.eq==='granada')){const q=ns.b[m.t];ns.b[m.t]=null;onDeath(ns,q,m.t)}
   if(s.th[o]==='terrania'&&EN(s,o)&&o===at)ns.hp={...ns.hp,[c]:Math.max(1,ns.hp[c]-lost[c].length)};
-  if(['ignea','saharion','pelagia','terrania'].includes(s.th[c]))brk(ns,c);
+  if(['ignea','saharion','pelagia','terrania','verdelia'].includes(s.th[c]))brk(ns,c);
   if(s.th[c]==='nexo'&&lost[c].some(q=>q.mods))brk(ns,c);if(s.th[c]==='mercantia'&&lost[c].some(q=>VAL[q.t]>=3))brk(ns,c);if(s.th[o]==='mercantia')addCoin(ns,o,lost[c].length);
   if(s.th[c]==='micora'&&lost[c].some(q=>q.sp))brk(ns,c);
   if(s.th[o]==='aurea'&&o===at)brk(ns,o)}
- for(const c of['w','b'])if(['verdelia','infernia'].includes(s.th[c])&&ns.hp[c]<s.hp[c])brk(ns,c)}
+ for(const c of['w','b'])if(['infernia'].includes(s.th[c])&&ns.hp[c]<s.hp[c])brk(ns,c)}
 {const o=doMove;doMove=function(s,m){const ns=o.apply(this,arguments);if(s.th&&(isAL(s.th.w)||isAL(s.th.b)))try{post(s,m,ns)}catch(e){console.error('post',e)}return ns}}
 {const o=endTurn;endTurn=function(ns){const me=ns.turn;
  if(ns.th&&ns.th[me]==='verdelia'&&!human(me)&&ns.hp[me]>12&&ns.vg!==ns.ply){let bi=-1,bv=-1;for(const i of own(ns,me)){const v=ATK(ns,ns.b[i],i);if(v>bv){bv=v;bi=i}}if(bi>=0){const q=ns.b[bi];ns.b[bi]={...q,a:(q.a||0)+1,l:(q.l||0)+1};ns.hp={...ns.hp,[me]:ns.hp[me]-1}}}
@@ -2903,7 +2918,7 @@ document.addEventListener('click',e=>{if(!ON||!G||OVER)return;const d=q('duelo')
 // sair da partida online ao voltar ao menu
 {const o=show;show=function(id){if(ON&&id==='menu')window.onlSair();const r=o.apply(this,arguments);try{botoes()}catch(e){}return r}}
 function botoes(){const a=q('jogar2');if(a&&!q('jogarOn')){const b=document.createElement('button');b.id='jogarOn';b.className=a.className;b.innerHTML=a.classList.contains('mA-i')?'<b>Online</b><small>cada um no seu aparelho</small>':'Jogar online';a.after(b);b.onclick=e=>{e.stopPropagation();abrir()}}
- const m=q('md2');if(m&&!q('mdOn')){const b=document.createElement('button');b.id='mdOn';b.className=m.className;b.style.cssText=m.getAttribute('style')||'';b.innerHTML='<b>Online</b><small>Cada um no seu aparelho</small>';m.after(b);b.onclick=e=>{e.stopPropagation();abrir()}}}
+ const m=q('md2');if(m&&!q('mdOn')){const b=document.createElement('button');b.id='mdOn';b.className=m.className;b.style.cssText=typeof DUO==='function'?DUO('nexo','arcania'):(m.getAttribute('style')||'');b.innerHTML='<b>Online</b><small>Cada um no seu aparelho</small>';m.after(b);b.onclick=e=>{e.stopPropagation();abrir()}}}
 setTimeout(()=>{try{botoes()}catch(e){}},600);
 window.__onl={abrir,aplica:(e,v)=>aplica(e,v),snap,get ON(){return ON}};
 })();
