@@ -154,6 +154,12 @@ U.abrirMesa=function(o){
       '<div class="passo"><button class="bt ico" data-a="-">'+U.ico('menos')+'</button><b id="apV">'+v+'</b><button class="bt ico" data-a="+">'+U.ico('mais')+'</button></div><div class="fbts"><button class="bt" data-a="n">Voltar</button><button class="bt pri" data-a="s">'+U.ico('aposta')+'Apostar</button></div>');
     cx.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a==='-'||a==='+'){v=Math.max(1,Math.min(max,v+(a==='+'?1:-1)));q('#apV',cx).textContent=v;Sm.sfx('toque',.500);return;}
       U.fechaFolha();if(a==='s'){const ev=P.apostar(R,M,v);if(ev){V.moedas=R.moedas;dTopo();dChips();Sm.sfx('moeda',.700);}}};}
+  // as cartas do adversário: o que são e para que servem (texto só ao tocar)
+  function infoCartasDele(){const ap=M.cfg.aposta?'':' A Aposta Alta entra a partir da mesa '+C.apostaDe+'.';
+    U.folha('<h3 style="font-size:17px;color:var(--gold2)">As cartas dele</h3><div class="leg" style="margin-top:8px">'+
+      '<div>'+U.ico('cartas')+'<span>A cada rodada ele recebe 7 cartas do baralho dele e fica com as 5 melhores. Duas ficam abertas; as outras viram depois da sua jogada.</span></div>'+
+      '<div>'+U.ico('espada')+'<span>Elas não tiram páginas suas. O golpe dele é sempre o número ao lado da espada.</span></div>'+
+      '<div>'+U.ico('aposta')+'<span>Servem para comparar jogadas: na Aposta Alta, jogada mais forte que a dele dobra o seu golpe; mais fraca, ele bate o dobro.'+ap+' Algumas relíquias também olham para elas.</span></div></div>');}
   function infoAdv(){if(on){U.infoPlaneta(on.adv.pl);return;}const p=D.PL[A.pl],regras=A.rels.map(id=>'<div class="regra">'+U.rel(id,{w:80,cls:M.anulada?'anul':''})+'<span>'+esc(D.regraTxt(id))+'</span></div>').join('');
     U.folha('<div class="painel" style="border:0;background:none;box-shadow:none;padding:0;max-width:none"><h3>'+esc(A.nome)+'</h3><p>'+U.np(p.naipe)+' '+esc(p.nome)+' · Grimório de '+A.pagMax+' páginas · golpe '+A.atk+'</p>'+(regras||'<p style="color:var(--mut)">Sem relíquia nesta mesa.</p>')+'</div>');}
   // o baralho aberto: o que ainda pode ser comprado (as apagadas já saíram)
@@ -227,6 +233,7 @@ U.abrirMesa=function(o){
     if(t.closest('#mInfo')){U.ajuda(R,{aposta:M.cfg.aposta&&!on,campo:M.cfg.campo});return;}
     if(t.closest('#mSair')){U.confirma(on?'Sair da partida? O amigo vence.':'Sair desta mesa? Ela recomeça do início quando você voltar.','Sair',()=>{if(on&&!acabouOnline)S_derrotaOnline();sai('saiu',{});});return;}
     if(t.closest('#eDeck')){verBaralho();return;}
+    if(!on&&(t.closest('#aMao')||t.closest('#aJog'))){infoCartasDele();return;}
     if(t.closest('#eEsc')){U.toast('Escudo: segura o golpe dele nesta rodada.');return;}
     if(ocupado&&t.closest('#mCentro,.m-adv'))fator=.150;});
   // arrastar uma carta da mão para cima joga a jogada (a carta arrastada entra na escolha)

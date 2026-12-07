@@ -2,7 +2,7 @@
 // Tudo que é número de equilíbrio fica aqui, para ajustar sem mexer no motor.
 (function(G){
 const D={};
-D.VERSAO='v3b-conta-passo-a-passo';
+D.VERSAO='v3c-cartas-dele';
 
 // ---------- números gerais ----------
 D.CFG={

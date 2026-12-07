@@ -82,6 +82,7 @@ U.tutorial=function(volta){
   function mesa1(){g=Guia(sair);const d=ensaio1(R),pag=Math.floor((d[0]+d[1]+d[2]*.5)/10)*10;
     g.comeco=async a=>{const A=a.M.adv,R_=a.R;
       await g.fala('#aBarCx','Este é o <b>Grimório dele</b>: '+A.pagMax+' páginas. Arranque todas para vencer a mesa.',{rot:'Treino · 1 de 2'});
+      await g.fala(['#aMao','#aInt'],'Estas são as <b>cartas dele</b>. A cada rodada ele recebe 7 e fica com as <b>5 melhores</b>; duas ficam abertas. Elas <b>não tiram páginas suas</b>: o golpe dele é o número ao lado da espada.');
       await g.fala('#eBarCx','Este é o <b>seu Grimório</b>: '+R_.pag+' páginas. Se ele zerar, a mesa é dele.');
       await g.fala('#mPips','Cada mesa tem <b>'+C.rodadas+' rodadas</b>. Em cada rodada você faz <b>uma jogada</b>. Se as rodadas acabarem, a mesa também é dele.');
       // ---- a primeira jogada: quanto vale cada carta e como a conta é feita
@@ -95,7 +96,8 @@ U.tutorial=function(volta){
       await g.ate('acao');g.limpa();let nc=0;
       g.durante=e=>{
         if(e.t==='carta'){nc++;return g.fala(CONTA,nc===1?'Primeiro Rei: <b>+'+e.f+' fichas</b>. '+b1.F+' + '+e.f+' = <b>'+e.F+'</b> na caixa azul.':'Segundo Rei: <b>+'+e.f+'</b>. Agora são <b>'+e.F+' fichas</b>.');}
-        if(e.t==='total')return g.fala(CONTA,'Agora multiplica: '+e.F+' fichas × '+e.M+' = <b>'+e.total+'</b>. Esse é o seu golpe.');};
+        if(e.t==='total')return g.fala(CONTA,'Agora multiplica: '+e.F+' fichas × '+e.M+' = <b>'+e.total+'</b>. Esse é o seu golpe.')
+          .then(()=>{const j=(q('#aJog')||{}).textContent||'';return g.fala(['#aMao','#aJog'],'Depois da sua jogada, as cartas dele <b>viram</b>'+(j?': nesta rodada ele tinha <b>'+j+'</b>':'')+'. Isso serve para <b>comparar jogadas</b> na Aposta Alta, que entra na mesa '+C.apostaDe+'. Na próxima rodada ele recebe cartas novas.');});};
       await g.ate('depois');g.durante=null;
       await g.fala('#aBarCx','<b>'+r1.total+' páginas</b> arrancadas do Grimório dele. Sobraram '+A.pag+'.');
       await g.fala(null,'O multiplicador vem da <b>jogada</b>. Quanto mais difícil de montar, maior ele é:'+tabJog()+'Por isso vale buscar jogadas melhores, e não só cartas altas.');
@@ -158,7 +160,7 @@ U.tutorial=function(volta){
         if(e.t==='total')return g.fala(CONTA,e.F+' fichas × '+e.M+' = <b>'+e.total+'</b>. A relíquia não mexeu nas cartas: mexeu no multiplicador.');};
       await g.ate('depois');g.durante=null;
       // ---- onde fica o resto
-      await g.fala('#aMao','As cartas dele: duas ficam abertas. Mais adiante, na <b>Aposta Alta</b>, ganha quem tiver a jogada mais forte.');
+      await g.fala('#aMao','Lembra das cartas dele? Na <b>Aposta Alta</b> você aposta moedas na sua jogada contra a dele. Ganhando, o seu golpe <b>dobra</b>; perdendo, ele bate o dobro. As duas abertas são a sua pista.');
       await g.fala('#eDeck','O seu baralho. Toque aqui, quando quiser, para ver as cartas que ainda podem sair.');
       await g.fala('#eSelo','O selo do <b>seu planeta</b>. Cada planeta tem um poder próprio; no fim eu mostro todos.');
       await g.fala('#mInfo','No <b>i</b> ficam a tabela de jogadas, com as fichas e o multiplicador de cada uma, e a legenda da mesa.');

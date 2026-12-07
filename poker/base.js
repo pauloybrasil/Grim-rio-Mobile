@@ -195,6 +195,7 @@ U.ajuda=function(R,o){o=o||{};const niv=R?R.niv:[],dois=R&&R.bar===2;
    '<div>'+U.ico('trocar')+'<span>Uma vez por rodada: Trocar cartas, ou virar Escudo ('+C.escudoCarta+' por carta).</span></div>'+
    (o.aposta?'<div>'+U.ico('aposta')+'<span>Aposta Alta, uma por mesa: jogada mais forte que a dele dobra o seu golpe e devolve a aposta em dobro. Mais fraca: você perde as moedas e ele bate o dobro.</span></div>':'')+
    (o.campo?'<div>'+U.np('O')+'<span>Naipe da rodada: +'+C.campo.bom+' fichas por carta desse naipe, '+C.campo.ruim+' por carta do naipe rival (Copas × Espadas, Ouros × Paus).</span></div>':'')+
+   '<div>'+U.ico('cartas')+'<span>As cartas dele: a cada rodada ele fica com as 5 melhores de 7, duas abertas. Elas não tiram páginas suas (o golpe dele é o número da espada); valem para comparar jogadas na Aposta Alta e para algumas relíquias.</span></div>'+
    '<div>'+U.ico('moeda')+'<span>Moedas: +'+C.premioMesa+' por mesa vencida, +1 por rodada que sobrar (até '+C.premioSobra+') e +'+C.premioChefe+' em chefe. No Mercado elas viram relíquias, níveis de jogada e páginas.</span></div>'+
    '<div>'+U.ico('refazer')+'<span>Na história, cada derrota na mesma mesa alivia a próxima tentativa: o Grimório dele volta '+C.alivio+'% menor e o seu começa com mais páginas.</span></div>'+
    '<div>'+U.ico('correr')+'<span>Sem carta escolhida, o botão vira Correr: você guarda a mão e leva só meio golpe.</span></div>'+
