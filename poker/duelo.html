@@ -425,6 +425,8 @@ table.jg .f{color:#7fc0ff;font-weight:800;text-align:right}.jg .m{color:#ff8a8e;
 .dchip.ap{color:var(--nO);border-color:rgba(232,184,74,.5)}
 .dchip.atk{color:#ff9a9e;border-color:rgba(255,138,142,.55)}
 .dchip.grd{color:#9fd2ff;border-color:rgba(127,192,255,.55)}
+.dmaoadv{--cw:23px;display:flex;justify-content:center;align-items:center;gap:3px;min-height:31px}
+.dmaoadv .carta{border-width:1px;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.55)}
 .dlinha{display:flex;justify-content:center;align-items:center;gap:5px}
 .dcentro{--cw:36px}.dmesa{--cw:54px}
 .dslot{display:block;width:var(--cw);aspect-ratio:3/4;border-radius:7px;border:1.5px dashed rgba(200,170,110,.22);flex:none}
@@ -432,21 +434,28 @@ table.jg .f{color:#7fc0ff;font-weight:800;text-align:right}.jg .m{color:#ff8a8e;
 .dct b{position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:50%;background:#0b1a20;border:1px solid var(--gold);color:var(--gold2);display:grid;place-items:center;font-size:10px}
 .dct.esp{filter:brightness(.55) saturate(.7)}
 .dct.usa .carta{box-shadow:0 0 0 2px #8fd3ff,0 0 12px rgba(143,211,255,.7)}
+.dct.enc .carta{box-shadow:0 0 0 2px var(--gold2),0 0 14px rgba(240,214,150,.85)}
 .dmv{position:relative;flex:none}
 .dmv.pode .carta{box-shadow:0 0 0 2px var(--gold2),0 0 12px rgba(240,214,150,.65);filter:none}
 .dmv.meu .carta.apaga{filter:none}
 /* carta minha ainda virada para ele: véu listrado por cima */
 .dmv.meu::after{content:'';position:absolute;inset:0;border-radius:7px;pointer-events:none;background:repeating-linear-gradient(135deg,rgba(4,10,13,.72) 0 5px,rgba(4,10,13,.38) 5px 10px)}
 .deq{position:absolute;left:2px;bottom:3px;padding:1px 5px;border-radius:8px;background:rgba(8,26,44,.95);border:1px solid #4d8fd0;color:#a9d6ff;font:800 11px/1.3 Inter;text-decoration:none}
-.dmeio{display:flex;justify-content:center}
+.dmeio{display:flex;justify-content:center;min-height:36px}
 .dpl{display:flex;align-items:center;gap:7px;padding:5px 12px;border-radius:12px;background:rgba(6,14,18,.82);border:1px solid var(--line);font-weight:800}
-.dpl span{font-family:var(--tit);font-size:12.5px;color:var(--gold2);letter-spacing:.06em;margin-right:4px}
+.dpl span{font-family:var(--tit);font-size:12.5px;color:var(--gold2);letter-spacing:.06em;margin-left:4px;white-space:nowrap}
+.dpl u{text-decoration:none;font:800 11.5px Inter;padding:1px 6px;border-radius:7px;border:1px solid}
+.dpl u.f{color:#a9d6ff;border-color:#2c5f9c}.dpl u.m{color:#ffb9bc;border-color:#8a3a40}
 .dpl b{padding:2px 9px;border-radius:7px;font-size:15px}
 .dpl b.f{background:#1d4f8f;color:#fff}.dpl b.m{background:#b3353c;color:#fff}.dpl b.t{background:none;color:#ffe9a8;font-size:17px;padding:0}
 .dpl i{font-style:normal;color:var(--mut)}
 .dmao{--cw:52px;display:flex;justify-content:center;padding-top:16px;min-height:86px}
-.dmao .carta{margin-left:min(3px,calc((100% - 8*var(--cw))/7))}
-.dmao .carta:first-child{margin-left:0}
+.dmao .dmc{position:relative;flex:none;margin-left:min(3px,calc((100% - 8*var(--cw))/7));transition:transform .16s ease}
+.dmao .dmc:first-child{margin-left:0}
+.dmao .dmc.sel{transform:translateY(-18px)}
+.dmao .dmc.sel .carta{box-shadow:0 0 0 2px var(--gold2),0 10px 18px rgba(0,0,0,.6)}
+/* ordem em que a carta escolhida vai abrir no embate */
+.dord{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);width:23px;height:23px;border-radius:50%;background:var(--gold2);color:#1a1206;border:1.5px solid #1a1206;font:800 13px/20px Inter;text-align:center;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.7);pointer-events:none}
 .dmao .carta.figc{box-shadow:0 0 0 2px #c9a6ff,0 0 10px rgba(201,166,255,.6)}
 .dprompt{text-align:center;font-family:var(--tit);font-size:12.5px;color:var(--gold2);letter-spacing:.05em;min-height:18px}
 .dbts{display:flex;gap:7px;min-height:48px}
@@ -466,7 +475,11 @@ table.jg .f{color:#7fc0ff;font-weight:800;text-align:right}.jg .m{color:#ff8a8e;
 .nim{position:relative;width:58px;height:58px;border-radius:9px;overflow:hidden;border:1px solid var(--line);padding:0;background:#0b1a20}
 .nim img{width:100%;height:100%;object-fit:cover}
 .nim .ic{position:absolute;right:2px;top:2px;font-size:13px;background:rgba(6,14,18,.85);border-radius:50%;padding:2px;color:#fff}
+.nver{display:flex;align-items:center;gap:9px;margin:3px 0 9px;font:700 10.5px Inter;letter-spacing:.07em}
+.nver b{padding:2px 9px;border-radius:99px;background:rgba(63,168,119,.2);border:1px solid #3fa877;color:#8fe6bb}
+.nver a{color:var(--mut);text-decoration:underline}
 .nreg{display:flex;align-items:center;gap:8px;width:100%;margin-top:12px;padding:9px 2px 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--mut);font:700 12px Inter;letter-spacing:.04em;text-align:left}
+@media (max-height:660px){#duelo{gap:3px;padding-top:4px}.dtop{min-height:36px}.dmaoadv{--cw:19px;min-height:26px}.dmesa{--cw:48px}.dcentro{--cw:32px}.dmao{--cw:50px;min-height:80px;padding-top:14px}.dmeio{min-height:32px}.dbts,.dbts .bt{min-height:44px}}
 </style>
 </head>
 <body>
@@ -476,13 +489,13 @@ table.jg .f{color:#7fc0ff;font-weight:800;text-align:right}.jg .m{color:#ff8a8e;
   <div id="folha"></div>
   <div id="toast"></div>
 </div>
-<script src="arte.js?v=d2a"></script>
-<script src="dados.js?v=d2a"></script>
-<script src="motor.js?v=d2a"></script>
-<script src="som.js?v=d2a"></script>
+<script src="arte.js?v=d3a"></script>
+<script src="dados.js?v=d3a"></script>
+<script src="motor.js?v=d3a"></script>
+<script src="som.js?v=d3a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="rede.js?v=d2a"></script>
-<script src="base.js?v=d2a"></script>
-<script src="duelo.js?v=d2a"></script>
+<script src="rede.js?v=d3a"></script>
+<script src="base.js?v=d3a"></script>
+<script src="duelo.js?v=d3a"></script>
 </body>
 </html>
