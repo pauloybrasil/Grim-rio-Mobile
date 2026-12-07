@@ -16,6 +16,8 @@ const EF={
   12:{letra:'Q',tipo:'Feitiço',ico:'estrela',quando:'Vale no próximo turno, uma vez.',txt:'A sua jogada vale +'+K.bonusQ+' pontos no embate.'},
   13:{letra:'K',tipo:'Encantamento',ico:'livro',quando:'Vale a partir do próximo turno e fica até o fim.',txt:'Cada carta sua no embate vale +'+K.bonusK+' pontos.'}};
 const fig=c=>c.n>10,val=c=>c.n<=10?c.n:0;
+// cartas da mesa que podem receber equipamento: numéricas, já reveladas, sem equipamento e que pontuam na jogada
+function equipaveis(L,turno){const p=pontos(L,turno);return L.mesa.filter((m,i)=>m.ab&&val(m.c)&&!m.eq&&p.pts.includes(i));}
 
 // ---------- regras (sem tela) ----------
 function novoLado(nome,pl,rnd){return{nome,pl,pag:K.pag,deck:P.embaralha(P.baralho(1),rnd),mao:[],centro:[],mesa:[],postura:'atacar',largou:false,aposta:0};}
@@ -72,7 +74,7 @@ function cartaCentro(x,lado,t){const e=EF[x.c.n],dorme_=(x.c.n===13||x.c.n===12)
   return '<div class="dct'+(dorme_?' esp':'')+(usa?' usa':'')+'" data-ct="'+x.c.id+'" data-l="'+lado+'">'+U.carta(x.c,{pele:lado?S.peleB:S.peleA})+'<b>'+U.ico(e.ico)+'</b></div>';}
 function linhaCentro(l){const L=S.L[l];let h=L.centro.map(x=>cartaCentro(x,l,S.t)).join('');for(let i=L.centro.length;i<K.centro;i++)h+='<i class="dslot"></i>';return h;}
 function linhaMesa(l){const L=S.L[l];let h=L.mesa.map((m,i)=>{if(!m.ab)return l===0?'<div class="dmv meu'+(ui.rev&&!ui.equipa?' pode':'')+'" data-mv="'+i+'">'+U.carta(m.c,{pele:S.peleA,cls:'apaga'})+'</div>':'<div class="dmv">'+U.costa()+'</div>';
-    return '<div class="dmv ab'+(l===0&&ui.equipa&&val(m.c)&&!m.eq?' pode':'')+'" data-ma="'+i+'" data-l="'+l+'">'+U.carta(m.c,{pele:l?S.peleB:S.peleA})+(m.eq?'<u class="deq">×2</u>':'')+'</div>';}).join('');
+    return '<div class="dmv ab'+(l===0&&ui.equipa&&equipaveis(L,S.t).includes(m)?' pode':'')+'" data-ma="'+i+'" data-l="'+l+'">'+U.carta(m.c,{pele:l?S.peleB:S.peleA})+(m.eq?'<u class="deq">×2</u>':'')+'</div>';}).join('');
   for(let i=L.mesa.length;i<K.max;i++)h+='<i class="dslot"></i>';return h;}
 function postura(l,mostra){const L=S.L[l];if(!L.mesa.length)return '';if(!mostra)return '<span class="dchip">'+U.ico('olho')+'?</span>';
   return '<span class="dchip '+(L.postura==='atacar'?'atk':'grd')+'">'+U.ico(L.postura==='atacar'?'espada':'escudo')+(L.postura==='atacar'?'Atacar':'Guardar')+'</span>';}
@@ -129,7 +131,7 @@ async function turno(){const eu=S.L[0],ele=S.L[1],t=S.t,meu=vivo;const fora=()=>
   ui.fase='revelar';const v=S.vez,ordem=v===0?[0,1,1,0,0,1,1,0,0,1]:[1,0,0,1,1,0,0,1,1,0];let acabou=false;
   for(let k=0;k<ordem.length&&!acabou;k++){const l=ordem[k],L=S.L[l],resta=L.mesa.filter(m=>!m.ab);
     if(resta.length){if(l===1){diz('Ele revela...',[],{vez:1});await pausa(650);if(fora())return;resta[0].ab=true;
-        const j=ele.centro.find(x=>x.c.n===11),alvo=ele.mesa.filter(m=>m.ab&&val(m.c)&&!m.eq).sort((x,y)=>val(y.c)-val(x.c))[0];if(j&&alvo&&val(alvo.c)>=7){alvo.eq=true;ele.centro=ele.centro.filter(x=>x!==j);}
+        const j=ele.centro.find(x=>x.c.n===11),alvo=equipaveis(ele,t).sort((x,y)=>val(y.c)-val(x.c))[0];if(j&&alvo&&val(alvo.c)>=7){alvo.eq=true;ele.centro=ele.centro.filter(x=>x!==j);}
         desenha();await pausa(450);}
       else{for(;;){diz(ui.equipa?'Toque na carta que recebe o equipamento':'Sua vez: toque em uma carta para revelar',[],{vez:0,rev:true,equipa:ui.equipa});const r=await espera();if(fora())return;if(r==='rev')break;}}}
     if(k===1||k===5||k===9){acabou=await janela(v);if(fora())return;}}
@@ -168,11 +170,11 @@ function toque(e){const t=e.target;if(!S)return;const a=t.closest('[data-a]');
   const eu=S.L[0],ct=t.closest('[data-ct]');
   if(ct){const l=+ct.dataset.l,x=S.L[l].centro.find(y=>y.c.id===ct.dataset.ct);if(!x)return;const op=[];
     if(l===0&&ui.rev&&!ui.equipa){if(x.c.n===14)op.push({txt:'Virar a postura',pri:true,fn:()=>{eu.postura=eu.postura==='atacar'?'guardar':'atacar';eu.centro=eu.centro.filter(y=>y!==x);desenha();pop('.dlado:last-of-type','postura virada','e');}});
-      if(x.c.n===11&&eu.mesa.some(m=>m.ab&&val(m.c)&&!m.eq))op.push({txt:'Equipar uma carta',pri:true,fn:()=>{ui.equipa=x;resp('eq');}});}
+      if(x.c.n===11&&equipaveis(eu,S.t).length)op.push({txt:'Equipar uma carta',pri:true,fn:()=>{ui.equipa=x;resp('eq');}});}
     if(l===0&&ui.fase==='centro'&&x.t===S.t)op.push({txt:'Voltar para a mão',fn:()=>{eu.centro=eu.centro.filter(y=>y!==x);eu.mao.push(x.c);resp('ct');}});
     infoCarta(x.c,op);return;}
   const mv=t.closest('[data-mv]');if(mv&&ui.rev&&!ui.equipa&&pend){eu.mesa[+mv.dataset.mv].ab=true;resp('rev');return;}
-  const ma=t.closest('[data-ma]');if(ma&&ui.equipa&&+ma.dataset.l===0){const m=eu.mesa[+ma.dataset.ma];if(m&&val(m.c)&&!m.eq){m.eq=true;eu.centro=eu.centro.filter(y=>y!==ui.equipa);ui.equipa=null;resp('eqok');}return;}
+  const ma=t.closest('[data-ma]');if(ma&&ui.equipa&&+ma.dataset.l===0){const m=eu.mesa[+ma.dataset.ma];if(m&&equipaveis(eu,S.t).includes(m)){m.eq=true;eu.centro=eu.centro.filter(y=>y!==ui.equipa);ui.equipa=null;resp('eqok');}return;}
   const c=t.closest('#dMao .carta');if(!c)return;const id=c.dataset.id,carta=eu.mao.find(x=>x.id===id);if(!carta)return;
   if(ui.fase==='centro'){if(fig(carta)&&eu.centro.length<K.centro)infoCarta(carta,[{txt:'Colocar no centro',pri:true,fn:()=>{eu.mao=eu.mao.filter(x=>x!==carta);eu.centro.push({c:carta,t:S.t});resp('ct');}}]);return;}
   if(ui.fase==='troca'||ui.fase==='montar'){const lim=ui.fase==='troca'?K.trocaMax:K.max,i=ui.sel.indexOf(id);if(i>=0)ui.sel.splice(i,1);else if(ui.sel.length<lim)ui.sel.push(id);resp('sel');}}
