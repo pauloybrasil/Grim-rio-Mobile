@@ -9,7 +9,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d4-blinds-e-feitico',ANTERIOR={nome:'d3-aposta-tira-vida',link:'duelo-d3.html'};
+const VERSAO='d4b-soma-separada',ANTERIOR={nome:'d3-aposta-tira-vida',link:'duelo-d3.html'};
 const K={pag:20,mao:8,max:5,centro:6,trocaMax:5,trocaGratis:1,larga:{ataca:2,defende:1},fuga:2,aumentos:[1,2,3],reaumento:2,bonusK:2,bonusQ:15,bonusA:8,chute:7};
 // efeitos provisórios das figuras quando vão ao centro (os definitivos seguem o planeta)
 const EF={
@@ -44,8 +44,8 @@ function melhor(L,turno,mao){mao=mao||L.mao;let best=null;const n=mao.length,ix=
   rec(0);return best||{key:0,cs:[],p:pontos(L,turno,[])};}
 // aposta: sai da vida e fica na mesa até o fim do turno (pode apostar tudo o que tem)
 function aposta(L,v){v=Math.max(0,Math.min(v,L.pag));L.pag-=v;L.aposta+=v;return v;}
-// troca: 1 carta é grátis; 2 ou mais custam 1 de vida por carta. As trocadas vão para o cemitério.
-const custoTroca=n=>n>K.trocaGratis?n:0;
+// troca: não custa vida. As trocadas vão para o cemitério.
+const custoTroca=n=>0;
 function troca(L,cs,rnd){const custo=custoTroca(cs.length);if(!cs.length||(custo&&custo>=L.pag))return -1;const antes=L.mao.length;L.mao=L.mao.filter(c=>!cs.includes(c));L.cem.push(...cs);L.pag-=custo;compra(L,rnd,antes);return custo;}
 // usa uma mágica do centro (ela vai para o cemitério): Valete dobra uma carta aberta; Dama +15; Ás +8
 function usaMagia(S,l,a){const L=S.L[l];L.centro=L.centro.filter(y=>y!==a.x);L.cem.push(a.x.c);if(a.alvo)a.alvo.eq=true;else if(a.x.c.n===12)L.extra+=K.bonusQ;else if(a.x.c.n===14)L.extra+=K.bonusA;}
@@ -65,9 +65,8 @@ const IA={
   // figura vai ao centro quando não faz falta na melhor jogada da mão
   centro(L,t){const pos=[];for(const n of [13,12,11,14]){for(const c of L.mao.filter(x=>x.n===n)){if(L.centro.length+pos.length>=K.centro)break;
         const resto=L.mao.filter(x=>!pos.includes(x)),com=melhor(L,t,resto).p.soma,sem=melhor(L,t,resto.filter(x=>x!==c)).p.soma;if(sem>=com-6)pos.push(c);}}return pos;},
-  // troca: em geral só a carta grátis; com mão muito fraca e vida sobrando, paga para trocar 3
   troca(L,t){const b=melhor(L,t),fica=new Set(b.cs.filter((c,i)=>b.p.pts.includes(i)).map(c=>c.id));
-    const cand=L.mao.filter(c=>!fica.has(c.id)&&!fig(c)).sort((x,y)=>x.n-y.n);return cand.slice(0,b.p.soma<20&&L.pag>10?3:1);},
+    const cand=L.mao.filter(c=>!fica.has(c.id)&&!fig(c)).sort((x,y)=>x.n-y.n);return cand.slice(0,4);},
   // cartas do embate e a ordem em que abrem: às vezes esconde o jogo (fracas primeiro), às vezes mostra força, às vezes embaralha
   monta(L,t,rnd){const b=melhor(L,t),r=rnd(),peso=c=>val(c)+(b.p.pts.includes(b.cs.indexOf(c))?20:0);let cs=b.cs.slice();
     if(r<.45)cs.sort((x,y)=>peso(x)-peso(y));else if(r<.7)cs.sort((x,y)=>peso(y)-peso(x));else cs=P.embaralha(cs,rnd);
@@ -120,7 +119,9 @@ function desenha(){if(!S)return;const a=S.L[0],b=S.L[1],t=S.t,sel=ui.sel||[];
   const minhas=ui.fase==='montar'?sel.map(id=>a.mao.find(c=>c.id===id)).filter(Boolean).map(c=>({c})):a.mesa,meuP=minhas.length?pontos(a,t,minhas):null;
   const abB=b.mesa.filter(m=>m.ab),eleP=abB.length?pontos(b,t,abB):null;
   const noEmbate=['montar','feitico','revelar','fim','acabou'].includes(ui.fase);
-  const meio=!noEmbate?'':'<div class="dpl" data-a="combos"><b class="m" id="pEle">'+(eleP?eleP.soma:b.extra?'+'+b.extra:'?')+'</b><i>×</i><b class="f" id="pEu">'+(meuP?meuP.soma:0)+'</b>'+(meuP?'<span>'+esc(meuP.nome)+'</span>':'')+'</div>';
+  // placar: para cada lado, a jogada (combo) separada da força das cartas e do bônus, e o total
+  const conta=(p,cls,id,extra)=>'<div class="dsm '+cls+'">'+(p?'<span>'+esc(p.nome)+'</span><u class="cb">'+p.base+'</u><i>+</i><u class="ct">'+p.cartas+'</u>'+(p.bonus?'<i>+</i><u class="bn">'+p.bonus+'</u>':'')+'<i>=</i>':'<span>'+(extra?'+'+extra:'')+'</span>')+'<b id="'+id+'">'+(p?p.soma:cls==='m'?'?':0)+'</b></div>';
+  const meio=!noEmbate?'':'<div class="dpl" data-a="combos">'+conta(eleP,'m','pEle',b.extra)+conta(meuP,'f','pEu',0)+'</div>';
   const barra=(L,cls)=>'<div class="dbar '+cls+'"><i style="width:'+Math.max(0,Math.min(100,L.pag/K.pag*100))+'%"></i><b>'+U.ico('livro')+L.pag+'</b></div>'+(L.aposta?'<span class="dchip ap">'+U.ico('aposta')+L.aposta+'</span>':'');
   const mao=a.mao.map(c=>{const i=sel.indexOf(c.id);return '<div class="dmc'+(i>=0?' sel':'')+'">'+U.carta(c,{pele:S.peleA,cls:ui.fase==='centro'&&fig(c)&&a.centro.length<K.centro?'figc':''})+(i>=0&&ui.fase==='montar'?'<u class="dord">'+(i+1)+'</u>':'')+'</div>';}).join('');
   const bts=(ui.bts||[]).map((x,i)=>'<button class="bt'+(x.pri?' pri':'')+'" data-b="'+i+'"'+(x.off?' disabled':'')+'>'+(x.ico?U.ico(x.ico):'')+'<span>'+x.txt+'</span></button>').join('');
@@ -160,7 +161,7 @@ function textoRegras(){return '<div class="leg" style="margin-top:8px">'+
   '<div>'+U.ico('espada')+'<span>A cada turno um ataca e o outro defende, revezando. Quem ataca aposta '+K.larga.ataca+' e abre as cartas primeiro; quem defende aposta '+K.larga.defende+'.</span></div>'+
   '<div>'+U.ico('aposta')+'<span>Os pontos só decidem quem vence. Quem perde, perde a aposta inteira; quem vence recebe a sua de volta. Na aposta dá para pagar, correr ou pagar e aumentar +'+K.reaumento+'.</span></div>'+
   '<div>'+U.ico('correr')+'<span>Correr custa o que você já apostou e mais '+K.fuga+'.</span></div>'+
-  '<div>'+U.ico('trocar')+'<span>Troca: 1 carta é grátis; 2 ou mais custam 1 de vida por carta.</span></div>'+
+  '<div>'+U.ico('trocar')+'<span>Troca: uma por turno, até '+K.trocaMax+' cartas, sem custo.</span></div>'+
   '<div>'+U.ico('estrela')+'<span>Mágicas no centro (até '+K.centro+'): a Dama é usada antes do embate (+'+K.bonusQ+'); Ás (+'+K.bonusA+') e Valete (dobra uma carta) nas cartas 2 e 4; o Rei fica e dá +'+K.bonusK+' em cada carta a partir do turno seguinte.</span></div>'+
   '<div>'+U.ico('baralho')+'<span>O Grimório é o seu baralho; o cemitério guarda os descartes. Quando o Grimório acaba, o cemitério é embaralhado e volta.</span></div>'+
   '<div>'+U.ico('info')+'<span>Efeitos e números são provisórios.</span></div></div>';}
@@ -198,9 +199,9 @@ async function turno(){const eu=S.L[0],ele=S.L[1],t=S.t,meu=vivo;const fora=()=>
     diz('Toque em uma figura para pôr no centro',[{txt:'Seguir',pri:true,ico:'jogar'}]);const r=await espera();if(fora())return;if(r==='b0')break;}
   const pos=IA.centro(ele,t);pos.forEach(c=>{ele.mao=ele.mao.filter(x=>x!==c);ele.centro.push({c,t});});
   if(pos.length){diz('Ele pôs '+pos.length+(pos.length>1?' mágicas':' mágica')+' no centro');await pausa(950);if(fora())return;}
-  // 3. troca: 1 carta grátis; 2 ou mais custam 1 de vida por carta
+  // 3. troca: uma por turno, até 5 cartas, sem custo
   ui.fase='troca';ui.sel=[];
-  for(;;){const n=ui.sel?ui.sel.length:0,c=custoTroca(n);diz('Troca: 1 carta grátis; 2 ou mais, 1 de vida cada',[{txt:n?'Trocar '+n+(c?' · −'+c+' de vida':''):'Não trocar',pri:true,ico:'trocar'}],{sel:ui.sel||[]});const r=await espera();if(fora())return;
+  for(;;){const n=ui.sel?ui.sel.length:0,c=custoTroca(n);diz('Troca: escolha até '+K.trocaMax+' cartas',[{txt:n?'Trocar '+n+(c?' · −'+c+' de vida':''):'Não trocar',pri:true,ico:'trocar'}],{sel:ui.sel||[]});const r=await espera();if(fora())return;
     if(r==='b0'){if(n)troca(eu,eu.mao.filter(x=>ui.sel.includes(x.id)),S.rnd);break;}}
   const tr=IA.troca(ele,t);if(tr.length&&troca(ele,tr,S.rnd)>0){diz('Ele trocou '+tr.length+' cartas');await pausa(900);if(fora())return;}
   // 4. cartas do embate e a ordem em que vão abrir; os dois baixam ao mesmo tempo
