@@ -31,9 +31,12 @@ function bonusCentro(L,turno,n){const ks=L.centro.filter(x=>x.c.n===13&&x.t<turn
 // semi = sem o centro (o centro entra só nos encantamentos finais); soma = com o centro
 function pontos(L,turno,ms){ms=ms||L.mesa;const cs=ms.map(m=>m.c);
   if(!cs.length)return{j:-1,nome:'Sem cartas',base:0,cartas:0,bonus:0,semi:0,soma:0,pts:[]};
-  const r=P.avalia(cs),J=D.JOGADAS[r.j];let num=0;r.pts.forEach(i=>{num+=val(ms[i].c)*(ms[i].eq?2:1);});
+  const r=P.avalia(cs),J=D.JOGADAS[r.j];let pts=r.pts.slice(),num=0;
+  // Carta Solta: pontua a carta numérica mais alta (a figura vale 0 e não tira o lugar dela)
+  if(r.j===0){let m=-1;ms.forEach((x,i)=>{if(val(x.c)>(m<0?0:val(ms[m].c)))m=i;});if(m>=0)pts=[m];}
+  pts.forEach(i=>{num+=val(ms[i].c)*(ms[i].eq?2:1);});
   const bonus=bonusCentro(L,turno,cs.length);
-  return{j:r.j,nome:J.nome,base:J.f,cartas:num,bonus,semi:J.f+num,soma:J.f+num+bonus,pts:r.pts.slice()};}
+  return{j:r.j,nome:J.nome,base:J.f,cartas:num,bonus,semi:J.f+num,soma:J.f+num+bonus,pts};}
 // cartas da mesa que podem receber equipamento: numéricas, já abertas, sem equipamento e que pontuam na jogada
 function equipaveis(L,turno){const p=pontos(L,turno);return L.mesa.filter((m,i)=>m.ab&&val(m.c)&&!m.eq&&p.pts.includes(i));}
 // melhor conjunto de até 5 cartas da mão (para a IA)
