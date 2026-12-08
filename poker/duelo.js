@@ -2,18 +2,19 @@
 // d6: quatro planetas (Brasão, Ossário, Mercantia, Inférnia), cada um com poder e mágicas tirados da sua ideologia.
 // A cada turno um lado ataca (aposta 2) e o outro defende (aposta 1), revezando. Quem perde o embate perde a aposta inteira.
 // Mercantia junta moedas e compra no mercado até a batalha começar; Inférnia paga vida por poder.
+// d7: o adversário não sabe quantas cartas você baixou (a mesa mostra sempre 5 lugares virados) e as 5 rodadas são de mágica e de aposta.
 (function(G){
 'use strict';
 const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d6-planetas-redesenhados',ANTERIOR={nome:'d5-quatro-planetas',link:'duelo-d5.html'};
+const VERSAO='d7-mesa-escondida',ANTERIOR={nome:'d6-planetas-redesenhados',link:'duelo-d6.html'};
 const K={pag:20,mao:8,max:5,centro:6,trocaMax:5,larga:{ataca:2,defende:1},fuga:2,aumentos:[1,2,3],reaumento:2,chute:7};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
-  14:{letra:'A',tipo:'Instantânea',ico:'raio',quando:'Use na rodada de mágica (2ª e 4ª carta). Vale uma vez.'},
-  11:{letra:'J',tipo:'Equipamento',ico:'artefato',quando:'Use na rodada de mágica (2ª e 4ª carta), numa carta numérica sua já aberta. Vale uma vez.'},
+  14:{letra:'A',tipo:'Instantânea',ico:'raio',quando:'Use em qualquer rodada da revelação, depois de abrir as cartas. Vale uma vez.'},
+  11:{letra:'J',tipo:'Equipamento',ico:'artefato',quando:'Use em qualquer rodada da revelação, numa carta numérica sua já aberta. Vale uma vez.'},
   12:{letra:'Q',tipo:'Feitiço',ico:'estrela',quando:'Use antes do embate começar, depois de baixar as cartas. Vale uma vez.'},
   13:{letra:'K',tipo:'Encantamento',ico:'livro',quando:'Vale a partir do próximo turno e fica até o fim. Só um Rei no campo: o novo manda o antigo para o cemitério.'}};
 const fig=c=>c.n>10,val=c=>c.n<=10?c.n:0;
@@ -163,9 +164,10 @@ const IA={
     if(L.moedas>=8)tenta('mais5');
     return feitos;},
   // quanto o lado l acha que está na frente: os pontos dele contra o que dá para ver do outro (+ um chute por carta fechada)
-  vant(S,l){const eu=S.L[l],o=S.L[1-l],ab=o.mesa.filter(m=>m.ab),fech=o.mesa.length-ab.length;
-    return pontos(eu,S.t).soma-((ab.length?pontos(o,S.t,ab).semi:0)+fech*K.chute+bonusDe(o,o.mesa.length));},
-  fechadas(S,l){return S.L[1-l].mesa.filter(m=>!m.ab).length;},
+  vant(S,l){const eu=S.L[l],o=S.L[1-l],ab=o.mesa.filter(m=>m.ab),fech=IA.fechadas(S,l);
+    return pontos(eu,S.t).soma-((ab.length?pontos(o,S.t,ab).semi:0)+fech*K.chute+bonusDe(o,ab.length+fech));},
+  // lugares da mesa do outro que ainda não foram abertos (ele não sabe se tem carta ali)
+  fechadas(S,l){return Math.max(0,K.max-(S.vis||0));},
   // primeiro a falar na aposta: aumenta quando está na frente; com cartas ainda fechadas, às vezes blefa
   abre(S,l,rnd,max){if(S.L[l].semAum)return 0;const v=IA.vant(S,l),r=rnd(),fech=IA.fechadas(S,l);let x=0;
     if(!fech)x=v>0?2:0;
@@ -197,7 +199,7 @@ let S=null,ui=null,pend=null,vivo=0;
 const espera=()=>new Promise(r=>{pend=r;}),resp=v=>{const r=pend;pend=null;if(r)r(v);};
 const rapido=()=>/[?&]rapido=1/.test(location.search);
 const pausa=ms=>dorme(rapido()?Math.min(60,ms/8):ms);
-const RODS=['','carta 1 · aposta','carta 2 · mágica','carta 3 · aposta','carta 4 · mágica','carta 5 · aposta','encantamentos'];
+const RODS=['','carta 1','carta 2','carta 3','carta 4','carta 5','resultado'];
 const SUB={largada:'aposta de largada',centro:'mágicas no centro',troca:'troca',montar:'cartas e ordem',feitico:'feitiços',fim:'resultado',acabou:'fim da partida'};
 
 function cartaCentro(x,lado,t){const e=EF[x.c.n],n=x.c.n,dorme_=n===13&&x.t>=t,
@@ -206,7 +208,11 @@ function cartaCentro(x,lado,t){const e=EF[x.c.n],n=x.c.n,dorme_=n===13&&x.t>=t,
 function linhaCentro(l){const L=S.L[l];let h=L.centro.map(x=>cartaCentro(x,l,S.t)).join('');for(let i=L.centro.length;i<K.centro;i++)h+='<i class="dslot"></i>';return h;}
 // cada carta do embate mostra o equipamento e, em Brasão, o +1 do poder do planeta
 const seloEq=(m,L)=>{const p=[];if(m.eq==='brasao')p.push('×'+(L.ataca?3:2));else if(m.eq==='infernia')p.push('×'+(m.mul||2));else if(m.eq==='ossario')p.push('+'+Math.floor(L.passou/2));else if(m.eq==='mercantia')p.push('+'+L.moedas);if(m.dob)p.push('×2');return p.length?'<u class="deq">'+p.join(' ')+'</u>':'';};
-function linhaMesa(l){const L=S.L[l],selo=L.pl==='brasao'&&L.ataca?'<u class="dk">+3</u>':'';let h=L.mesa.map((m,i)=>{if(!m.ab)return l===0?'<div class="dmv meu">'+U.carta(m.c,{pele:S.peleA,cls:'apaga'})+selo+'</div>':'<div class="dmv">'+U.costa()+'</div>';
+const escondeMesa=()=>['feitico','revelar'].includes(ui.fase)||(ui.fase==='fim'&&S.L.some(L=>L.largou));
+function linhaMesa(l){const L=S.L[l],selo=L.pl==='brasao'&&L.ataca?'<u class="dk">+3</u>':'',vis=S.vis||0;
+  // o adversário mostra sempre 5 lugares virados durante o embate: você não sabe quantas cartas ele baixou
+  if(l===1&&escondeMesa()){let h='';for(let i=0;i<K.max;i++){const m=L.mesa[i];if(i>=vis||(m&&!m.ab))h+='<div class="dmv">'+U.costa()+'</div>';else if(!m)h+='<i class="dslot dvz"></i>';else h+='<div class="dmv ab" data-ma="'+i+'" data-l="1">'+U.carta(m.c,{pele:S.peleB})+seloEq(m,L)+selo+'</div>';}return h;}
+  let h=L.mesa.map((m,i)=>{if(!m.ab)return l===0?'<div class="dmv meu">'+U.carta(m.c,{pele:S.peleA,cls:'apaga'})+selo+'</div>':'<div class="dmv">'+U.costa()+'</div>';
     return '<div class="dmv ab'+(l===0&&ui.equipa&&equipaveis(L,S.t).includes(m)?' pode':'')+'" data-ma="'+i+'" data-l="'+l+'">'+U.carta(m.c,{pele:l?S.peleB:S.peleA})+seloEq(m,L)+selo+'</div>';}).join('');
   for(let i=L.mesa.length;i<K.max;i++)h+='<i class="dslot"></i>';return h;}
 function papel(l){if(!S.L[l].aposta&&ui.fase!=='fim')return '';const at=S.L[l].ataca;return '<span class="dchip '+(at?'atk':'grd')+'">'+U.ico(at?'espada':'escudo')+(at?'Ataca':'Defende')+'</span>';}
@@ -234,7 +240,7 @@ function desenha(){if(!S)return;const a=S.L[0],b=S.L[1],t=S.t,sel=ui.sel||[];
   q('#duelo').innerHTML=
    '<div class="dtop"><button class="bt ico" data-a="sair">'+U.ico('voltar')+'</button><h2>Duelo · turno '+t+'<small>'+(ui.fase==='revelar'?RODS[S.rod||0]:SUB[ui.fase]||'')+'</small></h2><button class="bt ico" data-a="combos">'+U.ico('cartas')+'</button><button class="bt ico" data-a="info">'+U.ico('info')+'</button></div>'+
    '<div class="dlado" id="dEle"><span class="dnome" data-a="planeta" data-l="1">'+esc(PLANETAS[b.pl].nome)+'</span>'+barra(b,'adv')+moedas(b)+papel(1)+'</div>'+
-   '<div class="dmaoadv">'+pilhas(b).replace('</span><span','</span><em>'+b.mao.map(()=>U.costa()).join('')+'</em><span')+'</div>'+
+   '<div class="dmaoadv">'+pilhas(b).replace('</span><span','</span><em>'+Array(Math.max(0,b.mao.length+(escondeMesa()?b.mesa.length-K.max:0))).fill(0).map(()=>U.costa()).join('')+'</em><span')+'</div>'+
    '<div class="dlinha dcentro">'+linhaCentro(1)+'</div>'+
    '<div class="dlinha dmesa">'+linhaMesa(1)+'</div>'+
    '<div class="dmeio">'+meio+'</div>'+
@@ -286,12 +292,12 @@ function mercado(){const eu=S.L[0];if(eu.pl!=='mercantia')return;if(!(mercAberto
 function combos(){U.folha('<h3 style="font-size:17px;color:var(--gold2)">Jogadas</h3><p class="cnota">pontos da jogada + cartas numéricas que pontuam. Figura (A, J, Q, K) ajuda a formar, mas vale 0.</p><div class="cmbs">'+
   D.JOGADAS.slice(0,9).map((j,i)=>({j,i})).reverse().map(o=>'<div class="cmb"><b>'+esc(o.j.nome)+'</b><span>'+esc(o.j.ex)+'</span><i>'+o.j.f+'</i></div>').join('')+'</div>');}
 // retrato da tela: tudo o que está à vista, em dados (vai junto com a observação e permite remontar a tela)
-function retrato(){const id=c=>c.id,o=q('#dOver');return{v:VERSAO,t:S.t,vez:S.vez,rod:S.rod||0,fase:ui.fase||'',txt:ui.txt||'',bts:(ui.bts||[]).map(b=>b.txt),sel:ui.sel||[],magia:!!ui.magia,feitico:!!ui.feitico,
+function retrato(){const id=c=>c.id,o=q('#dOver');return{v:VERSAO,t:S.t,vez:S.vez,rod:S.rod||0,vis:S.vis||0,fase:ui.fase||'',txt:ui.txt||'',bts:(ui.bts||[]).map(b=>b.txt),sel:ui.sel||[],magia:!!ui.magia,feitico:!!ui.feitico,
   L:S.L.map(L=>({nome:L.nome,pl:L.pl,pag:L.pag,aposta:L.aposta,extra:L.extra||0,passou:L.passou,trocadas:L.trocadas,ataca:!!L.ataca,investida:!!L.investida,moedas:L.moedas||0,liquida:!!L.liquida,semAum:!!L.semAum,pactoN:L.pactoN||0,furia:L.furia||0,vida0:L.vida0,largou:!!L.largou,deck:L.deck.length,cem:L.cem.length,mao:L.mao.map(id),centro:L.centro.map(x=>({id:x.c.id,t:x.t})),mesa:L.mesa.map(m=>({id:m.c.id,ab:!!m.ab,eq:m.eq||'',mul:m.mul||0,dob:!!m.dob}))})),
   painel:o?o.innerText.replace(/\s+/g,' ').slice(0,400):'',tela:[innerWidth,innerHeight],ua:navigator.userAgent.slice(0,140)};}
 // remonta uma tela a partir de um retrato (para ler uma observação recebida)
 function remonta(e){vivo++;pend=null;const carta=id=>({id,s:id[0],n:+id.slice(1)});
-  S={t:e.t,vez:e.vez,rod:e.rod||0,rnd:P.rng(1),peleA:U.pele('terrania'),peleB:U.pele('mercantia',true),L:e.L.map(L=>({nome:L.nome,pl:L.pl||'brasao',pag:L.pag,aposta:L.aposta,extra:L.extra||0,passou:L.passou||0,trocadas:L.trocadas||0,ataca:!!L.ataca,investida:!!L.investida,moedas:L.moedas||0,liquida:!!L.liquida,semAum:!!L.semAum,pactoN:L.pactoN||0,pactoPago:0,furia:L.furia||0,vida0:L.vida0,t:e.t,adv:null,largou:L.largou,deck:Array(L.deck||0).fill(0),cem:Array(L.cem||0).fill(0),mao:L.mao.map(carta),centro:L.centro.map(x=>({c:carta(x.id),t:x.t})),mesa:L.mesa.map(m=>({c:carta(m.id),ab:m.ab,eq:m.eq||'',mul:m.mul||0,dob:!!m.dob}))}))};S.L[0].adv=S.L[1];S.L[1].adv=S.L[0];
+  S={t:e.t,vez:e.vez,rod:e.rod||0,vis:e.vis||0,rnd:P.rng(1),peleA:U.pele('terrania'),peleB:U.pele('mercantia',true),L:e.L.map(L=>({nome:L.nome,pl:L.pl||'brasao',pag:L.pag,aposta:L.aposta,extra:L.extra||0,passou:L.passou||0,trocadas:L.trocadas||0,ataca:!!L.ataca,investida:!!L.investida,moedas:L.moedas||0,liquida:!!L.liquida,semAum:!!L.semAum,pactoN:L.pactoN||0,pactoPago:0,furia:L.furia||0,vida0:L.vida0,t:e.t,adv:null,largou:L.largou,deck:Array(L.deck||0).fill(0),cem:Array(L.cem||0).fill(0),mao:L.mao.map(carta),centro:L.centro.map(x=>({c:carta(x.id),t:x.t})),mesa:L.mesa.map(m=>({c:carta(m.id),ab:m.ab,eq:m.eq||'',mul:m.mul||0,dob:!!m.dob}))}))};S.L[0].adv=S.L[1];S.L[1].adv=S.L[0];
   ui={fase:e.fase,txt:e.txt,bts:(e.bts||[]).map(t=>({txt:t})),sel:e.sel||[],magia:e.magia,feitico:e.feitico};desenha();}
 const nota={txt:'',imgs:[],estado:null};try{nota.txt=localStorage.getItem('pkg_duelo_nota')||'';}catch(e){}
 const FASES={largada:'largada',centro:'centro',troca:'troca',montar:'escolha das cartas',feitico:'feitiços',revelar:'revelação',fim:'resultado',acabou:'fim da partida'};
@@ -357,15 +363,16 @@ async function turno(){const eu=S.L[0],ele=S.L[1],t=S.t,meu=vivo;const fora=()=>
     if(r==='b0'&&n){const cs=ui.sel.map(id=>eu.mao.find(c=>c.id===id)).filter(Boolean);eu.mao=eu.mao.filter(c=>!cs.includes(c));eu.mesa=cs.map(c=>({c,ab:false}));break;}}
   ele.mao=ele.mao.filter(c=>!ia.cs.includes(c));ele.mesa=ia.cs.map(c=>({c,ab:false}));
   // 5. feitiços: a Dama é usada agora, antes do embate começar (o mercado de Mercantia ainda está aberto)
-  ui.fase='feitico';
+  ui.fase='feitico';S.vis=0;
   for(;;){if(!eu.centro.some(x=>x.c.n===12&&podeMagia(S,0,12))&&!mercAberto())break;diz(eu.centro.some(x=>x.c.n===12&&podeMagia(S,0,12))?'Feitiço: toque em uma Dama do centro':'Mercado aberto até a batalha',[{txt:'Seguir',pri:true,ico:'jogar'}],{feitico:true});const r=await espera();if(fora())return;if(r==='b0')break;if(r==='q'){diz('',[],{feitico:true});pop('#pEu','Dama','f');await pausa(500);if(fora())return;}}
   const fm=IA.mercado(S,1);if(fm.length){diz('Ele usou o mercado'+(fm.includes('liquida')?' com a Dama':''));pop('#dEle','mercado','m');await pausa(1200);if(fora())return;}
   for(const a of IA.feitico(S,1,S.rnd)){usaMagia(S,1,a);diz(ele.pl==='brasao'?'Ele usa a Dama: Investida, vira o atacante':ele.pl==='ossario'?'Ele troca uma carta com o cemitério':'Ele fez um pacto oculto');pop('#dEle','Dama','m');await pausa(1400);if(fora())return;}
   // 6. revelação: uma carta de cada por rodada, primeiro a de quem ataca
-  ui.fase='revelar';let acabou=false;
-  for(let k=0;k<K.max&&!acabou;k++){if(!eu.mesa[k]&&!ele.mesa[k])break;S.rod=k+1;
-    for(const l of [at,1-at]){const m=S.L[l].mesa[k];if(!m)continue;diz(l?'Ele abre a carta '+(k+1):'Você abre a carta '+(k+1));await pausa(520);if(fora())return;m.ab=true;desenha();await pausa(480);if(fora())return;}
-    if(k%2===0)acabou=await janela(at);else await magia(at);if(fora())return;}
+  // 6. revelação: 5 rodadas, mesmo com menos cartas (o outro não sabe quantas há). Em cada uma: abre, mágica e aposta
+  ui.fase='revelar';S.vis=0;let acabou=false;
+  for(let k=0;k<K.max&&!acabou;k++){S.rod=k+1;
+    for(const l of [at,1-at]){const m=S.L[l].mesa[k];diz(l?'Ele abre a carta '+(k+1):m?'Você abre a carta '+(k+1):'Seu lugar '+(k+1)+' está vazio');await pausa(520);if(fora())return;if(m)m.ab=true;if(l===1&&!m)pop('#dEle','lugar vazio','m');desenha();await pausa(480);if(fora())return;}
+    S.vis=k+1;desenha();await magia(at);if(fora())return;acabou=await janela(at);if(fora())return;}
   const largou=eu.largou||ele.largou;
   if(!largou){S.rod=6;S.L.forEach(L=>L.mesa.forEach(m=>{m.ab=true;}));}
   ui={fase:'fim',sel:[]};desenha();await pausa(650);if(fora())return;
