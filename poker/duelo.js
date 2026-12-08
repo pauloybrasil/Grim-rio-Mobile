@@ -9,7 +9,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d4b-soma-separada',ANTERIOR={nome:'d3-aposta-tira-vida',link:'duelo-d3.html'};
+const VERSAO='d4c-grimorio-e-ordem',ANTERIOR={nome:'d3-aposta-tira-vida',link:'duelo-d3.html'};
 const K={pag:20,mao:8,max:5,centro:6,trocaMax:5,trocaGratis:1,larga:{ataca:2,defende:1},fuga:2,aumentos:[1,2,3],reaumento:2,bonusK:2,bonusQ:15,bonusA:8,chute:7};
 // efeitos provisórios das figuras quando vão ao centro (os definitivos seguem o planeta)
 const EF={
@@ -114,7 +114,14 @@ function linhaMesa(l){const L=S.L[l],k=porCarta(L,S.t),selo=k?'<u class="dk">+'+
   for(let i=L.mesa.length;i<K.max;i++)h+='<i class="dslot"></i>';return h;}
 function papel(l){if(!S.L[l].aposta&&ui.fase!=='fim')return '';const at=S.vez===l;return '<span class="dchip '+(at?'atk':'grd')+'">'+U.ico(at?'espada':'escudo')+(at?'Ataca':'Defende')+'</span>';}
 // Grimório (cartas para comprar) e cemitério (descartes)
-const pilhas=L=>'<span class="dgc" title="Grimório">'+U.ico('baralho')+L.deck.length+'</span><span class="dgc cem" title="Cemitério">'+U.ico('lixo')+L.cem.length+'</span>';
+const pilhas=(L,meu)=>'<span class="dgc" title="Grimório"'+(meu?' data-a="grim"':'')+'>'+U.ico('baralho')+L.deck.length+'</span><span class="dgc cem" title="Cemitério"'+(meu?' data-a="grim"':'')+'>'+U.ico('lixo')+L.cem.length+'</span>';
+// a mão pode ser arrumada por número ou por naipe (só muda a ordem na tela)
+let ordemMao='num';const NAIPES=['C','O','E','P'];
+function maoOrdenada(m){const k=c=>ordemMao==='num'?c.n*10+NAIPES.indexOf(c.s):NAIPES.indexOf(c.s)*100+c.n;return m.slice().sort((x,y)=>k(x)-k(y));}
+// o meu Grimório aberto por naipe: o que ainda está nele, o que está em jogo e o que foi para o cemitério
+function verGrimorio(){const L=S.L[0],ids=v=>new Set(v.filter(Boolean).map(c=>c.id)),dk=ids(L.deck),ce=ids(L.cem);
+  U.folha('<h3 style="font-size:17px;color:var(--gold2)">Seu Grimório</h3><p class="cnota"><b class="gl a"></b>no Grimório ('+L.deck.length+') <b class="gl j"></b>em jogo <b class="gl c"></b>cemitério ('+L.cem.length+')</p>'+
+    NAIPES.map(s=>'<div class="gnp">'+[14,13,12,11,10,9,8,7,6,5,4,3,2].map(n=>{const id=s+n;return '<div class="gc '+(dk.has(id)?'a':ce.has(id)?'c':'j')+'">'+U.carta({id,s,n},{pele:S.peleA})+'</div>';}).join('')+'</div>').join(''));}
 function desenha(){if(!S)return;const a=S.L[0],b=S.L[1],t=S.t,sel=ui.sel||[];
   const minhas=ui.fase==='montar'?sel.map(id=>a.mao.find(c=>c.id===id)).filter(Boolean).map(c=>({c})):a.mesa,meuP=minhas.length?pontos(a,t,minhas):null;
   const abB=b.mesa.filter(m=>m.ab),eleP=abB.length?pontos(b,t,abB):null;
@@ -123,7 +130,7 @@ function desenha(){if(!S)return;const a=S.L[0],b=S.L[1],t=S.t,sel=ui.sel||[];
   const conta=(p,cls,id,extra)=>'<div class="dsm '+cls+'">'+(p?'<span>'+esc(p.nome)+'</span><u class="cb">'+p.base+'</u><i>+</i><u class="ct">'+p.cartas+'</u>'+(p.bonus?'<i>+</i><u class="bn">'+p.bonus+'</u>':'')+'<i>=</i>':'<span>'+(extra?'+'+extra:'')+'</span>')+'<b id="'+id+'">'+(p?p.soma:cls==='m'?'?':0)+'</b></div>';
   const meio=!noEmbate?'':'<div class="dpl" data-a="combos">'+conta(eleP,'m','pEle',b.extra)+conta(meuP,'f','pEu',0)+'</div>';
   const barra=(L,cls)=>'<div class="dbar '+cls+'"><i style="width:'+Math.max(0,Math.min(100,L.pag/K.pag*100))+'%"></i><b>'+U.ico('livro')+L.pag+'</b></div>'+(L.aposta?'<span class="dchip ap">'+U.ico('aposta')+L.aposta+'</span>':'');
-  const mao=a.mao.map(c=>{const i=sel.indexOf(c.id);return '<div class="dmc'+(i>=0?' sel':'')+'">'+U.carta(c,{pele:S.peleA,cls:ui.fase==='centro'&&fig(c)&&a.centro.length<K.centro?'figc':''})+(i>=0&&ui.fase==='montar'?'<u class="dord">'+(i+1)+'</u>':'')+'</div>';}).join('');
+  const mao=maoOrdenada(a.mao).map(c=>{const i=sel.indexOf(c.id);return '<div class="dmc'+(i>=0?' sel':'')+'">'+U.carta(c,{pele:S.peleA,cls:ui.fase==='centro'&&fig(c)&&a.centro.length<K.centro?'figc':''})+(i>=0&&ui.fase==='montar'?'<u class="dord">'+(i+1)+'</u>':'')+'</div>';}).join('');
   const bts=(ui.bts||[]).map((x,i)=>'<button class="bt'+(x.pri?' pri':'')+'" data-b="'+i+'"'+(x.off?' disabled':'')+'>'+(x.ico?U.ico(x.ico):'')+'<span>'+x.txt+'</span></button>').join('');
   q('#duelo').innerHTML=
    '<div class="dtop"><button class="bt ico" data-a="sair">'+U.ico('voltar')+'</button><h2>Duelo · turno '+t+'<small>'+(ui.fase==='revelar'?RODS[S.rod||0]:SUB[ui.fase]||'')+'</small></h2><button class="bt ico" data-a="combos">'+U.ico('cartas')+'</button><button class="bt ico" data-a="info">'+U.ico('info')+'</button></div>'+
@@ -134,9 +141,9 @@ function desenha(){if(!S)return;const a=S.L[0],b=S.L[1],t=S.t,sel=ui.sel||[];
    '<div class="dmeio">'+meio+'</div>'+
    '<div class="dlinha dmesa">'+linhaMesa(0)+'</div>'+
    '<div class="dlinha dcentro">'+linhaCentro(0)+'</div>'+
-   '<div class="dlado" id="dEu"><span class="dnome">Você</span>'+barra(a,'eu')+pilhas(a)+papel(0)+'</div>'+
+   '<div class="dlado" id="dEu"><span class="dnome">Você</span>'+barra(a,'eu')+pilhas(a,true)+papel(0)+'</div>'+
    '<div class="dmao" id="dMao">'+mao+'</div>'+
-   '<div class="dprompt">'+(ui.txt||'')+'</div><div class="dbts">'+bts+'</div>';}
+   '<div class="dprompt">'+(ui.txt||'')+'<button class="dord2" data-a="ordem">'+U.ico('ordenar')+(ordemMao==='num'?'nº':'naipe')+'</button></div><div class="dbts">'+bts+'</div>';}
 function diz(txt,bts,extra){ui=Object.assign({fase:ui.fase,sel:[]},extra||{},{txt,bts:bts||[]});desenha();}
 function pop(sel,txt,cls){const el=q(sel),app=q('#app');if(!el)return;const r=el.getBoundingClientRect(),b=app.getBoundingClientRect(),e=document.createElement('div');e.className='pop '+(cls||'d');e.textContent=txt;e.style.left=(r.left-b.left+r.width/2)+'px';e.style.top=(r.top-b.top)+'px';app.appendChild(e);setTimeout(()=>e.remove(),1100);}
 function infoCarta(c,opcoes){const e=EF[c.n];const bts=(opcoes||[]).map((o,i)=>'<button class="bt'+(o.pri?' pri':'')+'" data-o="'+i+'">'+o.txt+'</button>').join('');
@@ -163,7 +170,7 @@ function textoRegras(){return '<div class="leg" style="margin-top:8px">'+
   '<div>'+U.ico('correr')+'<span>Correr custa o que você já apostou e mais '+K.fuga+'.</span></div>'+
   '<div>'+U.ico('trocar')+'<span>Troca: uma por turno, até '+K.trocaMax+' cartas, sem custo.</span></div>'+
   '<div>'+U.ico('estrela')+'<span>Mágicas no centro (até '+K.centro+'): a Dama é usada antes do embate (+'+K.bonusQ+'); Ás (+'+K.bonusA+') e Valete (dobra uma carta) nas cartas 2 e 4; o Rei fica e dá +'+K.bonusK+' em cada carta a partir do turno seguinte.</span></div>'+
-  '<div>'+U.ico('baralho')+'<span>O Grimório é o seu baralho; o cemitério guarda os descartes. Quando o Grimório acaba, o cemitério é embaralhado e volta.</span></div>'+
+  '<div>'+U.ico('baralho')+'<span>O Grimório é o seu baralho; o cemitério guarda os descartes. Toque neles para ver as cartas por naipe. Quando o Grimório acaba, o cemitério é embaralhado e volta.</span></div>'+
   '<div>'+U.ico('info')+'<span>Efeitos e números são provisórios.</span></div></div>';}
 const linhaVersao=()=>'<p class="nver"><b>'+VERSAO+'</b><a href="'+ANTERIOR.link+'">anterior: '+ANTERIOR.nome+'</a></p>';
 // folha de abertura: as regras deste rascunho
@@ -266,7 +273,7 @@ function nova(){vivo++;const rnd=P.rng((Date.now()^(Math.random()*1e9))>>>0);
   S={t:1,vez:0,rod:0,rnd,L:[novoLado('Você','terrania',rnd),novoLado('Guarda da Balança','mercantia',rnd)],peleA:U.pele('terrania'),peleB:U.pele('mercantia',true)};ui={fase:'',sel:[]};pend=null;
   G._duelo={get S(){return S;},K,get ui(){return ui;},retrato,remonta,VERSAO};turno();}
 function toque(e){const t=e.target;if(!S)return;const a=t.closest('[data-a]');
-  if(a){const k=a.dataset.a;if(k==='info')regras();else if(k==='combos')combos();else if(k==='novo')nova();else if(k==='sair')location.href='./';return;}
+  if(a){const k=a.dataset.a;if(k==='info')regras();else if(k==='combos')combos();else if(k==='grim')verGrimorio();else if(k==='ordem'){ordemMao=ordemMao==='num'?'naipe':'num';desenha();}else if(k==='novo')nova();else if(k==='sair')location.href='./';return;}
   const b=t.closest('[data-b]');if(b){resp('b'+b.dataset.b);return;}
   const eu=S.L[0],ct=t.closest('[data-ct]');
   if(ct){const l=+ct.dataset.l,x=S.L[l].centro.find(y=>y.c.id===ct.dataset.ct);if(!x)return;const op=[],n=x.c.n;
