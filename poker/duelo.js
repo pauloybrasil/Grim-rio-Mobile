@@ -9,8 +9,8 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d7-mesa-escondida',ANTERIOR={nome:'d6-planetas-redesenhados',link:'duelo-d6.html'};
-const K={pag:20,mao:8,max:5,centro:6,trocaMax:5,larga:{ataca:2,defende:1},fuga:2,aumentos:[1,2,3],reaumento:2,chute:7};
+const VERSAO='d8-uma-magica-por-turno',ANTERIOR={nome:'d7-mesa-escondida',link:'duelo-d7.html'};
+const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:2,aumentos:[1,2,3],reaumento:2,chute:7};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
   14:{letra:'A',tipo:'Instantânea',ico:'raio',quando:'Use em qualquer rodada da revelação, depois de abrir as cartas. Vale uma vez.'},
@@ -82,6 +82,8 @@ function melhor(L,turno,mao){mao=mao||L.mao;let best=null;const n=mao.length,ix=
 // aposta: sai da vida e fica na mesa até o fim do turno (pode apostar tudo o que tem)
 function aposta(L,v){v=Math.max(0,Math.min(v,L.pag));L.pag-=v;L.aposta+=v;return v;}
 function pagaVida(L,v){L.pag-=v;}
+// só uma mágica entra no centro por turno, de cada lado
+const podeCentro=(L,t)=>L.centro.length<K.centro&&L.centro.filter(x=>x.t===t).length<K.porTurno;
 // põe uma figura no centro; Rei novo manda o Rei antigo para o cemitério
 function poeCentro(L,c,t){L.mao=L.mao.filter(x=>x!==c);if(c.n===13){const velho=L.centro.filter(x=>x.c.n===13);L.centro=L.centro.filter(x=>x.c.n!==13);paraCem(L,velho.map(x=>x.c));}L.centro.push({c,t});}
 // troca: não custa vida. As trocadas vão para o cemitério.
@@ -140,8 +142,8 @@ function limpa(S){S.L.forEach(L=>{L.furia=10*Math.max(0,(L.vida0==null?L.pag:L.v
 // ---------- IA simples, por regras (só usa o que está à vista: as cartas dela e as cartas abertas do outro) ----------
 const IA={
   // figura vai ao centro quando não faz falta na melhor jogada da mão; não põe um segundo Rei
-  centro(L,t){const pos=[];let temK=L.centro.some(x=>x.c.n===13);for(const n of [13,12,11,14]){for(const c of L.mao.filter(x=>x.n===n)){if(L.centro.length+pos.length>=K.centro)break;if(n===13&&temK)continue;
-        const resto=L.mao.filter(x=>!pos.includes(x)),com=melhor(L,t,resto).p.soma,sem=melhor(L,t,resto.filter(x=>x!==c)).p.soma;if(sem>=com-6){pos.push(c);if(n===13)temK=true;}}}return pos;},
+  centro(L,t){if(!podeCentro(L,t))return[];const pos=[];let temK=L.centro.some(x=>x.c.n===13);for(const n of [13,12,11,14]){for(const c of L.mao.filter(x=>x.n===n)){if(L.centro.length+pos.length>=K.centro)break;if(n===13&&temK)continue;
+        const resto=L.mao.filter(x=>!pos.includes(x)),com=melhor(L,t,resto).p.soma,sem=melhor(L,t,resto.filter(x=>x!==c)).p.soma;if(sem>=com-6){pos.push(c);if(n===13)temK=true;}}}return pos.slice(0,K.porTurno);},
   troca(L,t){const b=melhor(L,t),fica=new Set(b.cs.filter((c,i)=>b.p.pts.includes(i)).map(c=>c.id));
     const cand=L.mao.filter(c=>!fica.has(c.id)&&!fig(c)).sort((x,y)=>x.n-y.n);return cand.slice(0,4);},
   // cartas do embate e a ordem em que abrem: às vezes esconde o jogo (fracas primeiro), às vezes mostra força, às vezes embaralha
@@ -193,7 +195,7 @@ const IA={
     return ac;}
 };
 
-if(NO){module.exports={VERSAO,K,EF,PLANETAS,ORDEM_PL,INF_J,MERCADO,novoLado,paraCem,compra,reiAtivo,vidaPerdida,poder,bonusDe,forca,pontos,equipaveis,melhor,aposta,pagaVida,poeCentro,custoTroca,troca,trocaCem,inicioTurno,podeMagia,usaMagia,preco,podeComprar,compraMercado,resolve,custoCorrer,limpa,IA};return;}
+if(NO){module.exports={VERSAO,K,EF,PLANETAS,ORDEM_PL,INF_J,MERCADO,novoLado,paraCem,compra,reiAtivo,vidaPerdida,poder,bonusDe,forca,pontos,equipaveis,melhor,aposta,pagaVida,poeCentro,custoTroca,troca,trocaCem,inicioTurno,podeMagia,usaMagia,preco,podeComprar,compraMercado,resolve,custoCorrer,podeCentro,limpa,IA};return;}
 
 // ================= TELA =================
 const U=G.PKU,q=U.q,esc=U.esc,dorme=ms=>new Promise(r=>setTimeout(r,ms));
@@ -237,7 +239,7 @@ function desenha(){if(!S)return;const a=S.L[0],b=S.L[1],t=S.t,sel=ui.sel||[];
   const conta=(p,cls,id,extra)=>'<div class="dsm '+cls+'">'+(p?'<span>'+esc(p.nome)+'</span><u class="cb">'+p.base+'</u><i>+</i><u class="ct">'+p.cartas+'</u>'+(p.bonus?'<i>+</i><u class="bn">'+p.bonus+'</u>':'')+'<i>=</i>':'<span>'+(extra?'+'+extra:'')+'</span>')+'<b id="'+id+'">'+(p?p.soma:cls==='m'?'?':0)+'</b></div>';
   const meio=!noEmbate?'':'<div class="dpl" data-a="combos">'+conta(eleP,'m','pEle',b.extra)+conta(meuP,'f','pEu',0)+'</div>';
   const barra=(L,cls)=>'<div class="dbar '+cls+'"><i style="width:'+Math.max(0,Math.min(100,L.pag/K.pag*100))+'%"></i><b>'+U.ico('livro')+L.pag+'</b></div>'+(L.aposta?'<span class="dchip ap">'+U.ico('aposta')+L.aposta+'</span>':'');
-  const mao=maoOrdenada(a.mao).map(c=>{const i=sel.indexOf(c.id);return '<div class="dmc'+(i>=0?' sel':'')+'">'+U.carta(c,{pele:S.peleA,cls:ui.fase==='centro'&&fig(c)&&a.centro.length<K.centro?'figc':''})+(i>=0&&ui.fase==='montar'?'<u class="dord">'+(i+1)+'</u>':'')+'</div>';}).join('');
+  const mao=maoOrdenada(a.mao).map(c=>{const i=sel.indexOf(c.id);return '<div class="dmc'+(i>=0?' sel':'')+'">'+U.carta(c,{pele:S.peleA,cls:ui.fase==='centro'&&fig(c)&&podeCentro(a,t)?'figc':''})+(i>=0&&ui.fase==='montar'?'<u class="dord">'+(i+1)+'</u>':'')+'</div>';}).join('');
   const bts=(ui.bts||[]).map((x,i)=>'<button class="bt'+(x.pri?' pri':'')+'" data-b="'+i+'"'+(x.off?' disabled':'')+'>'+(x.ico?U.ico(x.ico):'')+'<span>'+x.txt+'</span></button>').join('');
   q('#duelo').innerHTML=
    '<div class="dtop"><button class="bt ico" data-a="sair">'+U.ico('voltar')+'</button><h2>Duelo · turno '+t+'<small>'+(ui.fase==='revelar'?RODS[S.rod||0]:SUB[ui.fase]||'')+'</small></h2><button class="bt ico" data-a="combos">'+U.ico('cartas')+'</button><button class="bt ico" data-a="info">'+U.ico('info')+'</button></div>'+
@@ -311,7 +313,7 @@ function textoRegras(){return '<div class="leg" style="margin-top:8px">'+
   '<div>'+U.ico('correr')+'<span>Correr custa o que você já apostou e mais '+K.fuga+'.</span></div>'+
   '<div>'+U.ico('trocar')+'<span>Troca: uma por turno, até '+K.trocaMax+' cartas, sem custo.</span></div>'+
   '<div>'+U.ico('planeta')+'<span>Cada planeta tem um poder e muda o efeito das 4 mágicas. Toque no nome do planeta, ao lado da vida, para ver.</span></div>'+
-  '<div>'+U.ico('estrela')+'<span>Mágicas no centro (até '+K.centro+'): a Dama é usada antes do embate; Ás e Valete nas cartas 2 e 4; o Rei vale a partir do turno seguinte, e só pode haver um Rei no campo de cada lado.</span></div>'+
+  '<div>'+U.ico('estrela')+'<span>Mágicas no centro (até '+K.centro+', uma por turno): a Dama é usada antes do embate; Ás e Valete nas cartas 2 e 4; o Rei vale a partir do turno seguinte, e só pode haver um Rei no campo de cada lado.</span></div>'+
   '<div>'+U.ico('baralho')+'<span>O Grimório é o seu baralho; o cemitério guarda os descartes. Toque neles para ver as cartas por naipe. Quando o Grimório acaba, o cemitério é embaralhado e volta.</span></div>'+
   '<div>'+U.ico('info')+'<span>Efeitos e números são provisórios.</span></div></div>';}
 const linhaVersao=()=>'<p class="nver"><b>'+VERSAO+'</b><a href="'+ANTERIOR.link+'">anterior: '+ANTERIOR.nome+'</a></p>';
@@ -348,10 +350,10 @@ async function turno(){const eu=S.L[0],ele=S.L[1],t=S.t,meu=vivo;const fora=()=>
   // 1. largada: mão completa, quem ataca aposta 2, quem defende aposta 1 (reveza a cada turno, como os blinds)
   ui={fase:'largada',sel:[]};inicioTurno(S,S.rnd);const at=S.vez;
   diz((at===0?'Você ataca: aposta '+K.larga.ataca:'Você defende: aposta '+K.larga.defende)+(eu.furia?' · fúria +'+eu.furia:'')+(eu.pl==='mercantia'?' · +1 moeda':''));if(ele.furia)pop('#dEle','fúria +'+ele.furia,'m');await pausa(1400);if(fora())return;
-  // 2. centro: as mágicas (figuras) ficam abertas, até 6 de cada lado
+  // 2. centro: as mágicas (figuras) ficam abertas, até 6 de cada lado, uma por turno
   ui.fase='centro';
-  for(;;){if(!(eu.mao.some(fig)&&eu.centro.length<K.centro))break;
-    diz('Toque em uma figura para pôr no centro',[{txt:'Seguir',pri:true,ico:'jogar'}]);const r=await espera();if(fora())return;if(r==='b0')break;}
+  for(;;){const pos=!podeCentro(eu,t)&&eu.centro.some(x=>x.t===t);if(!pos&&!(eu.mao.some(fig)&&podeCentro(eu,t)))break;
+    diz(pos?'Mágica posta (uma por turno)':'Toque em uma figura para pôr no centro',[{txt:'Seguir',pri:true,ico:'jogar'}]);const r=await espera();if(fora())return;if(r==='b0')break;}
   const pos=IA.centro(ele,t);pos.forEach(c=>poeCentro(ele,c,t));
   if(pos.length){diz('Ele pôs '+pos.length+(pos.length>1?' mágicas':' mágica')+' no centro');await pausa(950);if(fora())return;}
   // 3. troca: uma por turno, até 5 cartas, sem custo
@@ -434,7 +436,7 @@ function toque(e){const t=e.target;if(!S)return;const a=t.closest('[data-a]');
     infoCarta(x.c,op,l);return;}
   const ma=t.closest('[data-ma]');if(ma&&ui.equipa&&+ma.dataset.l===0){const m=eu.mesa[+ma.dataset.ma];if(m&&equipaveis(eu,S.t).includes(m)){usaMagia(S,0,{x:ui.equipa,alvo:m,k:ui.eqK});ui.equipa=null;resp('eqok');}return;}
   const w=t.closest('#dMao .dmc'),c=w&&q('.carta',w);if(!c)return;const id=c.dataset.id,carta=eu.mao.find(x=>x.id===id);if(!carta)return;
-  if(ui.fase==='centro'){if(fig(carta)&&eu.centro.length<K.centro)infoCarta(carta,[{txt:'Colocar no centro',pri:true,fn:()=>{poeCentro(eu,carta,S.t);resp('ct');}}],0);return;}
+  if(ui.fase==='centro'){if(fig(carta)&&!podeCentro(eu,S.t)){U.toast('Só uma mágica por turno no centro.');return;}if(fig(carta)&&podeCentro(eu,S.t))infoCarta(carta,[{txt:'Colocar no centro',pri:true,fn:()=>{poeCentro(eu,carta,S.t);resp('ct');}}],0);return;}
   if(ui.fase==='troca'||ui.fase==='montar'){const tr=ui.fase==='troca',lim=tr?K.trocaMax:K.max,i=ui.sel.indexOf(id);if(i>=0)ui.sel.splice(i,1);else if(ui.sel.length<lim&&(!tr||!custoTroca(ui.sel.length+1)||custoTroca(ui.sel.length+1)<eu.pag))ui.sel.push(id);resp('sel');}}
 function inicia(){const t=U.tela('duelo','<div id="duelo"></div>',{id:'tDuelo',escuro:true,fundo:'ui/mesa.webp'});t.addEventListener('click',toque);nova();if(!rapido())abertura();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inicia);else inicia();
