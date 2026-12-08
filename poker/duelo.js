@@ -132,6 +132,8 @@ function resolve(S,manter){const a=S.L[0],b=S.L[1],res={largou:-1,venc:-1,perde:
       else if(G.pl==='ossario'){G.passou+=F.mesa.length;res.rei.push('Rei do Ossário: +'+F.mesa.length+' no cemitério');}
       else if(G.pl==='mercantia'&&G.aposta){G.moedas+=G.aposta;res.moedas[g]+=G.aposta;res.rei.push('Rei de Mercantia: +'+G.aposta+' moedas');}}}
   res.fim=a.pag<=0?1:b.pag<=0?0:-1;if(!manter)limpa(S);return res;}
+// quanto custa correr agora: a aposta, mais 2, mais o Rei de Brasão do outro (vencer porque você correu também conta)
+function custoCorrer(S,l){const L=S.L[l],G=S.L[1-l],f=Math.min(K.fuga,L.pag);let x=L.aposta+f;if(G.pl==='brasao'&&G.ataca&&reiAtivo(G,S.t))x+=Math.min(2,L.pag-f);return x;}
 // limpa a mesa: as cartas do embate vão para o cemitério; Inférnia guarda a fúria (10 por vida perdida no turno) para o turno seguinte
 function limpa(S){S.L.forEach(L=>{L.furia=10*Math.max(0,(L.vida0==null?L.pag:L.vida0)-L.pag);paraCem(L,L.mesa.map(m=>m.c));L.mesa=[];L.aposta=0;L.extra=0;L.trocadas=0;L.largou=false;L.pactoN=0;L.pactoPago=0;L.vida0=L.pag;});}
 
@@ -191,7 +193,7 @@ const IA={
     return ac;}
 };
 
-if(NO){module.exports={VERSAO,K,EF,PLANETAS,ORDEM_PL,INF_J,MERCADO,novoLado,paraCem,compra,reiAtivo,vidaPerdida,poder,bonusDe,forca,pontos,equipaveis,melhor,aposta,pagaVida,poeCentro,custoTroca,troca,trocaCem,inicioTurno,podeMagia,usaMagia,preco,podeComprar,compraMercado,resolve,limpa,IA};return;}
+if(NO){module.exports={VERSAO,K,EF,PLANETAS,ORDEM_PL,INF_J,MERCADO,novoLado,paraCem,compra,reiAtivo,vidaPerdida,poder,bonusDe,forca,pontos,equipaveis,melhor,aposta,pagaVida,poeCentro,custoTroca,troca,trocaCem,inicioTurno,podeMagia,usaMagia,preco,podeComprar,compraMercado,resolve,custoCorrer,limpa,IA};return;}
 
 // ================= TELA =================
 const U=G.PKU,q=U.q,esc=U.esc,dorme=ms=>new Promise(r=>setTimeout(r,ms));
@@ -390,7 +392,7 @@ async function janela(v){const eu=S.L[0],ele=S.L[1],meu=vivo;
   aposta(S.L[quem],x);let iaSubiu=false;
   for(;;){const r=1-quem,R=S.L[r],pode=!R.semAum&&Math.min(R.pag-x,S.L[quem].pag)>=K.reaumento;let d;
     if(r===1){diz('Você aumentou '+x+'...');await pausa(800);if(meu!==vivo)return true;d=IA.paga(S,1,x,S.rnd);if(d==='aumenta'&&(!pode||iaSubiu))d='paga';if(d==='aumenta')iaSubiu=true;}
-    else{const bs=[{txt:'Correr · −'+(eu.aposta+Math.min(K.fuga,eu.pag)),ico:'correr'},{txt:'Pagar '+x,pri:true,ico:'aposta'}];if(pode)bs.push({txt:'Pagar e +'+K.reaumento,ico:'aposta'});
+    else{const bs=[{txt:'Correr · −'+custoCorrer(S,0),ico:'correr'},{txt:'Pagar '+x,pri:true,ico:'aposta'}];if(pode)bs.push({txt:'Pagar e +'+K.reaumento,ico:'aposta'});
       diz('Ele aumentou '+x,bs);const i=await botao();if(i<0)return true;d=['corre','paga','aumenta'][i];}
     if(d==='corre'){R.largou=true;if(r===1){diz('Ele correu');await pausa(900);}return true;}
     aposta(R,x);if(d==='paga'){if(r===1){diz('Ele pagou');await pausa(700);}return false;}
