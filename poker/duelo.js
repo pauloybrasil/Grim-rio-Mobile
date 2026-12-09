@@ -8,7 +8,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d11-fim-do-grimorio',ANTERIOR={nome:'d10-mesa-escondida',link:'duelo-d10.html'};
+const VERSAO='d12-correr-perde-aposta',ANTERIOR={nome:'d11-fim-do-grimorio',link:'duelo-d11.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
@@ -198,9 +198,9 @@ function compraMercado(L,id,arg,rnd){const it=MERCADO.find(x=>x.id===id);if(!it|
   return true;}
 // fim do turno. Os pontos só dizem quem venceu; o que tira vida é a aposta:
 // quem vence recebe a aposta de volta; quem perde, perde a sua inteira (Ígnea vencendo na defesa: só metade, sem a Erupção);
-// quem corre não perde vida: as duas apostas voltam; empate devolve tudo.
+// quem corre perde a aposta, como quem perde o embate (sem multa a mais), e os efeitos de quem vence valem; empate devolve tudo.
 function resolve(S,manter){const a=S.L[0],b=S.L[1],res={largou:-1,venc:-1,perde:0,fuga:0,rei:[],extra:[],pacto:[0,0],moedas:[0,0],p:[null,null],tot:[0,0],aposta:[a.aposta,b.aposta]};
-  if(a.largou||b.largou){const f=a.largou?0:1,g=1-f,F=S.L[f];res.largou=f;res.venc=g;res.fuga=0;res.perde=0;S.L[g].pag+=S.L[g].aposta;F.pag+=F.aposta;}
+  if(a.largou||b.largou){const f=a.largou?0:1,g=1-f,F=S.L[f];res.largou=f;res.venc=g;res.fuga=0;res.perde=F.aposta;S.L[g].pag+=S.L[g].aposta;}
   else{S.L.forEach((L,i)=>{if(L.pactoN){const x=Math.min(L.pactoN,L.pag);L.pag-=x;L.pactoPago=x;res.pacto[i]=x;}});
     res.p=[pontos(a,S.t),pontos(b,S.t)];res.tot=[res.p[0].soma,res.p[1].soma];
     if(res.tot[0]===res.tot[1]){a.pag+=a.aposta;b.pag+=b.aposta;}
@@ -210,13 +210,13 @@ function resolve(S,manter){const a=S.L[0],b=S.L[1],res={largou:-1,venc:-1,perde:
   if(res.venc>=0){const g=res.venc,G=S.L[g],F=S.L[1-g];
     if(G.pl==='mercantia'){G.moedas+=1;res.moedas[g]+=1;}
     if(G.pl==='corsaria'&&F.mao.length){const c=F.mao[Math.floor(S.rnd()*F.mao.length)];F.mao=F.mao.filter(x=>x!==c);G.conves.push(c);res.extra.push('Prisioneiro no convés: '+(g?'uma carta sua':'uma carta dele'));}
-    if(reiAtivo(G,S.t)&&res.largou<0){
+    if(reiAtivo(G,S.t)){
       if(G.pl==='brasao'&&G.ataca){const x=Math.min(2,F.pag);F.pag-=x;res.perde+=x;res.rei.push('Rei de Brasão: −'+x+' de vida');}
       else if(G.pl==='ossario'){G.passou+=naMesa(F).length;res.rei.push('Rei do Ossário: +'+naMesa(F).length+' no cemitério');}
       else if(G.pl==='mercantia'&&G.aposta){G.moedas+=G.aposta;res.moedas[g]+=G.aposta;res.rei.push('Rei de Mercantia: +'+G.aposta+' moedas');}}}
   res.fim=a.pag<=0?1:b.pag<=0?0:-1;if(!manter)limpa(S);return res;}
-// correr não custa vida (d11)
-function custoCorrer(S,l){return 0;}
+// quanto custa correr: a aposta, mais o Rei de Brasão do outro (sem multa a mais)
+function custoCorrer(S,l){const L=S.L[l],G=S.L[1-l];let x=L.aposta;if(G.pl==='brasao'&&G.ataca&&reiAtivo(G,S.t))x+=Math.min(2,L.pag);return x;}
 // limpa a mesa: as cartas do embate vão para o cemitério (as do convés já saíram; o Tridente defendendo volta para a mão)
 // Inférnia guarda a fúria (10 por vida perdida no turno) para o turno seguinte
 function limpa(S){S.L.forEach(L=>{L.furia=10*Math.max(0,(L.vida0==null?L.pag:L.vida0)-L.pag);
@@ -500,7 +500,7 @@ function textoRegras(){return '<div class="leg" style="margin-top:8px">'+
   '<div>'+U.ico('espada')+'<span>A cada turno um ataca e o outro defende, revezando. Quem ataca aposta '+K.larga.ataca+' e abre as cartas primeiro; quem defende aposta '+K.larga.defende+'.</span></div>'+
   '<div>'+U.ico('olho')+'<span>As cartas são baixadas viradas, na ordem que você escolher; o adversário não sabe quantas você baixou. São 5 rodadas: em cada uma, abre uma carta de cada lado, vem a mágica e depois a aposta.</span></div>'+
   '<div>'+U.ico('aposta')+'<span>Os pontos só decidem quem vence. Quem perde, perde a aposta inteira; quem vence recebe a sua de volta. Na aposta dá para pagar, correr ou pagar e aumentar +'+K.reaumento+'.</span></div>'+
-  '<div>'+U.ico('correr')+'<span>Correr não tira vida: as apostas voltam e o turno acaba.</span></div>'+
+  '<div>'+U.ico('correr')+'<span>Correr custa só o que você já apostou (e os efeitos de quem vence, como o Rei de Brasão).</span></div>'+
   '<div>'+U.ico('baralho')+'<span>Quando o Grimório de alguém acaba, quem ficou sem carta leva '+K.esgota+' de dano e a partida acaba: vence quem tiver mais vida.</span></div>'+
   '<div>'+U.ico('trocar')+'<span>Troca: uma por turno, até '+K.trocaMax+' cartas, sem custo.</span></div>'+
   '<div>'+U.ico('planeta')+'<span>Cada planeta tem um poder e muda o efeito das 4 mágicas. Toque no nome do planeta, ao lado da vida, para ver.</span></div>'+
@@ -601,7 +601,7 @@ async function janela(v){const eu=S.L[0],ele=S.L[1],meu=vivo;
   aposta(S.L[quem],x);let iaSubiu=false;
   for(;;){const r=1-quem,R=S.L[r],pode=!R.semAum&&Math.min(R.pag-x,S.L[quem].pag)>=K.reaumento;let d;
     if(r===1){diz('Você aumentou '+x+'...');await pausa(800);if(meu!==vivo)return true;d=IA.paga(S,1,x,S.rnd);if(d==='aumenta'&&(!pode||iaSubiu))d='paga';if(d==='aumenta')iaSubiu=true;}
-    else{const bs=[{txt:'Correr',ico:'correr'},{txt:'Pagar '+x,pri:true,ico:'aposta'}];if(pode)bs.push({txt:'Pagar e +'+K.reaumento,ico:'aposta'});
+    else{const bs=[{txt:'Correr · −'+custoCorrer(S,0),ico:'correr'},{txt:'Pagar '+x,pri:true,ico:'aposta'}];if(pode)bs.push({txt:'Pagar e +'+K.reaumento,ico:'aposta'});
       diz('Ele aumentou '+x,bs);const i=await botao();if(i<0)return true;d=['corre','paga','aumenta'][i];}
     if(d==='corre'){R.largou=true;if(r===1){diz('Ele correu');await pausa(900);}return true;}
     aposta(R,x);if(d==='paga'){if(r===1){diz('Ele pagou');await pausa(700);}return false;}
@@ -625,7 +625,7 @@ async function magia(v){const eu=S.L[0],meu=vivo;
       else if(r==='b0'){if(ui.equipa){ui.equipa=null;continue;}break;}}
     if(aviso){diz('');pop('#pEu',aviso,'f');await pausa(700);if(meu!==vivo)return;}}}
 function mostraFim(res){let h='<div class="painel"><h3>'+(res.venc===0?'Você venceu o turno':res.venc===1?'Ele venceu o turno':'Empate')+'</h3><div class="linhas">';
-  if(res.largou>=0)h+='<div class="ln"><span>'+(res.largou===0?'Você correu':'Ele correu')+'</span><b>sem dano</b></div><div class="ln det"><span>as apostas voltam</span></div>';
+  if(res.largou>=0)h+='<div class="ln"><span>'+(res.largou===0?'Você correu':'Ele correu')+'</span><b>'+(res.largou===0?'você':'ele')+' −'+res.perde+'</b></div><div class="ln det"><span>aposta '+res.aposta[res.largou]+(res.rei.length?' + '+res.rei.join(', '):'')+'</span></div>';
   else{h+='<div class="ln"><span>Você · '+esc(res.p[0].nome)+'</span><b>'+res.tot[0]+'</b></div><div class="ln"><span>Ele · '+esc(res.p[1].nome)+'</span><b>'+res.tot[1]+'</b></div>';
     res.pacto.forEach((x,i)=>{if(x)h+='<div class="ln"><span>'+(i?'Ele':'Você')+' · pacto oculto: pagou '+x+' de vida</span><b>+'+10*x+'</b></div>';});
     if(res.venc>=0)h+='<div class="ln"><span>Quem perde, perde a aposta</span><b>'+(res.venc===0?'ele':'você')+' −'+res.perde+'</b></div><div class="ln det"><span>apostas: você '+res.aposta[0]+' · ele '+res.aposta[1]+'. Quem vence recebe a sua de volta.</span></div>';
