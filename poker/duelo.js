@@ -8,7 +8,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d9-onze-planetas',ANTERIOR={nome:'d8-uma-magica-por-turno',link:'duelo-d8.html'};
+const VERSAO='d10-mesa-escondida',ANTERIOR={nome:'d9-onze-planetas',link:'duelo-d9.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:2,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
@@ -261,7 +261,7 @@ const IA={
   // o que o lado l consegue ver das cartas do outro: abertas (com a miragem), as que ele espiou e quantos lugares seguem escondidos
   visiveis(S,l){const o=S.L[1-l],vis=S.vis||0,fim=S.rod>=6,kn=[];let fech=0;
     for(let i=0;i<K.max;i++){const m=o.mesa[i];
-      if(i<vis||fim){if(!m||m.fora)continue;if(o.areia&&i>0&&!fim){if(m['viu'+l])kn.push(Object.assign({},m,{mir:null}));else fech++;continue;}kn.push(m);}
+      if(i<vis||fim){if(m&&m.fora)continue;if(!m){if(!fim&&!S.L[l].viuVazio.includes(i))fech++;continue;}if(o.areia&&i>0&&!fim){if(m['viu'+l])kn.push(Object.assign({},m,{mir:null}));else fech++;continue;}kn.push(m);}
       else if(m&&m['viu'+l])kn.push(Object.assign({},m,{mir:null}));else if(!S.L[l].viuVazio.includes(i))fech++;}
     return{kn,fech};},
   // quanto o lado l acha que está na frente: os pontos dele contra o que dá para ver do outro (+ um chute por carta escondida)
@@ -346,8 +346,7 @@ function linhaMesa(l){const L=S.L[l],selo=seloPoder(L),vis=S.vis||0;
   // o adversário mostra sempre 5 lugares virados durante o embate: você não sabe quantas cartas ele baixou
   if(l===1&&escondeMesa()){let h='';for(let i=0;i<K.max;i++){const m=L.mesa[i];
       if(m&&m.fora)h+='<i class="dslot dvz"></i>';
-      else if(i<vis&&!m)h+='<i class="dslot dvz"></i>';
-      else if(i<vis&&m.ab&&!(L.areia&&i>0)){const c=cartaDe(m,true);h+='<div class="dmv ab" data-ma="'+i+'" data-l="1">'+U.carta(c,{pele:S.peleB})+seloEq(m,L)+selo+'</div>';}
+      else if(i<vis&&m&&m.ab&&!(L.areia&&i>0)){const c=cartaDe(m,true);h+='<div class="dmv ab" data-ma="'+i+'" data-l="1">'+U.carta(c,{pele:S.peleB})+seloEq(m,L)+selo+'</div>';}
       else if(m&&m.viu0)h+='<div class="dmv visto">'+U.carta(m.c,{pele:S.peleB,cls:'apaga'})+'</div>';
       else if(!m&&S.L[0].viuVazio.includes(i))h+='<i class="dslot dvz"></i>';
       else h+='<div class="dmv">'+U.costa()+'</div>';}return h;}
@@ -569,11 +568,11 @@ async function turno(){const eu=S.L[0],ele=S.L[1],t=S.t,meu=vivo;const fora=()=>
   for(;;){const dama=eu.centro.some(x=>x.c.n===12&&podeMagia(S,0,12));if(!dama&&!mercAberto())break;diz(dama?'Feitiço: toque em uma Dama do centro':'Mercado aberto até a batalha',[{txt:'Seguir',pri:true,ico:'jogar'}],{feitico:true});const r=await espera();if(fora())return;if(r==='b0')break;if(r==='q'){diz('',[],{feitico:true});pop('#pEu','Dama','f');await pausa(500);if(fora())return;}}
   const fm=IA.mercado(S,1);if(fm.length){diz('Ele usou o mercado'+(fm.includes('liquida')?' com a Dama':''));pop('#dEle','mercado','m');await pausa(1200);if(fora())return;}
   for(const a of IA.feitico(S,1,S.rnd)){usaMagia(S,1,a);diz('Ele usa a Dama: '+MSG_DAMA[ele.pl]);pop('#dEle','Dama','m');await pausa(1400);if(fora())return;}
-  // 6. revelação: 5 rodadas, mesmo com menos cartas (o outro não sabe quantas há). Em cada uma: abre, mágica e aposta
+  // 6. revelação: 5 rodadas sempre. Quem não tem mais carta não abre nada e o lugar dele segue virado: o outro não sabe quantas ele baixou até o fim. Mágica e aposta seguem até a última
   ui.fase='revelar';S.vis=0;let acabou=false;const ord=ordem(S);
   if(ord[0]!==at){diz((at===0?'Rei de Terrânia dele':'Seu Rei de Terrânia')+': '+(at===0?'ele abre':'você abre')+' depois');await pausa(1100);if(fora())return;}
   for(let k=0;k<K.max&&!acabou;k++){S.rod=k+1;
-    for(const l of ord){const m=S.L[l].mesa[k];diz(l?'Ele abre a carta '+(k+1):m?'Você abre a carta '+(k+1):'Seu lugar '+(k+1)+' está vazio');await pausa(520);if(fora())return;if(m)m.ab=true;if(l===1&&!m)pop('#dEle','lugar vazio','m');desenha();await pausa(480);if(fora())return;}
+    for(const l of ord){const m=S.L[l].mesa[k];if(!m&&l===1)continue;diz(l?'Ele abre a carta '+(k+1):m?'Você abre a carta '+(k+1):'Suas cartas acabaram: a aposta continua');await pausa(520);if(fora())return;if(m)m.ab=true;desenha();await pausa(480);if(fora())return;}
     S.vis=k+1;desenha();await magia(ord[0]);if(fora())return;acabou=await janela(at);if(fora())return;}
   const largou=eu.largou||ele.largou;
   if(!largou){S.rod=6;S.L.forEach(L=>L.mesa.forEach(m=>{m.ab=true;}));}
