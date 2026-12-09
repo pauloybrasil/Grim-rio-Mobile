@@ -8,7 +8,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d13-grimorio-volta',ANTERIOR={nome:'d12-correr-perde-aposta',link:'duelo-d12.html'};
+const VERSAO='d14-vida-e-pilhas',ANTERIOR={nome:'d13-grimorio-volta',link:'duelo-d13.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
@@ -360,7 +360,7 @@ function papel(l){if(!S.L[l].aposta&&ui.fase!=='fim')return '';const at=S.L[l].a
 const marcas=(L,l)=>(L.pl==='mercantia'?'<span class="dgc moe"'+(l===0?' data-a="merc"':'')+'>'+U.ico('moeda')+L.moedas+'</span>':'')+
   (L.pl==='corsaria'?'<span class="dgc cv" data-a="conves" data-l="'+l+'">'+U.ico('cadeado')+L.conves.length+'</span>':'');
 const mercAberto=()=>S&&S.L[0].pl==='mercantia'&&antesDaBatalha();
-const pilhas=(L,meu)=>'<span class="dgc" title="Grimório"'+(meu?' data-a="grim"':'')+'>'+U.ico('baralho')+L.deck.length+'</span><span class="dgc cem" title="Cemitério"'+(meu?' data-a="grim"':'')+'>'+U.ico('lixo')+L.cem.length+'</span>';
+const pilhas=(L,meu)=>'<span class="dgc" title="Grimório" data-a="grim" data-k="deck" data-l="'+(meu?0:1)+'">'+U.ico('baralho')+L.deck.length+'</span><span class="dgc cem" title="Cemitério" data-a="grim" data-k="cem" data-l="'+(meu?0:1)+'">'+U.ico('lixo')+L.cem.length+'</span>';
 // a mão pode ser arrumada por número ou por naipe (só muda a ordem na tela)
 let ordemMao='num';const NAIPES=['C','O','E','P'];
 function maoOrdenada(m){const k=c=>ordemMao==='num'?c.n*10+NAIPES.indexOf(c.s):NAIPES.indexOf(c.s)*100+c.n;return m.slice().sort((x,y)=>k(x)-k(y));}
@@ -369,9 +369,16 @@ function maoDele(){const a=S.L[0],b=S.L[1],n=Math.max(0,b.mao.length+(escondeMes
   const vistas=a.veMao?b.mao:b.mao.filter(c=>a.espia.includes(c.id));let h=vistas.slice(0,n).map(c=>U.carta(c,{pele:S.peleB})).join('');
   for(let i=Math.min(vistas.length,n);i<n;i++)h+=U.costa();return h;}
 // o meu Grimório aberto por naipe: o que ainda está nele, o que está em jogo e o que foi para o cemitério
-function verGrimorio(){const L=S.L[0],ids=v=>new Set(v.filter(Boolean).map(c=>c.id)),dk=ids(L.deck),ce=ids(L.cem),cv=ids(L.conves.concat(L.adv.conves));
-  U.folha('<h3 style="font-size:17px;color:var(--gold2)">Seu Grimório</h3><p class="cnota"><b class="gl a"></b>no Grimório ('+L.deck.length+') <b class="gl j"></b>em jogo <b class="gl c"></b>cemitério ('+L.cem.length+')</p>'+
-    NAIPES.map(s=>'<div class="gnp">'+[14,13,12,11,10,9,8,7,6,5,4,3,2].map(n=>{const id=s+n;return '<div class="gc '+(dk.has(id)?'a':ce.has(id)?'c':'j')+'">'+U.carta({id,s,n},{pele:S.peleA})+'</div>';}).join('')+'</div>').join(''));}
+// Grimório ou cemitério de um lado (l: 0 você, 1 ele; k: 'deck' ou 'cem'): acendem só as cartas daquela pilha.
+// No Grimório dele também acendem as da mão dele, porque você não sabe quais estão na mão.
+function verPilha(l,k){const L=S.L[l],eu=l===0,cs=k==='cem'?L.cem:eu?L.deck:L.deck.concat(L.mao),on=new Set(cs.map(c=>c.id)),pele=eu?S.peleA:S.peleB;
+  const tit=(k==='cem'?(eu?'Seu cemitério':'Cemitério dele'):(eu?'Seu Grimório':'Grimório dele'));
+  const nota=k==='cem'?L.cem.length+' cartas no cemitério':eu?L.deck.length+' cartas no Grimório':L.deck.length+' no Grimório (acesas também as '+L.mao.length+' da mão dele)';
+  const aba=(kk,txt,ico)=>'<button class="bt'+(kk===k?' pri':'')+'" data-o="'+kk+'">'+U.ico(ico)+'<span>'+txt+'</span></button>';
+  const cx=U.folha('<h3 style="font-size:17px;color:var(--gold2)">'+tit+'</h3><p class="cnota">'+nota+'</p>'+
+    NAIPES.map(s=>'<div class="gnp">'+[14,13,12,11,10,9,8,7,6,5,4,3,2].map(n=>{const id=s+n;return '<div class="gc '+(on.has(id)?'a':'c')+'">'+U.carta({id,s,n},{pele})+'</div>';}).join('')+'</div>').join('')+
+    '<div class="fbts">'+aba('deck','Grimório','baralho')+aba('cem','Cemitério','lixo')+aba(eu?'ele':'eu',eu?'Ver dele':'Ver o seu','pessoas')+'</div>');
+  cx.onclick=ev=>{const b=ev.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;U.fechaFolha();if(o==='ele'||o==='eu')verPilha(o==='ele'?1:0,k);else verPilha(l,o);};}
 function verConves(l){const L=S.L[l];U.folha('<h3 style="font-size:17px;color:var(--gold2)">Convés '+(l?'dele':'seu')+'</h3><p class="cnota">'+L.conves.length+' prisioneiros</p><div class="gpk">'+L.conves.map(c=>'<div class="gpc">'+U.carta(c,{pele:l?S.peleB:S.peleA})+'</div>').join('')+'</div>');}
 function desenha(){if(!S)return;const a=S.L[0],b=S.L[1],t=S.t,sel=ui.sel||[];
   const minhas=ui.fase==='montar'?sel.map(id=>a.mao.find(c=>c.id===id)).filter(Boolean).map(c=>({c})):naMesa(a),meuP=minhas.length?pontos(a,t,minhas):null;
@@ -380,19 +387,21 @@ function desenha(){if(!S)return;const a=S.L[0],b=S.L[1],t=S.t,sel=ui.sel||[];
   // placar: para cada lado, a jogada (combo) separada da força das cartas e do bônus, e o total
   const conta=(p,cls,id,extra)=>'<div class="dsm '+cls+'">'+(p?'<span>'+esc(p.nome)+'</span><u class="cb">'+p.base+'</u><i>+</i><u class="ct">'+p.cartas+'</u>'+(p.bonus?'<i>'+(p.bonus<0?'−':'+')+'</i><u class="bn" data-v="'+p.bonus+'">'+Math.abs(p.bonus)+'</u>':'')+'<i>=</i>':'<span>'+(extra?'+'+extra:'')+'</span>')+'<b id="'+id+'">'+(p?p.soma:cls==='m'?'?':0)+'</b></div>';
   const meio=!noEmbate?'':'<div class="dpl" data-a="combos">'+conta(eleP,'m','pEle',b.extra)+conta(meuP,'f','pEu',0)+'</div>';
-  const barra=(L,cls)=>'<div class="dbar '+cls+'"><i style="width:'+Math.max(0,Math.min(100,L.pag/K.pag*100))+'%"></i><b>'+U.ico('livro')+L.pag+'</b></div>'+(L.aposta?'<span class="dchip ap">'+U.ico('aposta')+L.aposta+'</span>':'');
+  // a vida mostra o total (inclusive o que está apostado); a parte em jogo fica dourada no fim da barra
+  const barra=(L,cls)=>{const pc=v=>Math.max(0,Math.min(100,v/K.pag*100));return '<div class="dbar '+cls+'"><i style="width:'+pc(L.pag+L.aposta)+'%"></i>'+(L.aposta?'<u style="left:'+pc(L.pag)+'%;width:'+pc(L.aposta)+'%"></u>':'')+'<b>'+U.ico('livro')+(L.pag+L.aposta)+'</b></div>';};
+  const barraAp=(L,cls)=>barra(L,cls)+(L.aposta?'<span class="dchip ap">'+U.ico('aposta')+L.aposta+'</span>':'');
   const mao=maoOrdenada(a.mao).map(c=>{const i=sel.indexOf(c.id);return '<div class="dmc'+(i>=0?' sel':'')+'">'+U.carta(c,{pele:S.peleA,cls:ui.fase==='centro'&&fig(c)&&podeCentro(a,t)?'figc':''})+(i>=0&&ui.fase==='montar'?'<u class="dord">'+(i+1)+'</u>':'')+'</div>';}).join('');
   const bts=(ui.bts||[]).map((x,i)=>'<button class="bt'+(x.pri?' pri':'')+'" data-b="'+i+'"'+(x.off?' disabled':'')+'>'+(x.ico?U.ico(x.ico):'')+'<span>'+x.txt+'</span></button>').join('');
   q('#duelo').innerHTML=
    '<div class="dtop"><button class="bt ico" data-a="sair">'+U.ico('voltar')+'</button><h2>Duelo · turno '+t+'<small>'+(ui.fase==='revelar'?RODS[S.rod||0]:SUB[ui.fase]||'')+'</small></h2><button class="bt ico" data-a="combos">'+U.ico('cartas')+'</button><button class="bt ico" data-a="info">'+U.ico('info')+'</button></div>'+
-   '<div class="dlado" id="dEle"><span class="dnome" data-a="planeta" data-l="1">'+esc(PLANETAS[b.pl].nome)+'</span>'+barra(b,'adv')+marcas(b,1)+papel(1)+'</div>'+
+   '<div class="dlado" id="dEle"><span class="dnome" data-a="planeta" data-l="1">'+esc(PLANETAS[b.pl].nome)+'</span>'+barraAp(b,'adv')+marcas(b,1)+papel(1)+'</div>'+
    '<div class="dmaoadv">'+pilhas(b).replace('</span><span','</span><em>'+maoDele()+'</em><span')+'</div>'+
    '<div class="dlinha dcentro">'+linhaCentro(1)+'</div>'+
    '<div class="dlinha dmesa">'+linhaMesa(1)+'</div>'+
    '<div class="dmeio">'+meio+'</div>'+
    '<div class="dlinha dmesa">'+linhaMesa(0)+'</div>'+
    '<div class="dlinha dcentro">'+linhaCentro(0)+'</div>'+
-   '<div class="dlado" id="dEu"><span class="dnome" data-a="planeta" data-l="0">'+esc(PLANETAS[a.pl].nome)+'</span>'+barra(a,'eu')+marcas(a,0)+pilhas(a,true)+papel(0)+'</div>'+
+   '<div class="dlado" id="dEu"><span class="dnome" data-a="planeta" data-l="0">'+esc(PLANETAS[a.pl].nome)+'</span>'+barraAp(a,'eu')+marcas(a,0)+pilhas(a,true)+papel(0)+'</div>'+
    '<div class="dmao" id="dMao">'+mao+'</div>'+
    '<div class="dprompt">'+(mercAberto()?'<button class="dord2 dmerc" data-a="merc">'+U.ico('moeda')+'Mercado</button>':'')+(ui.txt||'')+'<button class="dord2" data-a="ordem">'+U.ico('ordenar')+(ordemMao==='num'?'nº':'naipe')+'</button></div><div class="dbts">'+bts+'</div>';}
 function diz(txt,bts,extra){ui=Object.assign({fase:ui.fase,sel:[]},extra||{},{txt,bts:bts||[]});desenha();}
@@ -641,7 +650,7 @@ function nova(plA,plB){vivo++;plA=plA||(/[?&]pl=(\w+)/.exec(location.search)||[]
   S={t:1,vez:0,rod:0,rnd,L:[novoLado('Você',plA,rnd),novoLado(PLANETAS[plB].povo,plB,rnd)],peleA:U.pele(plA),peleB:U.pele(plB,true)};S.L[0].adv=S.L[1];S.L[1].adv=S.L[0];ui={fase:'',sel:[]};pend=null;
   G._duelo={get S(){return S;},K,get ui(){return ui;},retrato,remonta,VERSAO};turno();}
 function toque(e){const t=e.target;if(!S)return;const a=t.closest('[data-a]');
-  if(a){const k=a.dataset.a;if(k==='info')regras();else if(k==='combos')combos();else if(k==='grim')verGrimorio();else if(k==='planeta')verPlaneta(+a.dataset.l);else if(k==='conves')verConves(+a.dataset.l);else if(k==='merc')mercado();else if(k==='ordem'){ordemMao=ordemMao==='num'?'naipe':'num';desenha();}else if(k==='novo')nova();else if(k==='sair')location.href='./';return;}
+  if(a){const k=a.dataset.a;if(k==='info')regras();else if(k==='combos')combos();else if(k==='grim')verPilha(+a.dataset.l,a.dataset.k);else if(k==='planeta')verPlaneta(+a.dataset.l);else if(k==='conves')verConves(+a.dataset.l);else if(k==='merc')mercado();else if(k==='ordem'){ordemMao=ordemMao==='num'?'naipe':'num';desenha();}else if(k==='novo')nova();else if(k==='sair')location.href='./';return;}
   const b=t.closest('[data-b]');if(b){resp('b'+b.dataset.b);return;}
   const eu=S.L[0],ct=t.closest('[data-ct]');
   if(ct){const l=+ct.dataset.l,x=S.L[l].centro.find(y=>y.c.id===ct.dataset.ct);if(!x)return;const op=[],n=x.c.n;
