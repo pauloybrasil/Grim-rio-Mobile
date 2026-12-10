@@ -8,7 +8,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d14-vida-e-pilhas',ANTERIOR={nome:'d13-grimorio-volta',link:'duelo-d13.html'};
+const VERSAO='d15-mostrar-cartas',ANTERIOR={nome:'d14-vida-e-pilhas',link:'duelo-d14.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
@@ -212,6 +212,8 @@ function resolve(S,manter){const a=S.L[0],b=S.L[1],res={largou:-1,venc:-1,perde:
       if(G.pl==='brasao'&&G.ataca){const x=Math.min(2,F.pag);F.pag-=x;res.perde+=x;res.rei.push('Rei de Brasão: −'+x+' de vida');}
       else if(G.pl==='ossario'){G.passou+=naMesa(F).length;res.rei.push('Rei do Ossário: +'+naMesa(F).length+' no cemitério');}
       else if(G.pl==='mercantia'&&G.aposta){G.moedas+=G.aposta;res.moedas[g]+=G.aposta;res.rei.push('Rei de Mercantia: +'+G.aposta+' moedas');}}}
+  // as apostas já foram acertadas: zera para a barra de vida não contar duas vezes
+  a.aposta=0;b.aposta=0;
   res.fim=a.pag<=0?1:b.pag<=0?0:-1;if(!manter)limpa(S);return res;}
 // quanto custa correr: a aposta, mais o Rei de Brasão do outro (sem multa a mais)
 function custoCorrer(S,l){const L=S.L[l],G=S.L[1-l];let x=L.aposta;if(G.pl==='brasao'&&G.ataca&&reiAtivo(G,S.t))x+=Math.min(2,L.pag);return x;}
@@ -641,8 +643,15 @@ function mostraFim(res){let h='<div class="painel"><h3>'+(res.venc===0?'Você ve
     else h+='<div class="ln det"><span>cada um recebe a aposta de volta</span></div>';}
   res.extra.concat(res.rei).forEach(r=>{h+='<div class="ln det"><span>'+esc(r)+'</span></div>';});
   res.moedas.forEach((x,i)=>{if(x)h+='<div class="ln det"><span>'+(i?'Ele ganhou ':'Você ganhou ')+x+(x>1?' moedas':' moeda')+'</span></div>';});
-  h+='</div><div class="bts"><button class="bt pri" data-b="0">Seguir</button></div></div>';
+  // quando alguém corre, as cartas ficam escondidas: cada um pode escolher mostrar as suas (a IA mostra às vezes)
+  let mostra='';
+  if(res.largou>=0){const ia=res.largou===1?.25:.4;if(S.rnd()<ia)h+='<div class="ln"><span>Ele mostrou as cartas</span></div>'+cartasMostradas(1);
+    else h+='<div class="ln det"><span>Ele não mostrou as cartas</span></div>';
+    if(naMesa(S.L[0]).length)mostra='<button class="bt" data-a="mostra">'+U.ico('olho')+'<span>Mostrar as minhas</span></button>';}
+  h+='</div><div class="bts">'+mostra+'<button class="bt pri" data-b="0">Seguir</button></div></div>';
   ui.txt='';ui.bts=[];desenha();const o=document.createElement('div');o.id='dOver';o.innerHTML=h;q('#duelo').appendChild(o);return espera();}
+// cartas do embate de um lado, abertas no painel do resultado
+function cartasMostradas(l){return '<div class="dshow">'+naMesa(S.L[l]).map(m=>U.carta(m.c,{pele:l?S.peleB:S.peleA})).join('')+'</div>';}
 function fimPartida(ganhei,como,empate){ui={fase:'acabou',sel:[],txt:'',bts:[]};desenha();const o=document.createElement('div');o.id='dOver';
   o.innerHTML='<div class="painel"><h3'+(ganhei&&!empate?'':' class="d"')+'>'+(empate?'Empate':ganhei?'Vitória':'Derrota')+'</h3><p>'+(como==='grim'?'O Grimório acabou no turno '+S.t+'. Vida: você '+S.L[0].pag+' · ele '+S.L[1].pag+'.':(ganhei?'A vida dele acabou':'A sua vida acabou')+' no turno '+S.t+'.')+'</p><div class="bts"><button class="bt pri" data-a="novo">Jogar de novo</button></div></div>';q('#duelo').appendChild(o);}
 
@@ -650,7 +659,7 @@ function nova(plA,plB){vivo++;plA=plA||(/[?&]pl=(\w+)/.exec(location.search)||[]
   S={t:1,vez:0,rod:0,rnd,L:[novoLado('Você',plA,rnd),novoLado(PLANETAS[plB].povo,plB,rnd)],peleA:U.pele(plA),peleB:U.pele(plB,true)};S.L[0].adv=S.L[1];S.L[1].adv=S.L[0];ui={fase:'',sel:[]};pend=null;
   G._duelo={get S(){return S;},K,get ui(){return ui;},retrato,remonta,VERSAO};turno();}
 function toque(e){const t=e.target;if(!S)return;const a=t.closest('[data-a]');
-  if(a){const k=a.dataset.a;if(k==='info')regras();else if(k==='combos')combos();else if(k==='grim')verPilha(+a.dataset.l,a.dataset.k);else if(k==='planeta')verPlaneta(+a.dataset.l);else if(k==='conves')verConves(+a.dataset.l);else if(k==='merc')mercado();else if(k==='ordem'){ordemMao=ordemMao==='num'?'naipe':'num';desenha();}else if(k==='novo')nova();else if(k==='sair')location.href='./';return;}
+  if(a){const k=a.dataset.a;if(k==='info')regras();else if(k==='combos')combos();else if(k==='grim')verPilha(+a.dataset.l,a.dataset.k);else if(k==='planeta')verPlaneta(+a.dataset.l);else if(k==='conves')verConves(+a.dataset.l);else if(k==='merc')mercado();else if(k==='ordem'){ordemMao=ordemMao==='num'?'naipe':'num';desenha();}else if(k==='mostra'){const o=q('#dOver .linhas');if(o)o.insertAdjacentHTML('beforeend','<div class="ln"><span>Você mostrou as cartas</span></div>'+cartasMostradas(0));a.remove();}else if(k==='novo')nova();else if(k==='sair')location.href='./';return;}
   const b=t.closest('[data-b]');if(b){resp('b'+b.dataset.b);return;}
   const eu=S.L[0],ct=t.closest('[data-ct]');
   if(ct){const l=+ct.dataset.l,x=S.L[l].centro.find(y=>y.c.id===ct.dataset.ct);if(!x)return;const op=[],n=x.c.n;
