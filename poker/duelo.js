@@ -8,7 +8,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d18-porque-dos-pontos',ANTERIOR={nome:'d17-todas-contam',link:'duelo-d17.html'};
+const VERSAO='d19-vencedor-leva',ANTERIOR={nome:'d18-porque-dos-pontos',link:'duelo-d18.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
@@ -75,8 +75,9 @@ function novoLado(nome,pl,rnd){return{nome,pl,pag:VIDA0(pl),deck:P.embaralha(P.b
 // manda cartas ao cemitério; o Ossário conta tudo o que já passou por lá
 function paraCem(L,cs){L.cem.push(...cs);L.passou+=cs.length;}
 // compra do Grimório; quando ele acaba, o cemitério é embaralhado e vira o Grimório
-// Grimório acabou: o cemitério é embaralhado e volta a ser o Grimório, mas o dono perde 5 de vida
-function compra(L,rnd,ate){ate=ate==null?L.maoMax:ate;while(L.mao.length<ate){if(!L.deck.length){if(!L.cem.length)break;const d=Math.min(K.esgota,L.pag);L.pag-=d;L.esgotou=(L.esgotou||0)+d;L.deck=P.embaralha(L.cem,rnd);L.cem=[];}L.mao.push(L.deck.pop());}}
+// Grimório acabou: o cemitério é embaralhado e volta a ser o Grimório, mas o dono perde vida: 5 na 1ª volta, 10 na 2ª, 15 na 3ª…
+const danoVolta=L=>K.esgota*((L.voltas||0)+1);
+function compra(L,rnd,ate){ate=ate==null?L.maoMax:ate;while(L.mao.length<ate){if(!L.deck.length){if(!L.cem.length)break;const d=Math.min(danoVolta(L),L.pag);L.voltas=(L.voltas||0)+1;L.avisado=false;L.pag-=d;L.esgotou=(L.esgotou||0)+d;L.deck=P.embaralha(L.cem,rnd);L.cem=[];}L.mao.push(L.deck.pop());}}
 // o Rei vale a partir do turno seguinte ao que entrou; só pode haver um por lado
 const reiAtivo=(L,turno)=>L.centro.some(x=>x.c.n===13&&x.t<(turno==null?L.t:turno));
 const vidaAtual=L=>L.pag+L.aposta;
@@ -201,15 +202,17 @@ function compraMercado(L,id,arg,rnd){const it=MERCADO.find(x=>x.id===id);if(!it|
     case 'topo':L.deck.splice(L.deck.indexOf(arg),1);L.mao.push(arg);break;case 'dobra':arg.dob=true;break;}
   return true;}
 // fim do turno. Os pontos só dizem quem venceu; o que tira vida é a aposta:
-// quem vence recebe a aposta de volta; quem perde, perde a sua inteira (Ígnea vencendo na defesa: só metade, sem a Erupção);
+// quem vence recebe a aposta de volta e mais a que o outro perdeu; quem perde, perde a sua inteira (Ígnea vencendo na defesa: só metade, sem a Erupção);
 // quem corre perde a aposta, como quem perde o embate (sem multa a mais), e os efeitos de quem vence valem; empate devolve tudo.
 function resolve(S,manter){const a=S.L[0],b=S.L[1],res={largou:-1,venc:-1,perde:0,fuga:0,rei:[],extra:[],pacto:[0,0],moedas:[0,0],p:[null,null],tot:[0,0],aposta:[a.aposta,b.aposta]};
-  if(a.largou||b.largou){const f=a.largou?0:1,g=1-f,F=S.L[f];res.largou=f;res.venc=g;res.fuga=0;res.perde=F.aposta;S.L[g].pag+=S.L[g].aposta;}
+  if(a.largou||b.largou){const f=a.largou?0:1,g=1-f,F=S.L[f];res.largou=f;res.venc=g;res.fuga=0;res.perde=F.aposta;S.L[g].pag+=S.L[g].aposta+F.aposta;res.ganho=F.aposta;}
   else{S.L.forEach((L,i)=>{if(L.pactoN){const x=Math.min(L.pactoN,L.pag);L.pag-=x;L.pactoPago=x;res.pacto[i]=x;}});
     res.p=[pontos(a,S.t),pontos(b,S.t)];res.tot=[res.p[0].soma,res.p[1].soma];
     if(res.tot[0]===res.tot[1]){a.pag+=a.aposta;b.pag+=b.aposta;}
     else{const g=res.tot[0]>res.tot[1]?0:1,f=1-g,G=S.L[g],F=S.L[f];res.venc=g;G.pag+=G.aposta;
       let p=F.aposta;if(G.pl==='ignea'&&!G.ataca&&!G.erupcao){p=Math.ceil(F.aposta/2);F.pag+=F.aposta-p;res.extra.push('Rocha Viva: só metade da aposta');}
+      // quem vence leva também a vida que o outro perdeu na aposta
+      G.pag+=p;res.ganho=p;
       res.perde=p;if(G.colheita){const x=curar(G,p);if(x)res.extra.push('Colheita: +'+x+' de vida');}}}
   if(res.venc>=0){const g=res.venc,G=S.L[g],F=S.L[1-g];
     if(G.pl==='mercantia'){G.moedas+=1;res.moedas[g]+=1;}
@@ -323,7 +326,7 @@ const IA={
     return ac;}
 };
 
-if(NO){module.exports={VERSAO,K,EF,PLANETAS,ORDEM_PL,INF_J,MERCADO,DAMA_CEDO,val,novoLado,paraCem,compra,reiAtivo,vidaAtual,vidaPerdida,curar,naMesa,poder,bonusDe,cartaDe,forca,pontos,equipaveis,melhor,aposta,pagaVida,podeCentro,poeCentro,custoTroca,trocasDoTurno,troca,trocaCem,topoParaFundo,inicioTurno,ordem,proxFechada,podeMagia,usaMagia,preco,podeComprar,compraMercado,resolve,custoCorrer,limpa,IA};return;}
+if(NO){module.exports={danoVolta,VERSAO,K,EF,PLANETAS,ORDEM_PL,INF_J,MERCADO,DAMA_CEDO,val,novoLado,paraCem,compra,reiAtivo,vidaAtual,vidaPerdida,curar,naMesa,poder,bonusDe,cartaDe,forca,pontos,equipaveis,melhor,aposta,pagaVida,podeCentro,poeCentro,custoTroca,trocasDoTurno,troca,trocaCem,topoParaFundo,inicioTurno,ordem,proxFechada,podeMagia,usaMagia,preco,podeComprar,compraMercado,resolve,custoCorrer,limpa,IA};return;}
 
 // ================= TELA =================
 const U=G.PKU,q=U.q,esc=U.esc,dorme=ms=>new Promise(r=>setTimeout(r,ms));
@@ -369,7 +372,7 @@ function papel(l){if(!S.L[l].aposta&&ui.fase!=='fim')return '';const at=S.L[l].a
 const marcas=(L,l)=>(L.pl==='mercantia'?'<span class="dgc moe"'+(l===0?' data-a="merc"':'')+'>'+U.ico('moeda')+L.moedas+'</span>':'')+
   (L.pl==='corsaria'?'<span class="dgc cv" data-a="conves" data-l="'+l+'">'+U.ico('cadeado')+L.conves.length+'</span>':'');
 const mercAberto=()=>S&&S.L[0].pl==='mercantia'&&antesDaBatalha();
-const pilhas=(L,meu)=>'<span class="dgc" title="Grimório" data-a="grim" data-k="deck" data-l="'+(meu?0:1)+'">'+U.ico('baralho')+L.deck.length+'</span><span class="dgc cem" title="Cemitério" data-a="grim" data-k="cem" data-l="'+(meu?0:1)+'">'+U.ico('lixo')+L.cem.length+'</span>';
+const pilhas=(L,meu)=>'<span class="dgc'+(L.deck.length<5?' poucas':'')+'" title="Grimório" data-a="grim" data-k="deck" data-l="'+(meu?0:1)+'">'+U.ico('baralho')+L.deck.length+'</span><span class="dgc cem" title="Cemitério" data-a="grim" data-k="cem" data-l="'+(meu?0:1)+'">'+U.ico('lixo')+L.cem.length+'</span>';
 // a mão pode ser arrumada por número ou por naipe (só muda a ordem na tela)
 let ordemMao='num';const NAIPES=['C','O','E','P'];
 function maoOrdenada(m){const k=c=>ordemMao==='num'?c.n*10+NAIPES.indexOf(c.s):NAIPES.indexOf(c.s)*100+c.n;return m.slice().sort((x,y)=>k(x)-k(y));}
@@ -524,7 +527,7 @@ function textoRegras(){return '<div class="leg" style="margin-top:8px">'+
   '<div>'+U.ico('olho')+'<span>As cartas são baixadas viradas, na ordem que você escolher; o adversário não sabe quantas você baixou. São 5 rodadas: em cada uma, abre uma carta de cada lado, vem a mágica e depois a aposta.</span></div>'+
   '<div>'+U.ico('aposta')+'<span>Os pontos só decidem quem vence. Quem perde, perde a aposta inteira; quem vence recebe a sua de volta. Na aposta dá para pagar, correr ou pagar e aumentar +'+K.reaumento+'.</span></div>'+
   '<div>'+U.ico('correr')+'<span>Correr custa só o que você já apostou (e os efeitos de quem vence, como o Rei de Brasão).</span></div>'+
-  '<div>'+U.ico('baralho')+'<span>Quando o seu Grimório acaba, o cemitério volta a ser o Grimório e você perde '+K.esgota+' de vida.</span></div>'+
+  '<div>'+U.ico('baralho')+'<span>Quando o seu Grimório acaba, o cemitério volta a ser o Grimório e você perde vida: 5 na primeira volta, 10 na segunda, 15 na terceira… Com menos de 5 cartas no Grimório, aparece um aviso.</span></div><div>'+U.ico('trofeu')+'<span>Quem vence o embate recebe a aposta de volta e ganha a vida que o outro perdeu.</span></div>'+
   '<div>'+U.ico('trocar')+'<span>Troca: uma por turno, até '+K.trocaMax+' cartas, sem custo.</span></div>'+
   '<div>'+U.ico('planeta')+'<span>Cada planeta tem um poder e muda o efeito das 4 mágicas. Toque no nome do planeta, ao lado da vida, para ver.</span></div>'+
   '<div>'+U.ico('estrela')+'<span>Mágicas no centro (até '+K.centro+', uma por turno). A Dama é usada antes do embate; Ás e Valete durante a revelação; o Rei vale a partir do turno seguinte, e só pode haver um Rei no campo de cada lado.</span></div>'+
@@ -569,7 +572,7 @@ async function turno(){const eu=S.L[0],ele=S.L[1],t=S.t,meu=vivo;const fora=()=>
   ui={fase:'largada',sel:[]};
   if(eu.pl==='arcania'){diz('Topo do Grimório');await topoArcania();if(fora())return;}
   if(vidaZerou())return;
-  const vidaA=eu.pag;inicioTurno(S,S.rnd,[false,true]);const at=S.vez;if(await esgotou(fora))return;
+  const vidaA=eu.pag;inicioTurno(S,S.rnd,[false,true]);const at=S.vez;if(await esgotou(fora))return;if(await avisaGrimorio(fora))return;
   const extras=[];if(eu.furia)extras.push('fúria +'+eu.furia);if(eu.pl==='mercantia')extras.push('+1 moeda');if(eu.pl==='verdelia'&&eu.pag+eu.aposta>vidaA)extras.push('+'+(eu.pag+eu.aposta-vidaA)+' de vida');if(eu.espia.length)extras.push('você viu '+eu.espia.length+' cartas dele');
   diz((at===0?'Você ataca: aposta '+K.larga.ataca:'Você defende: aposta '+K.larga.defende)+(extras.length?' · '+extras.join(' · '):''));if(ele.furia)pop('#dEle','fúria +'+ele.furia,'m');await pausa(1500);if(fora())return;
   // 2. centro: as mágicas (figuras) ficam abertas, até 6 de cada lado, uma por turno
@@ -613,6 +616,9 @@ async function turno(){const eu=S.L[0],ele=S.L[1],t=S.t,meu=vivo;const fora=()=>
 async function esgotou(fora){for(const l of [0,1]){const L=S.L[l];if(!L.esgotou)continue;
     diz((l?'O Grimório dele acabou':'Seu Grimório acabou')+': o cemitério volta, −'+L.esgotou+' de vida');pop(l?'#dEle':'#dEu','−'+L.esgotou,l?'m':'d');L.esgotou=0;desenha();await pausa(1500);if(fora())return true;}
   return vidaZerou();}
+// aviso: Grimório com menos de 5 cartas (uma vez por volta), dizendo quanto de vida vai custar quando acabar
+async function avisaGrimorio(fora){for(const l of [0,1]){const L=S.L[l];if(L.deck.length>=5||L.avisado||!L.cem.length)continue;L.avisado=true;
+    diz((l?'O Grimório dele':'Seu Grimório')+' tem só '+L.deck.length+(L.deck.length===1?' carta':' cartas')+': quando acabar, '+(l?'ele perde ':'você perde ')+danoVolta(L)+' de vida');pop(l?'#dEle':'#dEu','Grimório: '+L.deck.length,'m');await pausa(1800);if(fora())return true;}return false;}
 // vida zerada (com a aposta que ainda está na mesa) acaba a partida na hora
 function vidaZerou(){const m=S.L.findIndex(L=>L.pag+L.aposta<=0);if(m<0)return false;fimPartida(m===1);return true;}
 // rodada de aposta: quem ataca fala primeiro; se passar, o outro pode aumentar. Quem recebe um aumento pode pagar, correr ou pagar e aumentar +2.
@@ -651,9 +657,10 @@ async function magia(v){const eu=S.L[0],meu=vivo;
     if(aviso){diz('');pop('#pEu',aviso,'f');await pausa(700);if(meu!==vivo)return;}}}
 function mostraFim(res){let h='<div class="painel"><h3>'+(res.venc===0?'Você venceu o turno':res.venc===1?'Ele venceu o turno':'Empate')+'</h3><div class="linhas">';
   if(res.largou>=0)h+='<div class="ln"><span>'+(res.largou===0?'Você correu':'Ele correu')+'</span><b>'+(res.largou===0?'você':'ele')+' −'+res.perde+'</b></div><div class="ln det"><span>aposta '+res.aposta[res.largou]+(res.rei.length?' + '+res.rei.join(', '):'')+'</span></div>';
+  if(res.ganho)h+='<div class="ln"><span>'+(res.venc===0?'Você leva':'Ele leva')+' a aposta perdida</span><b>'+(res.venc===0?'você':'ele')+' +'+res.ganho+'</b></div>';
   else{h+='<div class="ln"><span>Você · '+esc(res.p[0].nome)+'</span><b>'+res.tot[0]+'</b></div><div class="ln"><span>Ele · '+esc(res.p[1].nome)+'</span><b>'+res.tot[1]+'</b></div>';
     res.pacto.forEach((x,i)=>{if(x)h+='<div class="ln"><span>'+(i?'Ele':'Você')+' · pacto oculto: pagou '+x+' de vida</span><b>+'+10*x+'</b></div>';});
-    if(res.venc>=0)h+='<div class="ln"><span>Quem perde, perde a aposta</span><b>'+(res.venc===0?'ele':'você')+' −'+res.perde+'</b></div><div class="ln det"><span>apostas: você '+res.aposta[0]+' · ele '+res.aposta[1]+'. Quem vence recebe a sua de volta.</span></div>';
+    if(res.venc>=0)h+='<div class="ln"><span>Quem perde, perde a aposta</span><b>'+(res.venc===0?'ele':'você')+' −'+res.perde+'</b></div><div class="ln det"><span>apostas: você '+res.aposta[0]+' · ele '+res.aposta[1]+'. Quem vence recebe a sua de volta e leva a perdida.</span></div>'+(res.ganho?'<div class="ln"><span>Quem vence leva a aposta perdida</span><b>'+(res.venc===0?'você':'ele')+' +'+res.ganho+'</b></div>':'');
     else h+='<div class="ln det"><span>cada um recebe a aposta de volta</span></div>';}
   res.extra.concat(res.rei).forEach(r=>{h+='<div class="ln det"><span>'+esc(r)+'</span></div>';});
   res.moedas.forEach((x,i)=>{if(x)h+='<div class="ln det"><span>'+(i?'Ele ganhou ':'Você ganhou ')+x+(x>1?' moedas':' moeda')+'</span></div>';});
