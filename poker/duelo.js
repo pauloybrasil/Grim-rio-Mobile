@@ -8,7 +8,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d17-todas-contam',ANTERIOR={nome:'d16-dama-livre',link:'duelo-d16.html'};
+const VERSAO='d18-porque-dos-pontos',ANTERIOR={nome:'d17-todas-contam',link:'duelo-d17.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
@@ -91,6 +91,11 @@ function poder(L,n){if(!n)return 0;switch(L.pl){
 function reiPontos(L){if(!reiAtivo(L))return 0;if(L.pl==='infernia')return Math.floor(vidaPerdida(L)/2);if(L.pl==='corsaria')return L.conves.length;return 0;}
 // Sahárion do outro lado: Areia Movediça tira 2 de cada carta (defendendo, ou sempre com o Rei)
 function areiaMov(L,n){const A=L.adv;return A&&A.pl==='saharion'&&(!A.ataca||reiAtivo(A))?-2*n:0;}
+// de onde vem o bônus, parte por parte (para explicar na tela)
+function partesBonus(L,n){if(!n)return[];const P=PLANETAS[L.pl],r=[],po=poder(L,n),rp=reiPontos(L),ar=areiaMov(L,n);
+  if(po)r.push([P.nome+': '+(L.pl==='ossario'?'1 a cada 4 cartas que passaram pelo cemitério ('+L.passou+')':L.pl==='infernia'?'fúria do turno anterior':L.pl==='ignea'?'Rocha Viva na defesa, '+(po/n)+' por carta':'poder, '+(po/n)+' por carta'),po]);
+  if(rp)r.push(['Rei de '+P.nome,rp]);if(L.extra)r.push(['Mágicas e mercado deste turno',L.extra]);if(L.pactoPago)r.push(['Pacto oculto',10*L.pactoPago]);
+  if(ar)r.push(['Areia Movediça de Sahárion: −2 por carta ('+n+')',ar]);return r;}
 // tudo o que entra além da jogada e das cartas
 function bonusDe(L,n){return n?poder(L,n)+reiPontos(L)+(L.extra||0)+10*(L.pactoPago||0)+areiaMov(L,n):0;}
 // a carta que conta: a do lugar, ou a cópia do Uniforme Roubado; vis=true mostra a miragem de Sahárion
@@ -389,7 +394,7 @@ function desenha(){if(!S)return;const a=S.L[0],b=S.L[1],t=S.t,sel=ui.sel||[];
   const kn=escondeMesa()?IA.visiveis(S,0).kn:naMesa(b).filter(m=>m.ab),eleP=kn.length?pontos(b,t,kn,escondeMesa()):null;
   const noEmbate=['montar','feitico','revelar','fim','acabou'].includes(ui.fase);
   // placar: para cada lado, a jogada (combo) separada da força das cartas e do bônus, e o total
-  const conta=(p,cls,id,extra)=>'<div class="dsm '+cls+'">'+(p?'<span>'+esc(p.nome)+'</span><u class="cb">'+p.base+'</u><i>+</i><u class="ct">'+p.cartas+'</u>'+(p.bonus?'<i>'+(p.bonus<0?'−':'+')+'</i><u class="bn" data-v="'+p.bonus+'">'+Math.abs(p.bonus)+'</u>':'')+'<i>=</i>':'<span>'+(extra?'+'+extra:'')+'</span>')+'<b id="'+id+'">'+(p?p.soma:cls==='m'?'?':0)+'</b></div>';
+  const conta=(p,cls,id,extra)=>{const l=cls==='m'?1:0,pq=k=>' data-a="porque" data-k="'+k+'" data-l="'+l+'"';return '<div class="dsm '+cls+'">'+(p?'<span'+pq('cb')+'>'+esc(p.nome)+'</span><u class="cb"'+pq('cb')+'>'+p.base+'</u><i>+</i><u class="ct"'+pq('ct')+'>'+p.cartas+'</u>'+(p.bonus?'<i>'+(p.bonus<0?'−':'+')+'</i><u class="bn" data-v="'+p.bonus+'"'+pq('bn')+'>'+Math.abs(p.bonus)+'</u>':'')+'<i>=</i>':'<span>'+(extra?'+'+extra:'')+'</span>')+'<b id="'+id+'">'+(p?p.soma:cls==='m'?'?':0)+'</b></div>';};
   const meio=!noEmbate?'':'<div class="dpl" data-a="combos">'+conta(eleP,'m','pEle',b.extra)+conta(meuP,'f','pEu',0)+'</div>';
   // a vida mostra o total (inclusive o que está apostado); a parte em jogo fica dourada no fim da barra
   const barra=(L,cls)=>{const pc=v=>Math.max(0,Math.min(100,v/K.pag*100));return '<div class="dbar '+cls+'"><i style="width:'+pc(L.pag+L.aposta)+'%"></i>'+(L.aposta?'<u style="left:'+pc(L.pag)+'%;width:'+pc(L.aposta)+'%"></u>':'')+'<b>'+U.ico('livro')+(L.pag+L.aposta)+'</b></div>';};
@@ -488,6 +493,13 @@ function topoArcania(){const eu=S.L[0],cs=eu.deck.slice(-3).reverse();if(!cs.len
     const cx=U.folha('<h3 style="font-size:16px;color:var(--gold2)">Topo do Grimório</h3><p class="cnota">Toque nas cartas que vão para o fundo. As outras você compra agora.</p><div class="gpk">'+cs.map((c,i)=>'<button class="gpc" data-k="'+i+'">'+U.carta(c,{pele:S.peleA})+'</button>').join('')+'</div><div class="fbts"><button class="bt pri" data-ok="1">Comprar</button></div>',{fixa:true});
     cx.onclick=e=>{if(e.target.closest('[data-ok]')){U.fechaFolha();topoParaFundo(eu,[...sel].map(i=>cs[i]));res();return;}const b=e.target.closest('[data-k]');if(!b)return;const i=+b.dataset.k;if(sel.has(i))sel.delete(i);else sel.add(i);b.classList.toggle('fundo',sel.has(i));};});}
 // lista das jogadas (combos), para consultar a qualquer hora
+// por que esse número? Abre uma caixa explicando a jogada, a força das cartas ou o bônus
+function porque(l,k){const L=S.L[l],esc_=escondeMesa()&&l===1,ms=l===1?(esc_?IA.visiveis(S,0).kn:naMesa(L).filter(m=>m.ab)):(ui.fase==='montar'?(ui.sel||[]).map(id=>L.mao.find(c=>c.id===id)).filter(Boolean).map(c=>({c})):naMesa(L));
+  const p=pontos(L,S.t,ms,esc_);if(!ms.length)return;const quem=l?'dele':'sua';let h='';
+  if(k==='cb')h='<h3>'+esc(p.nome)+' · '+p.base+'</h3><p>Pontos da jogada '+quem+'. A lista de jogadas fica no botão de cartas, no alto.</p>';
+  else if(k==='ct')h='<h3>Força das cartas · '+p.cartas+'</h3><p>Todas as cartas do embate somam, mesmo fora da jogada. Figuras valem 10.</p><div class="pqs">'+ms.map(m=>{const c=cartaDe(m,esc_);return '<div class="pqc">'+U.carta(c,{pele:l?S.peleB:S.peleA})+'<b>'+forca(L,m,esc_)+'</b></div>';}).join('')+'</div>';
+  else{const pt=partesBonus(L,ms.length);h='<h3>Bônus · '+(p.bonus>0?'+':'')+p.bonus+'</h3>'+(pt.length?pt.map(x=>'<div class="pql"><span>'+esc(x[0])+'</span><b>'+(x[1]>0?'+':'')+x[1]+'</b></div>').join(''):'<p>Nenhum bônus agora.</p>');}
+  U.folha('<div class="pqx">'+h+'</div>');}
 function combos(){U.folha('<h3 style="font-size:17px;color:var(--gold2)">Jogadas</h3><p class="cnota">pontos da jogada + a força de todas as cartas do embate (mesmo as que não entram na jogada). Figuras (A, J, Q, K) valem 10.</p><div class="cmbs">'+
   D.JOGADAS.slice(0,9).map((j,i)=>({j,i})).reverse().map(o=>'<div class="cmb"><b>'+esc(o.j.nome)+'</b><span>'+esc(o.j.ex)+'</span><i>'+o.j.f+'</i></div>').join('')+'</div>');}
 // retrato da tela: tudo o que está à vista, em dados (vai junto com a observação e permite remontar a tela)
@@ -661,7 +673,7 @@ function nova(plA,plB){vivo++;plA=plA||(/[?&]pl=(\w+)/.exec(location.search)||[]
   S={t:1,vez:0,rod:0,rnd,L:[novoLado('Você',plA,rnd),novoLado(PLANETAS[plB].povo,plB,rnd)],peleA:U.pele(plA),peleB:U.pele(plB,true)};S.L[0].adv=S.L[1];S.L[1].adv=S.L[0];ui={fase:'',sel:[]};pend=null;
   G._duelo={get S(){return S;},K,get ui(){return ui;},retrato,remonta,VERSAO};turno();}
 function toque(e){const t=e.target;if(!S)return;const a=t.closest('[data-a]');
-  if(a){const k=a.dataset.a;if(k==='info')regras();else if(k==='combos')combos();else if(k==='grim')verPilha(+a.dataset.l,a.dataset.k);else if(k==='planeta')verPlaneta(+a.dataset.l);else if(k==='conves')verConves(+a.dataset.l);else if(k==='merc')mercado();else if(k==='ordem'){ordemMao=ordemMao==='num'?'naipe':'num';desenha();}else if(k==='mostra'){const o=q('#dOver .linhas');if(o)o.insertAdjacentHTML('beforeend','<div class="ln"><span>Você mostrou as cartas</span></div>'+cartasMostradas(0));a.remove();}else if(k==='novo')nova();else if(k==='sair')location.href='./';return;}
+  if(a){const k=a.dataset.a;if(k==='info')regras();else if(k==='porque')porque(+a.dataset.l,a.dataset.k);else if(k==='combos')combos();else if(k==='grim')verPilha(+a.dataset.l,a.dataset.k);else if(k==='planeta')verPlaneta(+a.dataset.l);else if(k==='conves')verConves(+a.dataset.l);else if(k==='merc')mercado();else if(k==='ordem'){ordemMao=ordemMao==='num'?'naipe':'num';desenha();}else if(k==='mostra'){const o=q('#dOver .linhas');if(o)o.insertAdjacentHTML('beforeend','<div class="ln"><span>Você mostrou as cartas</span></div>'+cartasMostradas(0));a.remove();}else if(k==='novo')nova();else if(k==='sair')location.href='./';return;}
   const b=t.closest('[data-b]');if(b){resp('b'+b.dataset.b);return;}
   const eu=S.L[0],ct=t.closest('[data-ct]');
   if(ct){const l=+ct.dataset.l,x=S.L[l].centro.find(y=>y.c.id===ct.dataset.ct);if(!x)return;const op=[],n=x.c.n;
