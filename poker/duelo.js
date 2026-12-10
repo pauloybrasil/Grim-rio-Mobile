@@ -8,7 +8,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d16-dama-livre',ANTERIOR={nome:'d15-mostrar-cartas',link:'duelo-d15.html'};
+const VERSAO='d17-todas-contam',ANTERIOR={nome:'d16-dama-livre',link:'duelo-d16.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
@@ -101,17 +101,18 @@ function forca(L,m,vis){const c=cartaDe(m,vis);let v=val(c);if(!v)return 0;let m
     case 'corsaria':mul*=1+L.conves.filter(x=>x.n===m.c.n).length;break;case 'terrania':case 'arcania':add=m.add||0;break;
     case 'verdelia':v=vidaAtual(L);break;case 'pelagia':if(L.ataca)mul*=2;break;case 'ignea':if(!L.ataca)mul*=2;break;}
   return v*mul+add;}
-// pontos de um conjunto de cartas da mesa: jogada + cartas que pontuam + bônus (vis=true: o que o outro enxerga, com a miragem)
+// pontos de um conjunto de cartas da mesa: jogada + todas as cartas + bônus (vis=true: o que o outro enxerga, com a miragem)
 function pontos(L,turno,ms,vis){ms=(ms||L.mesa).filter(m=>m&&!m.fora);const cs=ms.map(m=>cartaDe(m,vis));
   if(!cs.length)return{j:-1,nome:'Sem cartas',base:0,cartas:0,bonus:0,semi:0,soma:0,pts:[]};
   const r=P.avalia(cs),J=D.JOGADAS[r.j];let pts=r.pts.slice(),num=0;
-  // Carta Solta: pontua a carta mais alta
+  // Carta Solta: a jogada é a carta mais alta
   if(r.j===0){let m=0;cs.forEach((c,i)=>{if(val(c)>val(cs[m]))m=i;});pts=[m];}
-  pts.forEach(i=>{num+=forca(L,ms[i],vis);});
+  // todas as cartas do embate somam a força, mesmo as que não entram na jogada
+  ms.forEach(m=>{num+=forca(L,m,vis);});
   const bonus=bonusDe(L,cs.length);
   return{j:r.j,nome:J.nome,base:J.f,cartas:num,bonus,semi:J.f+num,soma:J.f+num+bonus,pts};}
-// cartas da mesa que podem receber equipamento: já abertas, sem equipamento e que pontuam na jogada
-function equipaveis(L,turno){const ms=naMesa(L),p=pontos(L,turno,ms);return ms.filter((m,i)=>m.ab&&!m.eq&&p.pts.includes(i));}
+// cartas da mesa que podem receber equipamento: já abertas e sem equipamento
+function equipaveis(L,turno){return naMesa(L).filter(m=>m.ab&&!m.eq);}
 // melhor conjunto de até 5 cartas da mão (para a IA)
 function melhor(L,turno,mao){mao=mao||L.mao;let best=null;const n=mao.length,ix=[];
   const rec=st=>{if(ix.length){const cs=ix.map(i=>mao[i]),p=pontos(L,turno,cs.map(c=>({c}))),key=p.soma*100+p.j;if(!best||key>best.key)best={key,cs,p};}if(ix.length===K.max)return;for(let i=st;i<n;i++){ix.push(i);rec(i+1);ix.pop();}};
@@ -487,7 +488,7 @@ function topoArcania(){const eu=S.L[0],cs=eu.deck.slice(-3).reverse();if(!cs.len
     const cx=U.folha('<h3 style="font-size:16px;color:var(--gold2)">Topo do Grimório</h3><p class="cnota">Toque nas cartas que vão para o fundo. As outras você compra agora.</p><div class="gpk">'+cs.map((c,i)=>'<button class="gpc" data-k="'+i+'">'+U.carta(c,{pele:S.peleA})+'</button>').join('')+'</div><div class="fbts"><button class="bt pri" data-ok="1">Comprar</button></div>',{fixa:true});
     cx.onclick=e=>{if(e.target.closest('[data-ok]')){U.fechaFolha();topoParaFundo(eu,[...sel].map(i=>cs[i]));res();return;}const b=e.target.closest('[data-k]');if(!b)return;const i=+b.dataset.k;if(sel.has(i))sel.delete(i);else sel.add(i);b.classList.toggle('fundo',sel.has(i));};});}
 // lista das jogadas (combos), para consultar a qualquer hora
-function combos(){U.folha('<h3 style="font-size:17px;color:var(--gold2)">Jogadas</h3><p class="cnota">pontos da jogada + cartas que pontuam. Figuras (A, J, Q, K) valem 10.</p><div class="cmbs">'+
+function combos(){U.folha('<h3 style="font-size:17px;color:var(--gold2)">Jogadas</h3><p class="cnota">pontos da jogada + a força de todas as cartas do embate (mesmo as que não entram na jogada). Figuras (A, J, Q, K) valem 10.</p><div class="cmbs">'+
   D.JOGADAS.slice(0,9).map((j,i)=>({j,i})).reverse().map(o=>'<div class="cmb"><b>'+esc(o.j.nome)+'</b><span>'+esc(o.j.ex)+'</span><i>'+o.j.f+'</i></div>').join('')+'</div>');}
 // retrato da tela: tudo o que está à vista, em dados (vai junto com a observação e permite remontar a tela)
 const CAMPOS=['nome','pl','pag','aposta','extra','passou','trocadas','ataca','investida','moedas','liquida','semAum','pactoN','furia','vida0','largou','maoMax','veMao','tremor','erupcao','colheita','areia','semLimite','viuVazio','espia'];
