@@ -8,7 +8,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d23-naipe-da-lore',ANTERIOR={nome:'d22-planetas-por-naipe',link:'duelo-d22.html'};
+const VERSAO='d24-um-planeta',ANTERIOR={nome:'d23-naipe-da-lore',link:'duelo-d23.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
@@ -574,9 +574,11 @@ function sorteiaPls(n,evita){const pool=P.embaralha(ORDEM_PL.filter(p=>!evita.in
   for(const p of pool){if(r.length>=n)break;if(n>1&&r.some(x=>NAIPE_PL(x)===NAIPE_PL(p)))continue;r.push(p);}
   if(n===4&&r.length<4){for(const p of P.embaralha(ORDEM_PL.slice(),Math.random)){if(r.length>=4)break;if(!r.some(x=>NAIPE_PL(x)===NAIPE_PL(p)))r.push(p);}}
   return r;}
-function abertura(){let modo=+(localStorage.getItem('pkg_duelo_modo')||1)||1;if(![1,2,4].includes(modo))modo=1;let esc=[S.L[0].pl];
+// decidido: fica só 1 planeta (os modos de 2 e 4 ficam guardados no código, escondidos)
+const MODOS=[1];
+function abertura(){let modo=1;let esc=[S.L[0].pl];
   const cx=U.folha('<h3 style="font-size:17px;color:var(--gold2)">Duelo · rascunho</h3>'+linhaVersao()+
-    '<div class="modos">'+[1,2,4].map(n=>'<button class="bt'+(n===modo?' pri':'')+'" data-modo="'+n+'">'+n+(n>1?' planetas':' planeta')+'</button>').join('')+'</div><p class="cnota" id="mNota"></p><div class="pls">'+
+    (MODOS.length>1?'<div class="modos">':'<div class="modos" hidden>')+[1,2,4].map(n=>'<button class="bt'+(n===modo?' pri':'')+'" data-modo="'+n+'">'+n+(n>1?' planetas':' planeta')+'</button>').join('')+'</div><p class="cnota" id="mNota"></p><div class="pls">'+
     ORDEM_PL.slice().sort((a,b)=>NIX[NAIPE_PL(a)]-NIX[NAIPE_PL(b)]).map(pl=>'<button class="plb" data-pl="'+pl+'"><b>'+PLANETAS[pl].nome+'<small class="nplb n'+NAIPE_PL(pl)+'">'+NOMES_N[NAIPE_PL(pl)]+'</small></b><span>'+esc_(PLANETAS[pl].lema)+'</span><em></em></button>').join('')+'</div><div id="plFicha"></div>'+
     '<button class="nreg" data-n="regras">'+U.ico('info')+'<span>Como funciona este rascunho</span></button><div id="nReg" hidden>'+textoRegras()+'</div><div class="fbts"><button class="bt pri" data-n="jogar">'+U.ico('jogar')+'Jogar</button></div>',{fixa:true});
   const pinta=()=>{esc=esc.slice(0,modo);cx.querySelectorAll('.plb').forEach(b=>{const i=esc.indexOf(b.dataset.pl);b.classList.toggle('on',i>=0);
