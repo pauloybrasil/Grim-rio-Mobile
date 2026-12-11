@@ -8,7 +8,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d20-aviso-do-grimorio',ANTERIOR={nome:'d19-vencedor-leva',link:'duelo-d19.html'};
+const VERSAO='d21-revisao-dos-poderes',ANTERIOR={nome:'d20-aviso-do-grimorio',link:'duelo-d20.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
@@ -21,14 +21,14 @@ const fig=c=>c.n>10,val=c=>c?(c.n<=10?c.n:10):0;
 const PLANETAS={
   brasao:{nome:'Brasão',povo:'Guerreiros',lema:'Sempre ao ataque; honra é ir pra cima.',poder:'Na defesa, nada. Atacando, +3 pontos por carta sua no embate.',
     14:'+2 pontos por carta sua no embate; atacando, +5 por carta.',11:'Dobra a força da carta equipada; atacando, triplica.',
-    12:'Investida: você vira o atacante neste turno, e o poder e as outras mágicas passam a valer como ataque.',13:'Toda vez que você vence atacando, o adversário perde 2 de vida a mais.'},
+    12:'Investida: antes da batalha começar, você vira o atacante neste turno, e o poder e as outras mágicas passam a valer como ataque.',13:'Toda vez que você vence atacando, o adversário perde 2 de vida a mais, e você ganha esses 2.'},
   ossario:{nome:'Ossário',povo:'Necromantes',lema:'Nada morre de verdade; o cemitério é força.',poder:'+1 ponto para cada 4 cartas que já passaram pelo seu cemitério.',
     14:'Na batalha, troque uma carta sua do embate, aberta ou fechada, por uma do seu cemitério.',11:'A carta equipada ganha +1 a cada 2 cartas que já passaram pelo seu cemitério.',
-    12:'Troque uma carta sua do embate, aberta ou fechada, por uma do seu cemitério.',13:'Toda vez que você vence, as cartas do embate do adversário contam para o seu cemitério.'},
+    12:'Exumação: até 2 cartas do seu cemitério voltam para a sua mão.',13:'Toda vez que você vence, as cartas do embate do adversário contam para o seu cemitério.'},
   mercantia:{nome:'Mercantia',povo:'Mercadores',lema:'Tudo tem preço; a aposta é o ouro.',poder:'Ganha 1 moeda por turno; vencendo, mais 1. As moedas compram no mercado, aberto até a batalha começar.',
     14:'Na batalha, gaste moedas: cada uma dá +3 pontos.',11:'A carta equipada ganha +1 por moeda que você tem guardada.',
-    12:'Liquidação: neste turno, tudo no mercado custa metade (arredondado para cima).',13:'Toda vez que você vence, ganha moedas iguais à sua aposta do turno.'},
-  infernia:{nome:'Inférnia',povo:'Demônios',lema:'Poder agora, preço depois.',poder:'Para cada ponto de vida que você perdeu num turno, +10 pontos no turno seguinte.',
+    12:'Liquidação: antes da batalha, tudo no mercado custa metade (arredondado para cima). Na batalha, +2 pontos por moeda guardada.',13:'Toda vez que você vence, ganha moedas iguais à sua aposta do turno.'},
+  infernia:{nome:'Inférnia',povo:'Demônios',lema:'Poder agora, preço depois.',poder:'Para cada ponto de vida que você perdeu num turno, +10 pontos no turno seguinte (a vida perdida correndo não conta).',
     14:'+1 ponto por ponto de vida que você já perdeu na partida.',11:'Pague vida para multiplicar a carta equipada: 1 dobra, 3 triplica, 6 quadruplica, 10 quintuplica.',
     12:'Pacto oculto: pague vida em segredo; cada ponto vale +10. Só aparece no fim do embate.',13:'+1 ponto para cada 2 de vida que você já perdeu, enquanto o Rei estiver no campo.'},
   corsaria:{nome:'Corsária',povo:'Piratas',lema:'O que é seu é meu.',poder:'Toda vez que você vence, uma carta aleatória da mão do adversário vira prisioneira no seu convés (sem limite).',
@@ -38,8 +38,8 @@ const PLANETAS={
     14:'Na batalha, você vê a próxima carta virada do adversário.',11:'Escolha às cegas 3 cartas da mão do adversário: a força delas soma na carta equipada.',
     12:'Reconhecimento: você vê a mão inteira do adversário.',13:'Comando: você sempre abre as cartas depois dele, mesmo atacando.'},
   verdelia:{nome:'Verdélia',povo:'Elfas e Anões',lema:'A vida se renova; a vida é a força.',poder:'Começa com 15 de vida e recupera 1 de vida no começo de cada turno.',
-    14:'Força da Raiz: soma ao total a sua vida atual, sem perder vida.',11:'Seiva Viva: a carta equipada passa a valer a sua vida atual.',
-    12:'Colheita: se você vencer este embate, recupera vida igual à aposta que ganhou.',13:'Árvore da Vida: recupera 2 de vida por turno, em vez de 1.'},
+    14:'Força da Raiz: soma ao total a sua vida atual (até 20), sem perder vida.',11:'Seiva Viva: a carta equipada passa a valer a sua vida atual (até 20).',
+    12:'Colheita: se você vencer este embate, leva o dobro da aposta que o outro perdeu.',13:'Árvore da Vida: recupera 2 de vida por turno, em vez de 1.'},
   pelagia:{nome:'Pelágia',povo:'Oceânicos',lema:'A maré leva e devolve; nada fica no lugar.',poder:'Maré: atacando (cheia), +2 pontos por carta no embate; defendendo (vazante), uma troca extra de cartas.',
     14:'Refluxo: uma carta sua já aberta volta para a mão, e outra da mão entra no lugar dela.',11:'Tridente: atacando, a carta equipada dobra; defendendo, ela volta para a sua mão depois do embate.',
     12:'Maré Alta: você devolve a mão ao Grimório e compra a mesma quantidade.',13:'Maré Eterna: a maré fica sempre cheia, com +2 por carta mesmo defendendo.'},
@@ -77,11 +77,12 @@ function paraCem(L,cs){L.cem.push(...cs);L.passou+=cs.length;}
 // compra do Grimório; quando ele acaba, o cemitério é embaralhado e vira o Grimório
 // Grimório acabou: o cemitério é embaralhado e volta a ser o Grimório, mas o dono perde vida: 5 na 1ª volta, 10 na 2ª, 15 na 3ª…
 const danoVolta=L=>K.esgota*((L.voltas||0)+1);
-function compra(L,rnd,ate){ate=ate==null?L.maoMax:ate;while(L.mao.length<ate){if(!L.deck.length){if(!L.cem.length)break;const d=Math.min(danoVolta(L),L.pag);L.voltas=(L.voltas||0)+1;L.avisado=false;L.pag-=d;L.esgotou=(L.esgotou||0)+d;L.deck=P.embaralha(L.cem,rnd);L.cem=[];}L.mao.push(L.deck.pop());}}
+function compra(L,rnd,ate){ate=ate==null?L.maoMax:ate;while(L.mao.length<ate){if(!L.deck.length){if(!L.cem.length)break;const d=Math.min(danoVolta(L),L.pag);L.voltas=(L.voltas||0)+1;L.avisado=false;L.pag-=d;L.perdeu=(L.perdeu||0)+d;L.esgotou=(L.esgotou||0)+d;L.deck=P.embaralha(L.cem,rnd);L.cem=[];}L.mao.push(L.deck.pop());}}
 // o Rei vale a partir do turno seguinte ao que entrou; só pode haver um por lado
 const reiAtivo=(L,turno)=>L.centro.some(x=>x.c.n===13&&x.t<(turno==null?L.t:turno));
 const vidaAtual=L=>L.pag+L.aposta;
-const vidaPerdida=L=>Math.max(0,K.pag-L.pag-L.aposta);
+// vida perdida de verdade na partida (o que já saiu da barra), mesmo com a vida acima de 20
+const vidaPerdida=L=>(L.perdeu||0)+Math.max(0,(L.vida0==null?L.pag+L.aposta:L.vida0)-L.pag-L.aposta);
 const curar=(L,v)=>{const x=Math.max(0,Math.min(v,K.pag-L.pag-L.aposta));L.pag+=x;return x;};
 const naMesa=L=>L.mesa.filter(m=>m&&!m.fora);
 // poder passivo do planeta, em pontos, para n cartas no embate
@@ -105,7 +106,7 @@ function cartaDe(m,vis){if(vis&&m.mir)return m.mir;return m.cop?{id:m.c.id,s:m.c
 function forca(L,m,vis){const c=cartaDe(m,vis);let v=val(c);if(!v)return 0;let mul=m.dob?2:1,add=0;
   switch(m.eq){case 'brasao':mul*=L.ataca?3:2;break;case 'infernia':mul*=m.mul||2;break;case 'ossario':add=Math.floor(L.passou/2);break;case 'mercantia':add=L.moedas;break;
     case 'corsaria':mul*=1+L.conves.filter(x=>x.n===m.c.n).length;break;case 'terrania':case 'arcania':add=m.add||0;break;
-    case 'verdelia':v=vidaAtual(L);break;case 'pelagia':if(L.ataca)mul*=2;break;case 'ignea':if(!L.ataca)mul*=2;break;}
+    case 'verdelia':v=Math.min(K.pag,vidaAtual(L));break;case 'pelagia':if(L.ataca)mul*=2;break;case 'ignea':if(!L.ataca)mul*=2;break;}
   return v*mul+add;}
 // pontos de um conjunto de cartas da mesa: jogada + todas as cartas + bônus (vis=true: o que o outro enxerga, com a miragem)
 function pontos(L,turno,ms,vis){ms=(ms||L.mesa).filter(m=>m&&!m.fora);const cs=ms.map(m=>cartaDe(m,vis));
@@ -162,7 +163,7 @@ function podeMagia(S,l,n){const L=S.L[l],O=S.L[1-l],pl=L.pl,ms=naMesa(L);
     case 'ignea':return !L.ataca&&ms.length>0;case 'arcania':return L.mao.length>0;}return ms.length>0;}
   if(n===11){if(!equipaveis(L,S.t).length)return false;if(pl==='infernia')return L.pag>1;if(pl==='terrania')return O.mao.length>0;if(pl==='ignea')return !L.ataca;if(pl==='arcania')return L.deck.length>0;
     if(pl==='saharion')return naMesa(L).concat(naMesa(O)).some(m=>m.ab);return true;}
-  if(n===12){switch(pl){case 'brasao':return !L.ataca&&ms.length>0;case 'ossario':return L.cem.length>0&&ms.length>0;case 'mercantia':return !L.liquida;case 'infernia':return L.pag>1&&!L.pactoN&&ms.length>0;
+  if(n===12){switch(pl){case 'brasao':return !L.ataca&&ms.length>0&&!(S.rod>0);case 'ossario':return L.cem.length>0;case 'mercantia':return !L.liquida&&(!(S.rod>0)||L.moedas>0);case 'infernia':return L.pag>1&&!L.pactoN&&ms.length>0;
     case 'corsaria':return L.conves.length>0;case 'terrania':return !L.veMao;case 'verdelia':return !L.colheita&&ms.length>0;case 'pelagia':return L.mao.length>0;
     case 'saharion':return !L.areia&&ms.length>0;case 'ignea':return !L.ataca&&!L.erupcao&&ms.length>0;case 'arcania':return !L.semLimite;}}
   return false;}
@@ -179,13 +180,15 @@ function usaMagia(S,l,a){const L=S.L[l],O=S.L[1-l],n=a.x.c.n,pl=L.pl;L.centro=L.
     case 'mercantia':{const k=Math.max(1,Math.min(a.k||1,L.moedas));L.moedas-=k;L.extra+=3*k;break;}case 'infernia':L.extra+=vidaPerdida(L);break;
     case 'corsaria':if(a.alvo&&a.alvo2){a.alvo.fora=true;a.alvo2.fora=true;L.conves.push(a.alvo.c,a.alvo2.c);}break;
     case 'terrania':{const p=proxFechada(O,S.vis);if(p){if(p.m)p.m['viu'+l]=true;else L.viuVazio.push(p.i);}break;}
-    case 'verdelia':L.extra+=vidaAtual(L);break;
+    case 'verdelia':L.extra+=Math.min(K.pag,vidaAtual(L));break;
     case 'pelagia':if(a.alvo&&a.carta){L.mao=L.mao.filter(c=>c!==a.carta);L.mao.push(a.alvo.c);a.alvo.c=a.carta;a.alvo.cop=null;}break;
     case 'saharion':{const p=proxFechada(L,S.vis);if(p&&p.m&&a.carta)p.m.mir=a.carta;break;}
     case 'ignea':L.tremor=true;break;
     case 'arcania':{const cs=(a.cartas||[]).filter(c=>L.mao.includes(c));L.mao=L.mao.filter(c=>!cs.includes(c));paraCem(L,cs);L.extra+=3*cs.length;break;}}return;}
   if(n===12){switch(pl){
-    case 'brasao':L.investida=true;L.ataca=true;break;case 'ossario':trocaCem(L,a.alvo,a.carta);break;case 'mercantia':L.liquida=true;break;case 'infernia':L.pactoN=a.k||1;break;
+    case 'brasao':L.investida=true;L.ataca=true;break;
+    case 'ossario':{const cs=(a.cartas||L.cem.slice(-2)).filter(c=>L.cem.includes(c)).slice(0,2);L.cem=L.cem.filter(c=>!cs.includes(c));L.mao.push(...cs);break;}
+    case 'mercantia':L.liquida=true;if(S.rod>0)L.extra+=2*L.moedas;break;case 'infernia':L.pactoN=a.k||1;break;
     case 'corsaria':{const c=a.carta||L.conves[L.conves.length-1];const i=L.conves.indexOf(c);if(i>=0){L.conves.splice(i,1);L.mao.push(c);}break;}
     case 'terrania':L.veMao=true;break;case 'verdelia':L.colheita=true;break;
     case 'pelagia':{const k=L.mao.length;L.deck=P.embaralha(L.deck.concat(L.mao),S.rnd);L.mao=[];compra(L,S.rnd,k);break;}
@@ -205,7 +208,7 @@ function compraMercado(L,id,arg,rnd){const it=MERCADO.find(x=>x.id===id);if(!it|
 // quem vence recebe a aposta de volta e mais a que o outro perdeu; quem perde, perde a sua inteira (Ígnea vencendo na defesa: só metade, sem a Erupção);
 // quem corre perde a aposta, como quem perde o embate (sem multa a mais), e os efeitos de quem vence valem; empate devolve tudo.
 function resolve(S,manter){const a=S.L[0],b=S.L[1],res={largou:-1,venc:-1,perde:0,fuga:0,rei:[],extra:[],pacto:[0,0],moedas:[0,0],p:[null,null],tot:[0,0],aposta:[a.aposta,b.aposta]};
-  if(a.largou||b.largou){const f=a.largou?0:1,g=1-f,F=S.L[f];res.largou=f;res.venc=g;res.fuga=0;res.perde=F.aposta;S.L[g].pag+=S.L[g].aposta+F.aposta;res.ganho=F.aposta;}
+  if(a.largou||b.largou){const f=a.largou?0:1,g=1-f,F=S.L[f];res.largou=f;res.venc=g;res.fuga=0;res.perde=F.aposta;F.perdaCorrendo=F.aposta;S.L[g].pag+=S.L[g].aposta+F.aposta;res.ganho=F.aposta;}
   else{S.L.forEach((L,i)=>{if(L.pactoN){const x=Math.min(L.pactoN,L.pag);L.pag-=x;L.pactoPago=x;res.pacto[i]=x;}});
     res.p=[pontos(a,S.t),pontos(b,S.t)];res.tot=[res.p[0].soma,res.p[1].soma];
     if(res.tot[0]===res.tot[1]){a.pag+=a.aposta;b.pag+=b.aposta;}
@@ -213,12 +216,12 @@ function resolve(S,manter){const a=S.L[0],b=S.L[1],res={largou:-1,venc:-1,perde:
       let p=F.aposta;if(G.pl==='ignea'&&!G.ataca&&!G.erupcao){p=Math.ceil(F.aposta/2);F.pag+=F.aposta-p;res.extra.push('Rocha Viva: só metade da aposta');}
       // quem vence leva também a vida que o outro perdeu na aposta
       G.pag+=p;res.ganho=p;
-      res.perde=p;if(G.colheita){const x=curar(G,p);if(x)res.extra.push('Colheita: +'+x+' de vida');}}}
+      res.perde=p;if(G.colheita&&p){G.pag+=p;res.ganho+=p;res.extra.push('Colheita: +'+p+' de vida');}}}
   if(res.venc>=0){const g=res.venc,G=S.L[g],F=S.L[1-g];
     if(G.pl==='mercantia'){G.moedas+=1;res.moedas[g]+=1;}
     if(G.pl==='corsaria'&&F.mao.length){const c=F.mao[Math.floor(S.rnd()*F.mao.length)];F.mao=F.mao.filter(x=>x!==c);G.conves.push(c);res.extra.push('Prisioneiro no convés: '+(g?'uma carta sua':'uma carta dele'));}
     if(reiAtivo(G,S.t)){
-      if(G.pl==='brasao'&&G.ataca){const x=Math.min(2,F.pag);F.pag-=x;res.perde+=x;res.rei.push('Rei de Brasão: −'+x+' de vida');}
+      if(G.pl==='brasao'&&G.ataca){const x=Math.min(2,F.pag);F.pag-=x;G.pag+=x;res.ganho=(res.ganho||0)+x;res.perde+=x;res.rei.push('Rei de Brasão: −'+x+' de vida');}
       else if(G.pl==='ossario'){G.passou+=naMesa(F).length;res.rei.push('Rei do Ossário: +'+naMesa(F).length+' no cemitério');}
       else if(G.pl==='mercantia'&&G.aposta){G.moedas+=G.aposta;res.moedas[g]+=G.aposta;res.rei.push('Rei de Mercantia: +'+G.aposta+' moedas');}}}
   // as apostas já foram acertadas: zera para a barra de vida não contar duas vezes
@@ -228,7 +231,7 @@ function resolve(S,manter){const a=S.L[0],b=S.L[1],res={largou:-1,venc:-1,perde:
 function custoCorrer(S,l){const L=S.L[l],G=S.L[1-l];let x=L.aposta;if(G.pl==='brasao'&&G.ataca&&reiAtivo(G,S.t))x+=Math.min(2,L.pag);return x;}
 // limpa a mesa: as cartas do embate vão para o cemitério (as do convés já saíram; o Tridente defendendo volta para a mão)
 // Inférnia guarda a fúria (10 por vida perdida no turno) para o turno seguinte
-function limpa(S){S.L.forEach(L=>{L.furia=10*Math.max(0,(L.vida0==null?L.pag:L.vida0)-L.pag);
+function limpa(S){S.L.forEach(L=>{const perda=Math.max(0,(L.vida0==null?L.pag:L.vida0)-L.pag);L.perdeu=(L.perdeu||0)+perda;L.furia=10*Math.max(0,perda-(L.perdaCorrendo||0));L.perdaCorrendo=0;
   const ms=naMesa(L),volta=ms.filter(m=>m.eq==='pelagia'&&!L.ataca);L.mao.push(...volta.map(m=>m.c));paraCem(L,ms.filter(m=>!volta.includes(m)).map(m=>m.c));
   L.mesa=[];L.aposta=0;L.extra=0;L.trocadas=0;L.largou=false;L.pactoN=0;L.pactoPago=0;L.vida0=L.pag;});}
 
@@ -259,7 +262,7 @@ const IA={
   // feitiço antes do embate (as Damas cedo e o mercado ficam de fora)
   feitico(S,l,rnd){const L=S.L[l],q=L.centro.find(y=>y.c.n===12);if(!q||!podeMagia(S,l,12)||DAMA_CEDO.includes(L.pl))return[];
     switch(L.pl){case 'brasao':return rnd()<.8?[{x:q}]:[];
-      case 'ossario':{const b=IA.trocaCem(L,S.t,false);return b&&b.g>=4?[{x:q,alvo:b.alvo,carta:b.carta}]:[];}
+      case 'ossario':return L.cem.length>=2?[{x:q,cartas:L.cem.slice().sort((p,q)=>val(q)-val(p)).slice(0,2)}]:[];
       case 'infernia':return L.pag>8&&rnd()<.7?[{x:q,k:Math.min(L.pag>14?3:2,L.pag-1)}]:[];
       case 'verdelia':return rnd()<.8?[{x:q}]:[];case 'saharion':return rnd()<.7?[{x:q}]:[];case 'ignea':return rnd()<.65?[{x:q}]:[];case 'terrania':return rnd()<.5?[{x:q}]:[];}
     return[];},
@@ -323,6 +326,13 @@ const IA={
         case 'terrania':if(S.rod>=2&&IA.fechadas(S,l)>0&&Math.abs(v)<=15){ac.push({x:as});return ac;}break;
         case 'saharion':if(rnd()<.4){const c=L.mao.slice().sort((p,q)=>val(q)-val(p))[0];ac.push({x:as,carta:c});return ac;}break;}
       if(a&&g>0&&((v<=0&&v+g>0)||(S.rod>=4&&v<6&&v+g>0)))ac.push(a);}
+    // Dama na batalha (as que fazem sentido depois das cartas abertas)
+    const dq=L.centro.find(y=>y.c.n===12);
+    if(!ac.length&&dq&&S.rod>0&&podeMagia(S,l,12)){const v=IA.vant(S,l);let a=null;
+      switch(L.pl){case 'mercantia':if(v<=0&&v+2*L.moedas>0)a={x:dq};break;case 'verdelia':if(v>4&&S.rod>=3)a={x:dq};break;
+        case 'ignea':if(!L.ataca&&v>0&&S.rod>=3)a={x:dq};break;case 'saharion':if(S.rod<=2)a={x:dq};break;
+        case 'infernia':if(v<0&&L.pag>8&&S.rod>=4)a={x:dq,k:Math.min(3,L.pag-1)};break;case 'terrania':if(S.rod>=2&&IA.fechadas(S,l)>0)a={x:dq};break;}
+      if(a)ac.push(a);}
     return ac;}
 };
 
@@ -349,7 +359,7 @@ function linhaCentro(l){const L=S.L[l];let h=L.centro.map(x=>cartaCentro(x,l,S.t
 // selos da carta no embate: o que o Valete e o mercado fazem nela
 const seloEq=(m,L,meu)=>{const p=[];switch(m.eq){case 'brasao':p.push('×'+(L.ataca?3:2));break;case 'infernia':p.push('×'+(m.mul||2));break;case 'ossario':p.push('+'+Math.floor(L.passou/2));break;
   case 'mercantia':p.push('+'+L.moedas);break;case 'corsaria':p.push('×'+(1+L.conves.filter(x=>x.n===m.c.n).length));break;case 'terrania':case 'arcania':p.push('+'+(m.add||0));break;
-  case 'verdelia':p.push('='+vidaAtual(L));break;case 'pelagia':p.push(L.ataca?'×2':'volta');break;case 'ignea':if(!L.ataca)p.push('×2');break;
+  case 'verdelia':p.push('='+Math.min(K.pag,vidaAtual(L)));break;case 'pelagia':p.push(L.ataca?'×2':'volta');break;case 'ignea':if(!L.ataca)p.push('×2');break;
   case 'saharion':if(m.cop)p.push(m.cop.n?U.rotulo(m.cop.n):NAIPE_NOME[m.cop.s]);break;}
   if(m.dob)p.push('×2');if(meu&&m.mir)p.push('ilusão');return p.length?'<u class="deq">'+p.join(' ')+'</u>':'';};
 // selo do poder em cada carta (Brasão atacando, Pelágia na maré cheia, Ígnea na defesa)
@@ -457,7 +467,7 @@ function opsMagia(n,x){const eu=S.L[0],ele=S.L[1],pl=eu.pl,usa=(a,r)=>{usaMagia(
     default:return[{txt:'Equipar uma carta',pri:true,fn:equipa(0)}];}
   if(n===12)switch(pl){
     case 'brasao':return[{txt:'Investida: virar o atacante',pri:true,fn:()=>usa({},'q')}];
-    case 'ossario':return[{txt:'Trocar uma carta com o cemitério',pri:true,fn:()=>trocaComCem(false,(m,c)=>usa({alvo:m,carta:c},'q'))}];
+    case 'ossario':return[{txt:'Trazer até 2 do cemitério',pri:true,fn:()=>escolheVarias('Exumação: até 2 cartas do cemitério',eu.cem,2,cs=>usa({cartas:cs},'q'))}];
     case 'mercantia':return[{txt:'Liquidação: mercado pela metade',pri:true,fn:()=>{usaMagia(S,0,{x});pop('#dEu','Liquidação','f');resp('m');}}];
     case 'infernia':return[1,2,3,4,5].filter(k=>eu.pag>k).map(k=>({txt:k+' de vida: +'+10*k,pri:k===2,fn:()=>usa({k},'q')}));
     case 'corsaria':return[{txt:'Recrutar um prisioneiro',pri:true,fn:()=>escolhe('Qual prisioneiro vem para a sua mão?',eu.conves.slice(),c=>{usaMagia(S,0,{x,carta:c});pop('#dEu','Recrutado','f');resp('m');})}];
@@ -642,7 +652,7 @@ async function janela(v){const eu=S.L[0],ele=S.L[1],meu=vivo;
     aposta(R,x);if(d==='paga'){if(r===1){diz('Ele pagou');await pausa(700);}return false;}
     x=aposta(R,K.reaumento);quem=r;if(r===1){diz('Ele pagou e aumentou '+x);await pausa(800);if(meu!==vivo)return true;}}}
 // o que dizer quando a IA usa uma mágica
-function falaIA(a){const ele=S.L[1],n=a.x.c.n;if(n===11)return 'Ele usa o Valete no '+U.rotulo(a.alvo.c.n)+(a.k?' (pagou '+a.k+' de vida)':'');
+function falaIA(a){const ele=S.L[1],n=a.x.c.n;if(n===12)return 'Ele usa a Dama: '+PLANETAS[ele.pl][12].split(':')[0];if(n===11)return 'Ele usa o Valete no '+U.rotulo(a.alvo.c.n)+(a.k?' (pagou '+a.k+' de vida)':'');
   switch(ele.pl){case 'ossario':return 'Ele usa o Ás: troca uma carta com o cemitério';case 'mercantia':return 'Ele usa o Ás: gasta '+a.k+(a.k>1?' moedas':' moeda');
     case 'corsaria':return 'Ele usa o Ás: Saque! Uma carta sua vai para o convés dele';case 'terrania':return 'Ele usa o Ás: viu a sua próxima carta';
     case 'pelagia':return 'Ele usa o Ás: Refluxo, trocou uma carta';case 'saharion':return 'Ele usa o Ás';case 'arcania':return 'Ele usa o Ás: descarta '+(a.cartas||[]).length+' cartas';}
@@ -650,7 +660,7 @@ function falaIA(a){const ele=S.L[1],n=a.x.c.n;if(n===11)return 'Ele usa o Valete
 // rodada de mágica: quem abre primeiro usa primeiro. Vale Ás, Valete e Dama, com o efeito do planeta.
 async function magia(v){const eu=S.L[0],meu=vivo;
   for(const l of [v,1-v]){
-    if(l===1){for(const a of IA.magia(S,1,S.rnd)){if(a.x.c.n===11&&!equipaveis(S.L[1],S.t).includes(a.alvo))continue;usaMagia(S,1,a);diz(falaIA(a));pop('#pEle',a.x.c.n===11?'Valete':'Ás','m');await pausa(1300);if(meu!==vivo)return;}continue;}
+    if(l===1){for(const a of IA.magia(S,1,S.rnd)){if(a.x.c.n===11&&!equipaveis(S.L[1],S.t).includes(a.alvo))continue;usaMagia(S,1,a);diz(falaIA(a));pop('#pEle',a.x.c.n===11?'Valete':a.x.c.n===12?'Dama':'Ás','m');await pausa(1300);if(meu!==vivo)return;}continue;}
     let aviso='';for(;;){const tem=eu.centro.some(x=>(x.c.n===14||x.c.n===11||x.c.n===12)&&podeMagia(S,0,x.c.n));if(!tem&&!ui.equipa)break;
       if(ui.equipa)diz('Toque na carta que recebe o equipamento',[{txt:'Cancelar'}],{magia:true,equipa:ui.equipa,eqK:ui.eqK});
       else diz('Mágica: toque em uma mágica do centro',[{txt:'Seguir',pri:true,ico:'jogar'}],{magia:true});
