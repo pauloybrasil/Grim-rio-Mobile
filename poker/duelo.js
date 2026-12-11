@@ -8,7 +8,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d19-vencedor-leva',ANTERIOR={nome:'d18-porque-dos-pontos',link:'duelo-d18.html'};
+const VERSAO='d20-aviso-do-grimorio',ANTERIOR={nome:'d19-vencedor-leva',link:'duelo-d19.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
@@ -588,7 +588,7 @@ async function turno(){const eu=S.L[0],ele=S.L[1],t=S.t,meu=vivo;const fora=()=>
     for(;;){const n=ui.sel?ui.sel.length:0;diz((vez?'Maré vazante: segunda troca':'Troca')+': escolha até '+K.trocaMax+' cartas',[{txt:n?'Trocar '+n:'Não trocar',pri:true,ico:'trocar'}],{sel:ui.sel||[]});const r=await espera();if(fora())return;
       if(r==='b0'){if(n)troca(eu,eu.mao.filter(x=>ui.sel.includes(x.id)),S.rnd);break;}}}
   for(let vez=0;vez<trocasDoTurno(ele);vez++){const tr=IA.troca(ele,t);if(tr.length)troca(ele,tr,S.rnd);}
-  if(await esgotou(fora))return;
+  if(await esgotou(fora))return;if(await avisaGrimorio(fora))return;
   if(IA.cedo(S,1,S.rnd,'troca').length){diz('Ele usa a Dama: '+MSG_DAMA[ele.pl]);pop('#dEle','Dama','m');await pausa(1100);if(fora())return;}
   // 4. cartas do embate e a ordem em que vão abrir; os dois baixam ao mesmo tempo
   const ia=IA.monta(ele,t,S.rnd);ui.fase='montar';ui.sel=[];
@@ -614,11 +614,15 @@ async function turno(){const eu=S.L[0],ele=S.L[1],t=S.t,meu=vivo;const fora=()=>
   S.t++;S.vez=1-S.vez;turno();}
 // Grimório que acabou: mostra o −5 de quem embaralhou o cemitério; se a vida zerou, a partida acaba. Devolve true se acabou
 async function esgotou(fora){for(const l of [0,1]){const L=S.L[l];if(!L.esgotou)continue;
-    diz((l?'O Grimório dele acabou':'Seu Grimório acabou')+': o cemitério volta, −'+L.esgotou+' de vida');pop(l?'#dEle':'#dEu','−'+L.esgotou,l?'m':'d');L.esgotou=0;desenha();await pausa(1500);if(fora())return true;}
+    pop(l?'#dEle':'#dEu','−'+L.esgotou,l?'m':'d');
+    if(await confirma((l?'O Grimório dele virou':'Seu Grimório virou')+' ('+L.voltas+'ª volta): '+(l?'ele perde ':'você perde ')+L.esgotou+' de vida. Na próxima volta: −'+danoVolta(L)+'.',fora,()=>{L.esgotou=0;}))return true;}
   return vidaZerou();}
 // aviso: Grimório com menos de 5 cartas (uma vez por volta), dizendo quanto de vida vai custar quando acabar
 async function avisaGrimorio(fora){for(const l of [0,1]){const L=S.L[l];if(L.deck.length>=5||L.avisado||!L.cem.length)continue;L.avisado=true;
-    diz((l?'O Grimório dele':'Seu Grimório')+' tem só '+L.deck.length+(L.deck.length===1?' carta':' cartas')+': quando acabar, '+(l?'ele perde ':'você perde ')+danoVolta(L)+' de vida');pop(l?'#dEle':'#dEu','Grimório: '+L.deck.length,'m');await pausa(1800);if(fora())return true;}return false;}
+    pop(l?'#dEle':'#dEu','Grimório: '+L.deck.length,'m');
+    if(await confirma((l?'Atenção: o Grimório dele':'Atenção: seu Grimório')+' tem só '+L.deck.length+(L.deck.length===1?' carta':' cartas')+'. Quando acabar, '+(l?'ele perde ':'você perde ')+danoVolta(L)+' de vida.',fora))return true;}return false;}
+// mensagem que espera o toque em Entendi (não passa sozinha); devolve true se a tela saiu
+async function confirma(txt,fora,antes){if(antes)antes();for(;;){diz(txt,[{txt:'Entendi',pri:true,ico:'check'}]);const r=await espera();if(fora())return true;if(r==='b0')return false;}}
 // vida zerada (com a aposta que ainda está na mesa) acaba a partida na hora
 function vidaZerou(){const m=S.L.findIndex(L=>L.pag+L.aposta<=0);if(m<0)return false;fimPartida(m===1);return true;}
 // rodada de aposta: quem ataca fala primeiro; se passar, o outro pode aumentar. Quem recebe um aumento pode pagar, correr ou pagar e aumentar +2.
