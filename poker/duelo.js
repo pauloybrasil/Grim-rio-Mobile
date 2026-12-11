@@ -8,7 +8,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d22-planetas-por-naipe',ANTERIOR={nome:'d21-revisao-dos-poderes',link:'duelo-d21.html'};
+const VERSAO='d23-naipe-da-lore',ANTERIOR={nome:'d22-planetas-por-naipe',link:'duelo-d22.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
@@ -565,27 +565,33 @@ function verPlaneta(l){const L=S.L[l],ps=planetasDe(L),ex=pl=>({ossario:()=>'Já
     return '<h3 style="font-size:16px;color:var(--gold2);margin-top:10px">'+esc(p.nome)+' · '+esc(p.povo)+(pl===L.pl&&ps.length>1?' · principal':'')+'</h3><p class="cnota">Mágicas e poder nas cartas de '+esc(nai)+(pl!==L.pl?'. Poderes da mesa inteira só valem no principal.':'')+'</p>'+fichaPlaneta(pl,e?'<div>'+U.ico('info')+'<span>'+esc(e())+'</span></div>':'');};
   U.folha('<p class="cnota">'+(l?'planetas do adversário':'os seus planetas')+'</p>'+ps.map(bloco).join(''));}
 // folha de abertura: quantos planetas (1, 2 ou 4: a complexidade), a escolha deles e as regras deste rascunho.
-// Com 2: o 1º fica com Copas e Ouros (principal) e o 2º com Espadas e Paus. Com 4: um por naipe, na ordem Copas, Ouros, Espadas, Paus; o 1º é o principal.
-const NAIPES_DO=n=>n===1?[['C','O','E','P']]:n===2?[['C','O'],['E','P']]:[['C'],['O'],['E'],['P']];
-function montaPls(esc,n){const pls=[];NAIPES_DO(n).forEach((g,i)=>g.forEach(s=>{pls[NIX[s]]=esc[i];}));return pls;}
+// Cada planeta fica com o naipe que tem na lore (dados.js). Com 2 ou 4, só um planeta por naipe;
+// os naipes sem planeta escolhido ficam com o principal (o primeiro escolhido).
+const NAIPE_PL=pl=>(D.PL&&D.PL[pl]&&D.PL[pl].naipe)||'C';
+function montaPls(esc,n){if(n===1||esc.length===1)return[esc[0],esc[0],esc[0],esc[0]];const pls=[esc[0],esc[0],esc[0],esc[0]];esc.forEach(p=>{pls[NIX[NAIPE_PL(p)]]=p;});return pls;}
+// adversário: planetas sorteados, um por naipe diferente, sem repetir os seus
+function sorteiaPls(n,evita){const pool=P.embaralha(ORDEM_PL.filter(p=>!evita.includes(p)),Math.random),r=[];
+  for(const p of pool){if(r.length>=n)break;if(n>1&&r.some(x=>NAIPE_PL(x)===NAIPE_PL(p)))continue;r.push(p);}
+  if(n===4&&r.length<4){for(const p of P.embaralha(ORDEM_PL.slice(),Math.random)){if(r.length>=4)break;if(!r.some(x=>NAIPE_PL(x)===NAIPE_PL(p)))r.push(p);}}
+  return r;}
 function abertura(){let modo=+(localStorage.getItem('pkg_duelo_modo')||1)||1;if(![1,2,4].includes(modo))modo=1;let esc=[S.L[0].pl];
   const cx=U.folha('<h3 style="font-size:17px;color:var(--gold2)">Duelo · rascunho</h3>'+linhaVersao()+
     '<div class="modos">'+[1,2,4].map(n=>'<button class="bt'+(n===modo?' pri':'')+'" data-modo="'+n+'">'+n+(n>1?' planetas':' planeta')+'</button>').join('')+'</div><p class="cnota" id="mNota"></p><div class="pls">'+
-    ORDEM_PL.map(pl=>'<button class="plb" data-pl="'+pl+'"><b>'+PLANETAS[pl].nome+'</b><span>'+esc_(PLANETAS[pl].lema)+'</span><em></em></button>').join('')+'</div><div id="plFicha"></div>'+
+    ORDEM_PL.slice().sort((a,b)=>NIX[NAIPE_PL(a)]-NIX[NAIPE_PL(b)]).map(pl=>'<button class="plb" data-pl="'+pl+'"><b>'+PLANETAS[pl].nome+'<small class="nplb n'+NAIPE_PL(pl)+'">'+NOMES_N[NAIPE_PL(pl)]+'</small></b><span>'+esc_(PLANETAS[pl].lema)+'</span><em></em></button>').join('')+'</div><div id="plFicha"></div>'+
     '<button class="nreg" data-n="regras">'+U.ico('info')+'<span>Como funciona este rascunho</span></button><div id="nReg" hidden>'+textoRegras()+'</div><div class="fbts"><button class="bt pri" data-n="jogar">'+U.ico('jogar')+'Jogar</button></div>',{fixa:true});
   const pinta=()=>{esc=esc.slice(0,modo);cx.querySelectorAll('.plb').forEach(b=>{const i=esc.indexOf(b.dataset.pl);b.classList.toggle('on',i>=0);
-      q('em',b).textContent=i<0?'':modo===1?'':NAIPES_DO(modo)[i].map(s=>NOMES_N[s]).join(' e ')+(i===0?' · principal':'');});
+      q('em',b).textContent=i<0||modo===1?'':(i===0?'principal'+(modo===2||esc.length<modo?' · e os naipes sem planeta':''):'só '+NOMES_N[NAIPE_PL(b.dataset.pl)]);});
     cx.querySelectorAll('[data-modo]').forEach(b=>b.classList.toggle('pri',+b.dataset.modo===modo));
-    q('#mNota',cx).textContent=modo===1?'Um planeta para todas as cartas. Toque de novo no escolhido para ver as mágicas.':'Escolha '+modo+' planetas, na ordem ('+esc.length+' de '+modo+'). O primeiro é o principal. Cada naipe usa as mágicas e o poder do seu planeta.';
+    q('#mNota',cx).textContent=modo===1?'Um planeta para todas as cartas. Toque de novo no escolhido para ver as mágicas.':(modo===4?'Escolha um planeta de cada naipe':'Escolha 2 planetas de naipes diferentes')+' ('+esc.length+' de '+modo+'). Cada planeta fica com o naipe dele na lore; o primeiro é o principal.';
     const j=q('[data-n="jogar"]',cx);j.disabled=esc.length<modo;};
   pinta();
   cx.onclick=e=>{const m=e.target.closest('[data-modo]');if(m){modo=+m.dataset.modo;try{localStorage.setItem('pkg_duelo_modo',modo);}catch(_){}pinta();return;}
     const b=e.target.closest('[data-pl]');if(b){const pl=b.dataset.pl,f=q('#plFicha',cx);
       if(modo===1){f.innerHTML=esc[0]===pl&&!f.innerHTML?fichaPlaneta(pl):'';esc=[pl];}
-      else{const i=esc.indexOf(pl);if(i>=0){if(f.dataset.pl===pl&&f.innerHTML){esc.splice(i,1);f.innerHTML='';}else{f.innerHTML=fichaPlaneta(pl);f.dataset.pl=pl;}}else if(esc.length<modo)esc.push(pl);else{esc[modo-1]=pl;}}
+      else{const i=esc.indexOf(pl);if(i>=0){if(f.dataset.pl===pl&&f.innerHTML){esc.splice(i,1);f.innerHTML='';}else{f.innerHTML=fichaPlaneta(pl);f.dataset.pl=pl;}}else{const k=esc.findIndex(p=>NAIPE_PL(p)===NAIPE_PL(pl));if(k>=0)esc[k]=pl;else if(esc.length<modo)esc.push(pl);else esc[modo-1]=pl;}}
       pinta();return;}
     if(e.target.closest('[data-n="regras"]')){const r=q('#nReg',cx);r.hidden=!r.hidden;return;}
-    if(e.target.closest('[data-n="jogar"]')){if(esc.length<modo)return;U.fechaFolha();const outros=P.embaralha(ORDEM_PL.filter(p=>!esc.includes(p)),Math.random).slice(0,modo);
+    if(e.target.closest('[data-n="jogar"]')){if(esc.length<modo)return;U.fechaFolha();const outros=sorteiaPls(modo,esc);
       nova(esc[0],outros[0],montaPls(esc,modo),montaPls(outros,modo));}};}
 const esc_=t=>esc(t);
 function regras(){nota.estado=retrato();
