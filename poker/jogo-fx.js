@@ -69,7 +69,8 @@ function enfeita(S){const mao=qa('#dMao .dmc'),n=mao.length,passo=Math.min(3.4,2
   if(!tab){tab=document.createElement('div');tab.className='tab';tab.innerHTML='<div class="tabp"><i class="tabr"></i><i class="tabl"></i><u class="tabc a"></u><u class="tabc b"></u><u class="tabc c"></u><u class="tabc d"></u></div>';tela.insertBefore(tab,tela.firstChild);}
   const a=cs[0].getBoundingClientRect(),b=cs[1].getBoundingClientRect(),t=tela.getBoundingClientRect();
   tab.style.top=(a.top-t.top-8)+'px';tab.style.height=(b.bottom-a.top+16)+'px';
-  if(S&&G.PKD){tab.style.setProperty('--ca',NAIPE_COR[G.PKD.PL[S.L[1].pl].naipe]);tab.style.setProperty('--cb',NAIPE_COR[G.PKD.PL[S.L[0].pl].naipe]);}}
+  if(S&&G.PKD){tab.style.setProperty('--ca',NAIPE_COR[G.PKD.PL[S.L[1].pl].naipe]);tab.style.setProperty('--cb',NAIPE_COR[G.PKD.PL[S.L[0].pl].naipe]);}
+  if(S&&G.PKJ&&G.PKJ.tema){const T=G.PKJ.tema(S);if(tab.dataset.tema!==T.id){tab.dataset.tema=T.id;const p=tab.firstChild;p.className='tabp tp-'+T.p;p.style.setProperty('--t1',T.t1);p.style.setProperty('--t2',T.t2);p.style.setProperty('--t3',T.t3);p.style.setProperty('--tm',T.m);p.style.setProperty('--te',T.e);}}}
 
 // ---------- retrato do estado, para comparar ----------
 function tira(S,ui){return{S,t:S.t,fase:ui.fase,nsel:(ui.sel||[]).length,L:S.L.map(L=>({mao:L.mao.map(c=>c.id),deck:L.deck.length,cem:L.cem.length,vida:L.pag+L.aposta,ap:L.aposta,moe:L.moedas||0,esp:L.esporos||0,mod:L.modulos||0,cv:(L.conves||[]).length,ataca:L.ataca,voltas:L.voltas||0,

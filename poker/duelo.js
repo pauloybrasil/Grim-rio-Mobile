@@ -673,7 +673,7 @@ function abertura(){let modo=1;let esc=[S.L[0].pl];
     if(e.target.closest('[data-n="jogar"]')){if(esc.length<modo)return;U.fechaFolha();const outros=sorteiaPls(modo,esc);
       nova(esc[0],outros[0],montaPls(esc,modo),montaPls(outros,modo));}};}
 const esc_=t=>esc(t);
-function regras(){if(G.PKJ){U.folha('<h3 style="font-size:17px;color:var(--gold2)">Como se joga</h3>'+textoRegras());return;}nota.estado=retrato();
+function regras(){if(G.PKJ){G.PKJ.regras();return;}nota.estado=retrato();
   const cx=U.folha('<h3 style="font-size:17px;color:var(--gold2)">Observações</h3>'+linhaVersao()+
     '<textarea class="ntxt" id="nTxt" placeholder="O que mudar? Escreva aqui."></textarea>'+
     '<div class="nanx"><span class="dchip">'+U.ico('olho')+'tela anexada · turno '+nota.estado.t+' · '+(FASES[nota.estado.fase]||'início')+'</span><label class="bt nup">'+U.ico('mais')+'<span>Imagem</span><input type="file" accept="image/*" multiple hidden></label></div>'+

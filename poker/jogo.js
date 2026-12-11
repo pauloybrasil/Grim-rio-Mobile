@@ -2,15 +2,16 @@
 // A mesa e as regras são as do Duelo (jogo-duelo.js); este arquivo cuida das telas em volta.
 (function(G){
 'use strict';
-const VERSAO='j1-estreia';
+const VERSAO='j2-colecao';
 const U=G.PKU,D=G.PKD,Sm=G.PKS,q=U.q,esc=U.esc,qa=(s,r)=>[...(r||document).querySelectorAll(s)];
 const FX=()=>G.PKFX;
-let API=null,ctx=null;
+let API=null,ctx=null,vistas={},dica=null,ultimo=null;
+const RAPIDO=/[?&]rapido=1/.test(location.search);
 const NAIPE_NOME={C:'Copas',O:'Ouros',E:'Espadas',P:'Paus'},NAIPE_COR={C:'#e5484d',O:'#e8b84a',E:'#4da3ff',P:'#4fd18b'};
 
 // ---------- progresso no aparelho ----------
 const CHAVE='pkg_jogo_v1';
-function carrega(){const n={pl:'brasao',hist:0,vit:0,der:0,vol:{mus:.45,sfx:.8},intro:false};try{const s=JSON.parse(localStorage.getItem(CHAVE)||'null');if(s)Object.assign(n,s);}catch(e){}return n;}
+function carrega(){const n={pl:'brasao',hist:0,vit:0,der:0,vol:{mus:.45,sfx:.8},intro:false,plv:{},tut:false,tutPerg:false,tema:'adv'};try{const s=JSON.parse(localStorage.getItem(CHAVE)||'null');if(s)Object.assign(n,s);}catch(e){}return n;}
 const SV=carrega();
 const grava=()=>{try{localStorage.setItem(CHAVE,JSON.stringify(SV));}catch(e){}};
 
@@ -47,11 +48,11 @@ function menu(){ctx=null;const ord=ordemAnel(),N=ord.length;
   const t=U.tela('menu',
    '<canvas class="jgal"></canvas>'+
    '<header class="jtit"><small>Poker do</small><h1>Grimório</h1><em>Duelo</em></header>'+
-   '<div class="jring" id="jRing">'+ord.map(pl=>'<button class="jpc" data-pl="'+pl+'" style="--nc:'+NAIPE_COR[D.PL[pl].naipe]+'"><img src="'+U.art.planeta(pl,240)+'" alt="" draggable="false"><b>'+esc(API.PLANETAS[pl].nome)+'</b><i></i></button>').join('')+'</div>'+
+   '<div class="jring" id="jRing">'+ord.map(pl=>'<button class="jpc" data-pl="'+pl+'" style="--nc:'+NAIPE_COR[D.PL[pl].naipe]+'"><img src="'+U.art.planeta(pl,240)+'" alt="" draggable="false"><b>'+esc(API.PLANETAS[pl].nome)+'</b><i></i><u>'+U.ico('cartas')+'</u></button>').join('')+'</div>'+
    '<div class="jsel" id="jSel"></div>'+
    '<div class="jmodos"><button class="jmb h" data-m="hist"><span class="jmi">'+U.ico('livro')+'</span><b>História</b><small id="jHn"></small><i></i></button>'+
      '<button class="jmb l" data-m="livre"><span class="jmi">'+U.ico('espada')+'</span><b>Jogo Livre</b><small>'+SV.vit+' vitórias</small><i></i></button></div>'+
-   '<div class="jrod"><button class="bt ico" data-m="som">'+U.ico('som')+'</button><button class="bt ico" data-m="regras">'+U.ico('info')+'</button><span>'+VERSAO+'</span></div>',
+   '<div class="jrod"><button class="bt ico" data-m="rank">'+U.ico('trofeu')+'</button><button class="bt ico" data-m="tut">'+U.ico('aula')+'</button><button class="bt ico" data-m="tema">'+U.ico('pincel')+'</button><button class="bt ico" data-m="regras">'+U.ico('info')+'</button><button class="bt ico" data-m="som">'+U.ico('som')+'</button><span>'+VERSAO+'</span></div>',
    {cls:'jm',fundo:'',mus:'menu'});
   galaxia(q('.jgal',t));q('#jHn',t).textContent=Math.min(SV.hist,16)+' de 16 páginas';
   const ring=q('#jRing',t),cs=qa('.jpc',ring);let pos=Math.max(0,ord.indexOf(SV.pl)),alvo=pos,raf=0,escolhido='';
@@ -68,12 +69,13 @@ function menu(){ctx=null;const ord=ordemAnel(),N=ord.length;
   ring.addEventListener('pointerdown',e=>{preso=true;mexeu=false;x0=e.clientX;p0=pos;cancelAnimationFrame(raf);});
   G.addEventListener('pointermove',e=>{if(!preso||!ring.isConnected)return;const dx=e.clientX-x0;if(Math.abs(dx)>6)mexeu=true;if(mexeu){pos=p0-dx/70;poe();}});
   const solta=e=>{if(!preso||!ring.isConnected)return;preso=false;
-    if(!mexeu){const b=e.target.closest&&e.target.closest('.jpc');if(b){const i=cs.indexOf(b);let d=i-pos;d=((d%N)+N+N/2)%N-N/2;alvo=Math.round(pos+d);}}else alvo=Math.round(pos);ficha();anda();};
+    if(!mexeu){const b=e.target.closest&&e.target.closest('.jpc');if(b){const i=cs.indexOf(b);let d=i-pos;d=((d%N)+N+N/2)%N-N/2;if(Math.abs(d)<.5&&Math.abs(alvo-pos)<.05){colecao(ord[mod(alvo)]);return;}alvo=Math.round(pos+d);}}else alvo=Math.round(pos);ficha();anda();};
   G.addEventListener('pointerup',solta);G.addEventListener('pointercancel',solta);
   t.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
-    if(m==='hist')historia();else if(m==='livre')livre();else if(m==='regras')U.folha('<h3 class="jft">Como se joga</h3>'+API.textoRegras());
-    else if(m==='planeta')U.folha('<h3 class="jft">'+esc(API.PLANETAS[SV.pl].nome)+' · '+esc(API.PLANETAS[SV.pl].povo)+'</h3>'+API.fichaPlaneta(SV.pl));
-    else if(m==='som')som();});}
+    if(m==='hist')historia();else if(m==='livre')livre();else if(m==='regras')regras();else if(m==='rank')ranking();else if(m==='tut')tutorial();else if(m==='tema')temas();
+    else if(m==='planeta')colecao(SV.pl);
+    else if(m==='som')som();});
+  if(!SV.tut&&!SV.tutPerg&&!RAPIDO){SV.tutPerg=true;grava();const cx=U.folha('<h3 class="jft">Primeira vez?</h3><p class="jpro">O tutorial é um duelo curto, com as dicas aparecendo na hora.</p><div class="fbts"><button class="bt" data-n="nao">Agora não</button><button class="bt pri" data-n="sim">'+U.ico('aula')+'Tutorial</button></div>');cx.onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;U.fechaFolha();if(b.dataset.n==='sim')tutorial();};}}
 
 function som(){const linha=(k,nome)=>'<label class="jvol"><span>'+nome+'</span><input type="range" min="0" max="1" step="0.05" value="'+SV.vol[k]+'" data-v="'+k+'"></label>';
   const cx=U.folha('<h3 class="jft">Som</h3>'+linha('mus','Música')+linha('sfx','Efeitos'));
@@ -106,32 +108,126 @@ function historia(){const feitas=Math.min(SV.hist,TRILHA.length);
     cx.onclick=ev=>{if(ev.target.closest('[data-n="pod"]')){const r=q('#jPod',cx);r.hidden=!r.hidden;return;}if(ev.target.closest('[data-n="vai"]')){U.fechaFolha();duelar({modo:'hist',plB:n.pl,vida:n.vida,chefe:n.chefe,i});}};});
   if(!SV.intro){SV.intro=true;grava();U.folha('<h3 class="jft">A Jornada</h3><p class="jpro">'+esc(PROLOGO)+'</p><div class="fbts"><button class="bt pri" data-n="ok">Começar</button></div>').onclick=e=>{if(e.target.closest('[data-n="ok"]'))U.fechaFolha();};}}
 
+
+// ---------- como se joga: fichas que abrem ao toque ----------
+function regras(){const K=API.K,it=(ico,t,x)=>'<details class="jrg"><summary><span>'+U.ico(ico)+'</span><b>'+t+'</b>'+U.ico('voltar','jrs')+'</summary><p>'+x+'</p></details>';
+  U.folha('<h3 class="jft">Como se joga</h3><div class="jrgs">'+
+   it('cartas','Vida e mão','Os dois jogam igual: '+K.pag+' de vida e 8 cartas na mão, que completa todo turno. Figuras (A, J, Q, K) valem 10.')+
+   it('espada','Ataque e defesa','A cada turno um ataca e o outro defende, revezando. Quem ataca aposta '+K.larga.ataca+' e abre as cartas primeiro; quem defende aposta '+K.larga.defende+'.')+
+   it('olho','Embate','As cartas são baixadas viradas, na ordem que você escolher, até 5. São 5 rodadas: em cada uma abre uma carta de cada lado, vem a mágica e depois a aposta.')+
+   it('aposta','Aposta','Os pontos só decidem quem vence. Na aposta dá para pagar, correr ou pagar e aumentar +'+K.reaumento+'.')+
+   it('trofeu','Quem vence','Quem perde o embate perde a aposta inteira. Quem vence recebe a sua de volta e ganha a vida que o outro perdeu.')+
+   it('correr','Correr','Correr custa só o que você já apostou, mais os efeitos de quem vence.')+
+   it('trocar','Troca','Uma por turno, até '+K.trocaMax+' cartas, sem custo.')+
+   it('estrela','Mágicas','Figuras vão para o centro (até '+K.centro+', uma por turno). A Dama pode ser usada desde o começo do turno; Ás e Valete, durante a revelação; o Rei vale a partir do turno seguinte, e só um por lado.')+
+   it('planeta','Planetas','Cada planeta tem um poder e muda o efeito das 4 mágicas. Na mesa, toque no nome do planeta para ver.')+
+   it('baralho','Grimório e cemitério','O Grimório é o seu baralho; o cemitério guarda os descartes. Quando o Grimório acaba, o cemitério volta e você perde vida: 5, depois 10, depois 15.')+'</div>');}
+
+// ---------- coleção do planeta ----------
+const LETRAS=[[14,'A','Ás','#ff7a3d'],[11,'J','Valete','#6fb0ff'],[12,'Q','Dama','#ee6bff'],[13,'K','Rei','#ffd76a']];
+function colecao(pl){const p=API.PLANETAS[pl],d=D.PL[pl],s=d.naipe,ord=ordemAnel(),i=ord.indexOf(pl),pele=U.pele(pl),idx=TRILHA.findIndex(n=>n.pl===pl),pag=idx>=0&&idx<SV.hist;
+  const t=U.tela('colecao','<div class="topo"><button class="bt ico" data-c="volta">'+U.ico('voltar')+'</button><h2>Coleção<small>'+(i+1)+' de 16</small></h2><button class="bt ico" data-c="prox">'+U.ico('jogar','jdir')+'</button></div>'+
+   '<div class="rol jcol" style="--nc:'+NAIPE_COR[s]+'">'+
+   '<div class="jch"><div class="jca"><img src="'+U.art.planeta(pl,420)+'" alt=""><i></i></div><div class="jci"><h2>'+esc(p.nome)+'</h2><p><span class="jnp" style="--nc:'+NAIPE_COR[s]+'">'+U.np(s)+NAIPE_NOME[s]+'</span><span>'+esc(p.povo)+'</span></p><q>'+esc(p.lema)+'</q>'+
+     '<div class="jcs"><span>'+U.ico('trofeu')+'<b>'+(SV.plv[pl]||0)+'</b>vitórias</span><span class="'+(pag?'on':'')+'">'+U.ico('livro')+'<b>'+(pag?'1':'0')+'</b>página</span></div></div></div>'+
+   '<div class="jsec">'+U.ico('planeta')+'<b>Poder</b></div><div class="jpod">'+esc(p.poder)+'</div>'+
+   '<div class="jsec">'+U.ico('estrela')+'<b>Mágicas</b></div><div class="jmgs">'+LETRAS.map(L=>'<button class="jmg" data-n="'+L[0]+'" style="--mc:'+L[3]+'"><img src="'+U.art.rel(d.cp+'-'+L[1],220,330)+'" alt="" loading="lazy" onerror="this.remove()"><b>'+L[1]+'</b><span>'+esc(p[L[0]].split(':')[0])+'</span></button>').join('')+'</div><div class="jmt" id="jMt"></div>'+
+   '<div class="jsec">'+U.ico('cartas')+'<b>Cartas</b></div><div class="jcts">'+[14,13,12,11,10,9,8,7,6,5,4,3,2].map(n=>'<button class="jct" data-k="'+n+'">'+U.carta({id:s+n,s,n},{pele})+'</button>').join('')+'</div>'+
+   '<div class="fbts jcb"><button class="bt pri" data-c="usar">'+U.ico('check')+'Jogar com '+esc(p.nome)+'</button></div></div>',{cls:'jh',fundo:'',mus:'menu'});
+  const mostra=n=>{const L=LETRAS.find(z=>z[0]===n);qa('.jmg',t).forEach(b=>b.classList.toggle('on',+b.dataset.n===n));q('#jMt',t).innerHTML='<b style="color:'+L[3]+'">'+L[2]+' · '+esc(p[n].split(':')[0])+'</b><p>'+esc(p[n].split(':').slice(1).join(':').trim())+'</p>';};mostra(14);
+  t.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c){const a=c.dataset.c;if(a==='volta')menu();else if(a==='prox')colecao(ord[(i+1)%16]);else{SV.pl=pl;grava();menu();}return;}
+    const m=e.target.closest('.jmg');if(m){mostra(+m.dataset.n);try{Sm.sfx('escolhe',.5);}catch(er){}return;}
+    const k=e.target.closest('.jct');if(k){const n=+k.dataset.k;U.folha('<div class="jzoom">'+U.carta({id:s+n,s,n},{pele})+'</div><p class="jzt">'+esc(D.nomeCarta(n)+' de '+NAIPE_NOME[s])+'</p>');try{Sm.sfx('vira',.6);}catch(er){}}});}
+
+// ---------- temas de tabuleiro: um por planeta ----------
+const TEMAS={
+ verdelia:{t1:'#2f6b3a',t2:'#17401f',t3:'#0a2110',m:'#b9d98a',e:'#2c4a16',p:'folhas'},pelagia:{t1:'#1f6f8a',t2:'#0e4257',t3:'#06222e',m:'#9fe3f0',e:'#164152',p:'ondas'},
+ micora:{t1:'#5a3f7a',t2:'#2f2147',t3:'#150e24',m:'#b6f08a',e:'#2f2147',p:'esporos'},aurea:{t1:'#8a7a3a',t2:'#4d4420',t3:'#231f0e',m:'#fff3c4',e:'#6b5a1e',p:'raios'},
+ mercantia:{t1:'#7a5a1f',t2:'#4a3410',t3:'#211705',m:'#ffd76a',e:'#5a3d0c',p:'losangos'},arcania:{t1:'#3a3f9a',t2:'#1f2260',t3:'#0c0e2e',m:'#c9a6ff',e:'#262a6b',p:'esporos'},
+ nexo:{t1:'#1f5a5e',t2:'#0f3336',t3:'#061a1c',m:'#5ff0ea',e:'#123d40',p:'grade'},dracaria:{t1:'#8a3a1f',t2:'#4f1f10',t3:'#260d06',m:'#ffb26a',e:'#5a2410',p:'escamas'},
+ brasao:{t1:'#5a6472',t2:'#30363f',t3:'#15191e',m:'#dfe6ee',e:'#3a424d',p:'pedra'},terrania:{t1:'#4a5a3a',t2:'#2a3420',t3:'#12180d',m:'#c8d2a8',e:'#2f3a22',p:'grade'},
+ saharion:{t1:'#a07a3a',t2:'#5e451d',t3:'#2b1f0b',m:'#f3d9a0',e:'#6b4f1e',p:'dunas'},feralia:{t1:'#7a5a2a',t2:'#463214',t3:'#201608',m:'#f0c27a',e:'#4f3a16',p:'escamas'},
+ ossario:{t1:'#3f4a44',t2:'#222a26',t3:'#0e1311',m:'#9fe6c0',e:'#26302b',p:'pedra'},infernia:{t1:'#8a1f1f',t2:'#4d0f0f',t3:'#240606',m:'#ff8a5c',e:'#5a1010',p:'brasas'},
+ corsaria:{t1:'#2a4a6a',t2:'#16293d',t3:'#0a131d',m:'#9fc6ea',e:'#1c3550',p:'ondas'},ignea:{t1:'#6a3a1a',t2:'#3a1f0d',t3:'#1a0d05',m:'#ff9d3c',e:'#4a2610',p:'brasas'}};
+const estiloTema=k=>{const T=TEMAS[k];return '--t1:'+T.t1+';--t2:'+T.t2+';--t3:'+T.t3+';--tm:'+T.m+';--te:'+T.e;};
+function temas(){const ord=ordemAnel(),op=(k,nome,sub)=>'<button class="jtm'+(SV.tema===k?' on':'')+'" data-t="'+k+'">'+sub+'<b>'+nome+'</b></button>';
+  const mini=k=>'<span class="jtmb tp-'+TEMAS[k].p+'" style="'+estiloTema(k)+'"><i></i></span>';
+  const cx=U.folha('<h3 class="jft">Tabuleiro</h3><div class="jtms">'+op('adv','Do adversário','<span class="jtmb auto">'+U.ico('espada')+'</span>')+op('meu','Do meu planeta','<span class="jtmb auto">'+U.ico('planeta')+'</span>')+ord.map(pl=>op(pl,esc(API.PLANETAS[pl].nome),mini(pl))).join('')+'</div>');
+  cx.onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;SV.tema=b.dataset.t;grava();qa('.jtm',cx).forEach(x=>x.classList.toggle('on',x===b));try{Sm.sfx('escolhe',.5);}catch(er){}};}
+
+// ---------- tutorial: um duelo curto com as dicas na hora ----------
+const TIPS=[
+ {id:'vida',c:(S,ui)=>ui.fase==='largada'||ui.fase==='centro',a:'#dEu .dbar',t:'Esta é a sua vida. Quem chega a zero perde o duelo.'},
+ {id:'papel',c:(S,ui)=>ui.fase==='largada'||ui.fase==='centro',a:'#dEu .dchip.atk,#dEu .dchip.grd',t:'A cada turno um ataca e o outro defende. Quem ataca aposta 2 de vida; quem defende, 1.'},
+ {id:'centro',c:(S,ui)=>ui.fase==='centro',a:'#dMao .carta.figc',t:'Figuras (A, J, Q, K) são mágicas. Toque em uma para pôr no centro: uma por turno.'},
+ {id:'troca',c:(S,ui)=>ui.fase==='troca',a:'#dMao',t:'Troca: toque nas cartas que não servem e troque por novas. Uma vez por turno.'},
+ {id:'montar',c:(S,ui)=>ui.fase==='montar',a:'#dMao',t:'Escolha até 5 cartas para o embate, na ordem em que vão abrir. Pares, trincas e sequências valem mais.'},
+ {id:'jogadas',c:(S,ui)=>ui.fase==='montar'&&(ui.sel||[]).length>=1,a:'.dtop [data-a="combos"]',t:'Aqui ficam as jogadas e quanto vale cada uma.'},
+ {id:'revelar',c:(S,ui)=>ui.fase==='revelar',a:'#duelo .dmeio',t:'São 5 rodadas. Em cada uma abre uma carta de cada lado. O placar soma a jogada e a força das cartas.'},
+ {id:'magia',c:(S,ui)=>!!ui.magia,a:'.dct.usa',t:'Mágica acesa: toque para usar. O Ás age na hora, o Valete equipa uma carta aberta e a Dama é um feitiço.'},
+ {id:'aposta',c:(S,ui)=>ui.fase==='revelar'&&(ui.bts||[]).some(b=>/Passar|Pagar/.test(b.txt)),a:'#duelo .dbts',t:'Aposta: aumente se estiver forte ou passe. Se ele aumentar, pague ou corra. Quem corre perde só o que já apostou.'},
+ {id:'fim',c:(S,ui)=>ui.fase==='fim',a:'#dOver .painel',t:'Quem perde o embate perde a aposta. Quem vence recebe a sua de volta e ganha a vida que o outro perdeu.'},
+ {id:'pilhas',c:(S,ui)=>S.t>=2&&ui.fase==='centro',a:'#dEu [data-k="deck"]',t:'Seu Grimório e o cemitério. Toque para ver as cartas. Se o Grimório acabar, ele volta e você perde vida.'},
+ {id:'planeta',c:(S,ui)=>S.t>=2&&ui.fase==='troca',a:'#dEu .dnome',t:'Toque no nome do planeta para ver o poder e as 4 mágicas dele.'}];
+function tutorial(){duelar({modo:'tut',plA:'brasao',plB:'verdelia',vida:10});}
+function fechaDica(){if(dica){dica.remove();dica=null;}}
+function treina(){if(!ctx||ctx.modo!=='tut'||dica||RAPIDO||!ultimo||!q('#duelo'))return;const S=ultimo.S,ui=ultimo.ui;
+  const tp=TIPS.find(x=>!vistas[x.id]&&x.c(S,ui)&&q(x.a));if(!tp)return;const alvo=q(tp.a),app=q('#app'),r=alvo.getBoundingClientRect(),b=app.getBoundingClientRect();if(!r.width)return;
+  vistas[tp.id]=1;const n=Object.keys(vistas).length,em=r.top+r.height/2-b.top<b.height/2;
+  dica=document.createElement('div');dica.className='jtip';
+  dica.innerHTML='<i class="jtanel" style="left:'+(r.left-b.left-6)+'px;top:'+(r.top-b.top-6)+'px;width:'+(r.width+12)+'px;height:'+(r.height+12)+'px"></i><div class="jtb" style="'+(em?'top:'+(r.bottom-b.top+18)+'px':'bottom:'+(b.bottom-r.top+18)+'px')+'"><small>'+n+' de '+TIPS.length+'</small><p>'+esc(tp.t)+'</p><button class="bt pri">Entendi</button></div>';
+  app.appendChild(dica);try{Sm.sfx('livro',.6);}catch(e){}
+  dica.addEventListener('click',e=>{e.stopPropagation();fechaDica();setTimeout(treina,260);});}
+// o desenho da mesa e o fim do turno avisam o tutorial
+function ligaFx(){const f=FX();if(!f)return;const d0=f.desenhou,e0=f.ev;
+  f.desenhou=(S,ui)=>{d0(S,ui);ultimo={S,ui};if(ctx&&ctx.modo==='tut')setTimeout(treina,380);};
+  f.ev=(t,r)=>{e0(t,r);if(ctx&&ctx.modo==='tut'&&ultimo){ultimo={S:ultimo.S,ui:{fase:'fim'}};setTimeout(treina,700);}};}
+
+// ---------- ranking (conta Google, a mesma dos outros jogos do Grimório) ----------
+const N=G.PKN,TAB='gm_poker_duelo';
+const pontos=()=>Math.min(SV.hist,16)*100+SV.vit*20;
+let tSobe=0;
+function sobe(){clearTimeout(tSobe);tSobe=setTimeout(async()=>{const c=N&&N.cli&&N.cli(),p=N&&N.perfil&&N.perfil();if(!c||!p)return;
+  try{await c.from(TAB).upsert({id:p.id,nome:p.nome,foto:p.foto,pl:SV.pl,pontos:pontos(),hist:Math.min(SV.hist,16),vit:SV.vit,der:SV.der,atualizado:new Date().toISOString()});}catch(e){}},1500);}
+function ligaRede(){if(!N||!N.inicia)return;N.inicia(async(u,novo)=>{if(u&&novo){const c=N.cli();try{const {data}=await c.from(TAB).select('hist,vit,der').eq('id',u.id).maybeSingle();if(data){SV.hist=Math.max(SV.hist,data.hist||0);SV.vit=Math.max(SV.vit,data.vit||0);SV.der=Math.max(SV.der,data.der||0);grava();}}catch(e){}sobe();}if(U.atual==='ranking')ranking();});}
+async function ranking(){const p=N&&N.perfil&&N.perfil();
+  const linha=(x,i)=>'<div class="jrk'+(p&&x.id===p.id?' eu':'')+(i<3?' top t'+i:'')+'"><i>'+(i<3?U.ico('coroa'):i+1)+'</i>'+(x.foto?'<img src="'+esc(x.foto)+'" alt="" referrerpolicy="no-referrer">':'<span class="jrf">'+U.ico('pessoas')+'</span>')+'<b>'+esc(String(x.nome||'Jogador').split(' ').slice(0,2).join(' '))+'<small>'+(API.PLANETAS[x.pl]?esc(API.PLANETAS[x.pl].nome)+' · ':'')+(x.hist||0)+' páginas · '+(x.vit||0)+' vitórias</small></b><u>'+(x.pontos||0)+'</u></div>';
+  const desenha=(lista,falhou)=>{const corpo=falhou?'<p class="jfimh">Sem conexão com o servidor. Tente de novo daqui a pouco.</p>':lista==null?'<div class="centro"><div class="gira"></div></div>':lista.length?lista.map(linha).join(''):'<p class="jfimh">Ninguém no ranking ainda. Entre com a sua conta e seja o primeiro.</p>';
+    const t=U.tela('ranking','<div class="topo"><button class="bt ico" data-r="volta">'+U.ico('voltar')+'</button><h2>Ranking<small>100 por página · 20 por vitória</small></h2><span class="vz"></span></div><div class="rol jrks">'+
+      '<div class="jrme"><span>'+U.ico('trofeu')+'</span><b>'+pontos()+'<small>seus pontos</small></b>'+(p?'<button class="bt" data-r="sai">'+U.ico('sair')+esc(p.nome.split(' ')[0])+'</button>':'<button class="bt pri" data-r="entra">Entrar com Google</button>')+'</div>'+(p?'':'<p class="cnota" style="text-align:center">Entre para aparecer no ranking e guardar o progresso.</p>')+corpo+'</div>',{cls:'jh',fundo:'',mus:'menu'});
+    t.onclick=async e=>{const b=e.target.closest('[data-r]');if(!b)return;const a=b.dataset.r;if(a==='volta')menu();else if(a==='entra'){const m=await N.entrar();if(m)U.toast(m,3200);}else if(a==='sai'){await N.sair();ranking();}};};
+  desenha(null);let l=null;try{const c=N&&N.cli&&N.cli();if(c){const r=await c.from(TAB).select('id,nome,foto,pl,pontos,hist,vit').order('pontos',{ascending:false}).limit(50);if(!r.error)l=r.data||[];}}catch(e){}
+  if(U.atual==='ranking')desenha(l,l==null);}
+
 // ---------- entrada do duelo: os dois planetas se chocam ----------
-function duelar(c){ctx=c;const app=q('#app'),a=SV.pl,b=c.plB,v=document.createElement('div');v.className='jvs';
+function duelar(c){ctx=c;vistas={};const app=q('#app'),a=c.plA||SV.pl,b=c.plB,v=document.createElement('div');v.className='jvs';
   v.innerHTML='<div class="jva" style="--nc:'+NAIPE_COR[D.PL[b].naipe]+'"><img src="'+U.art.planeta(b,300)+'" alt=""><b>'+esc(API.PLANETAS[b].nome)+'</b></div><em>VS</em><div class="jvb" style="--nc:'+NAIPE_COR[D.PL[a].naipe]+'"><img src="'+U.art.planeta(a,300)+'" alt=""><b>'+esc(API.PLANETAS[a].nome)+'</b></div>';
   app.appendChild(v);Sm.musica(c.chefe?'chefe':'mesa');
-  const rapido=/[?&]rapido=1/.test(location.search);
+  const rapido=RAPIDO;
   setTimeout(()=>{const f=FX();if(f){const p=f.pt(q('em',v));if(p){f.anel(p.x,p.y,'#fff',10,260,.7,6);f.anel(p.x,p.y,'#ffd76a',10,180,.6,4);f.estouro(p.x,p.y,'#ffd76a',60,380);f.clarao('#ffe9a8');}}try{Sm.sfx('golpe',1,.8);Sm.sfx('total',.8);}catch(e){}},rapido?10:560);
   setTimeout(()=>{if(FX())FX().novo();API.abre(a,b);U.fundo(U.art.mesa(b),'ui/mesa.webp');q('#fundo').classList.add('esc');v.classList.add('sai');setTimeout(()=>v.remove(),420);},rapido?30:1500);}
 
 // ---------- o que o Duelo pede a este arquivo ----------
 G.PKJ={
   VERSAO,
-  pronto(api){API=api;Sm.inicia(SV.vol);menu();},
+  pronto(api){API=api;Sm.inicia(SV.vol);ligaFx();ligaRede();menu();},
+  regras(){regras();},
+  tema(S){const k=SV.tema==='adv'?S.L[1].pl:SV.tema==='meu'?S.L[0].pl:SV.tema;return Object.assign({id:k},TEMAS[k]||TEMAS.brasao);},
   ajusta(S){if(!ctx)return;if(ctx.vida)S.L[1].pag=ctx.vida;},
-  sair(){U.confirma('Sair do duelo? A partida será perdida.','Sair',()=>{API.para();if(ctx&&ctx.modo==='hist')historia();else menu();});},
-  fim(o){const c=ctx||{modo:'livre'},ganhou=o.ganhei;let extra='',bts='';
-    if(ganhou)SV.vit++;else if(!o.empate)SV.der++;
+  sair(){U.confirma('Sair do duelo? A partida será perdida.','Sair',()=>{API.para();fechaDica();if(ctx&&ctx.modo==='hist')historia();else menu();});},
+  fim(o){const c=ctx||{modo:'livre'},ganhou=o.ganhei,eu=c.plA||SV.pl;let extra='',bts='';fechaDica();
+    if(c.modo!=='tut'){if(ganhou){SV.vit++;SV.plv[eu]=(SV.plv[eu]||0)+1;}else if(!o.empate)SV.der++;}
     if(c.modo==='hist'){if(ganhou&&c.i===SV.hist)SV.hist=c.i+1;
       extra=ganhou?(SV.hist>=16&&c.i===15?'<p>A última página voltou ao livro. O Grimório está completo.</p>':'<p>Página '+(c.i+1)+' de 16 conquistada.</p>'):'<p>O guardião de '+esc(API.PLANETAS[c.plB].nome)+' continua de pé.</p>';
       bts=(ganhou?'':'<button class="bt" data-j="denovo">De novo</button>')+'<button class="bt pri" data-j="mapa">'+(ganhou?'Continuar':'Jornada')+'</button>';}
+    else if(c.modo==='tut'){SV.tut=true;extra='<p>Tutorial concluído. Agora é com você.</p>';bts='<button class="bt" data-j="menu">Menu</button><button class="bt pri" data-j="hist">'+U.ico('livro')+'História</button>';}
     else{extra='<p>'+(o.empate?'Ninguém levou a melhor.':ganhou?'A vida dele acabou no turno '+o.S.t+'.':'A sua vida acabou no turno '+o.S.t+'.')+'</p>';bts='<button class="bt" data-j="menu">Menu</button><button class="bt pri" data-j="denovo">De novo</button>';}
-    grava();
+    grava();sobe();
     const d=document.createElement('div');d.id='dOver';d.className='jfim '+(ganhou?'v':o.empate?'e':'d');
-    d.innerHTML='<div class="painel"><div class="jfr"><img src="'+U.art.planeta(ganhou?SV.pl:c.plB,240)+'" alt=""></div><h3 class="'+(ganhou?'v':'d')+'">'+(o.empate?'Empate':ganhou?'Vitória':'Derrota')+'</h3>'+extra+'<div class="bts">'+bts+'</div></div>';
+    d.innerHTML='<div class="painel"><div class="jfr"><img src="'+U.art.planeta(ganhou?eu:c.plB,240)+'" alt=""></div><h3 class="'+(ganhou?'v':'d')+'">'+(o.empate?'Empate':ganhou?'Vitória':'Derrota')+'</h3>'+extra+'<div class="bts">'+bts+'</div></div>';
     q('#duelo').appendChild(d);Sm.musica(ganhou?'vitoria':'derrota');
     const f=FX();if(f){if(ganhou){f.confete(['#ffe08a','#fff3c4','#e8b84a','#6fd6ff','#ee6bff'],120);setTimeout(()=>f.confete(['#ffe08a','#fff','#4fd18b'],80),500);}else if(!o.empate){f.clarao('#c01f2e');f.treme(true);}}
     d.addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;e.stopPropagation();const j=b.dataset.j;API.para();
-      if(j==='mapa')historia();else if(j==='menu')menu();else duelar(c.sorteio?Object.assign({},c,{plB:(l=>l[Math.floor(Math.random()*l.length)])(API.ORDEM_PL.filter(p=>p!==SV.pl))}):c);});}
+      if(j==='mapa'||j==='hist')historia();else if(j==='menu')menu();else duelar(c.sorteio?Object.assign({},c,{plB:(l=>l[Math.floor(Math.random()*l.length)])(API.ORDEM_PL.filter(p=>p!==SV.pl))}):c);});}
 };
 })(window);
