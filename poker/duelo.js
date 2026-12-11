@@ -8,7 +8,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d26-dracaria',ANTERIOR={nome:'d25-valetes-e-nexo',link:'duelo-d25.html'};
+const VERSAO='d27-feralia',ANTERIOR={nome:'d26-dracaria',link:'duelo-d26.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
@@ -55,10 +55,13 @@ const PLANETAS={
   dracaria:{nome:'Dracária',povo:'Dragões',lema:'O dragão luta sozinho.',poder:'Solitário: quanto menos cartas no embate, mais forte: +12 com 1 carta, +8 com 2, +4 com 3.',
     14:'Bola de Fogo: a carta aberta mais forte dele perde metade da força. Outra Bola de Fogo no mesmo turno queima a próxima mais forte.',11:'Coração de Dragão: a carta equipada passa a valer 20.',
     12:'Sete Cabeças: neste turno, cada carta a menos que você tiver no embate, em relação às cartas abertas dele, dá +5.',13:'Dragão Ancestral: o bônus do Solitário dobra, enquanto o Rei estiver no campo.'},
+  feralia:{nome:'Ferália',povo:'Animais',lema:'A força está na mistura das espécies.',poder:'Matilha Variada: +2 por naipe diferente entre as suas cartas no embate (até +8).',
+    14:'Bote: a carta aberta mais fraca dele sai do embate.',11:'Presa do Primeiro Lobo: a carta equipada ganha +3 por carta sua de naipe diferente do dela.',
+    12:'Quimera: neste turno, cada carta sua conta como de um naipe diferente (Matilha: +2 por carta; Valete: +3 por cada outra carta).',13:'Totem: o bônus da Matilha Variada dobra, enquanto o Rei estiver no campo.'},
   arcania:{nome:'Arcânia',povo:'Magos',lema:'Saber é poder; mão cheia é força.',poder:'Começa com 6 cartas na mão. No começo do turno, antes de comprar, vê as 3 cartas do topo do Grimório e manda as que quiser para o fundo.',
     14:'Explosão Arcana: descarte cartas da mão; cada uma dá +3 pontos.',11:'Espelho Arcano: a carta equipada conta duas vezes na jogada (faz par com ela mesma; uma dupla vira trinca). A força soma uma vez.',
     12:'Conjuração: neste turno você pode pôr quantas mágicas quiser no centro.',13:'A sua mão cresce 1 carta a cada turno (até '+K.maoTeto+'), enquanto o Rei estiver no campo.'}};
-const ORDEM_PL=['brasao','ossario','mercantia','infernia','corsaria','terrania','verdelia','pelagia','saharion','ignea','arcania','nexo','dracaria'];
+const ORDEM_PL=['brasao','ossario','mercantia','infernia','corsaria','terrania','verdelia','pelagia','saharion','ignea','arcania','nexo','dracaria','feralia'];
 const INF_J=[[1,2],[3,3],[6,4],[10,5]];   // Valete de Inférnia: [vida paga, multiplica]
 // Damas que podem ser usadas do começo do turno até a batalha (as outras, depois de baixar as cartas)
 const DAMA_CEDO=['mercantia','corsaria','pelagia','arcania','nexo'];
@@ -78,7 +81,7 @@ const VIDA0=pl=>pl==='verdelia'?15:K.pag;
 // pls: o planeta de cada naipe [Copas, Ouros, Espadas, Paus]; o principal é o de Copas (1, 2 ou 4 planetas)
 function novoLado(nome,pl,rnd,pls){pls=pls&&pls.length===4?pls:[pl,pl,pl,pl];return{nome,pl,pls,pag:VIDA0(pl),deck:P.embaralha(P.baralho(1),rnd),cem:[],passou:0,trocadas:0,mao:[],centro:[],mesa:[],extra:0,largou:false,aposta:0,t:1,adv:null,
   maoMax:pl==='arcania'?6:K.mao,conves:[],espia:[],ataca:false,investida:false,moedas:0,liquida:false,semAum:false,pactoN:0,pactoPago:0,furia:0,vida0:VIDA0(pl),
-  veMao:false,tremor:false,erupcao:false,colheita:false,areia:false,semLimite:false,viuVazio:[],modulos:0,fabrica:false,seteCab:false};}
+  veMao:false,tremor:false,erupcao:false,colheita:false,areia:false,semLimite:false,viuVazio:[],modulos:0,fabrica:false,seteCab:false,quimera:false};}
 // manda cartas ao cemitério; o Ossário conta tudo o que já passou por lá
 function paraCem(L,cs){L.cem.push(...cs);L.passou+=cs.length;}
 // compra do Grimório; quando ele acaba, o cemitério é embaralhado e vira o Grimório
@@ -106,7 +109,12 @@ function poderMesa(L){return L.pl==='ossario'?Math.floor(L.passou/4):L.pl==='inf
 const SOLIT={1:12,2:8,3:4};
 function solitario(L,n){return L.pl==='dracaria'?(SOLIT[n]||0)*(reiDe(L,'dracaria')?2:1):0;}
 function seteCabecas(L,n){if(!L.seteCab||!L.adv)return 0;const ab=naMesa(L.adv).filter(m=>m.ab).length;return 5*Math.max(0,ab-n);}
-function poder(L,cs){if(!cs.length)return 0;return cs.reduce((s,c)=>s+poderCarta(L,c),0)+poderMesa(L)+solitario(L,cs.length);}
+// Ferália: Matilha Variada (+2 por naipe diferente, até +8; com a Quimera, +2 por carta; o Rei dobra)
+function matilha(L,cs){if(L.pl!=='feralia'||!cs.length)return 0;const n=L.quimera?cs.length:Math.min(4,new Set(cs.map(c=>c.s)).size);return 2*n*(reiDe(L,'feralia')?2:1);}
+// Valete de Ferália: cartas suas de naipe diferente da equipada (com a Quimera, todas as outras)
+let MS_CTX=null;
+function feraliaOutros(L,m){const c=cartaDe(m),o=(MS_CTX||naMesa(L)).filter(x=>x!==m&&!x.fora);return L.quimera?o.length:o.filter(x=>cartaDe(x).s!==c.s).length;}
+function poder(L,cs){if(!cs.length)return 0;return cs.reduce((s,c)=>s+poderCarta(L,c),0)+poderMesa(L)+solitario(L,cs.length)+matilha(L,cs);}
 function reiPontos(L){if(reiDe(L,'infernia'))return Math.floor(vidaPerdida(L)/2);if(reiDe(L,'corsaria'))return L.conves.length;return 0;}
 // Sahárion do outro lado: Areia Movediça tira 2 de cada carta (1 se Sahárion não for o principal); defendendo, ou sempre com o Rei de Sahárion
 function areiaMov(L,cs){const A=L.adv;if(!A||!tem(A,'saharion')||!(!A.ataca||reiDe(A,'saharion')))return 0;return -(A.pl==='saharion'?2:1)*cs.length;}
@@ -114,7 +122,7 @@ function areiaMov(L,cs){const A=L.adv;if(!A||!tem(A,'saharion')||!(!A.ataca||rei
 function partesBonus(L,cs){if(!cs.length)return[];const r=[],rp=reiPontos(L),ar=areiaMov(L,cs),pm=poderMesa(L);
   planetasDe(L).forEach(p=>{const v=cs.filter(c=>naipePl(L,c)===p).reduce((s,c)=>s+poderCarta(L,c),0);if(v)r.push([PLANETAS[p].nome+': poder nas cartas '+NOME_NAIPES(L,p),v]);});
   if(pm)r.push([PLANETAS[L.pl].nome+': '+(L.pl==='ossario'?'1 a cada 4 cartas que passaram pelo cemitério ('+L.passou+')':'fúria do turno anterior'),pm]);
-  {const so=solitario(L,cs.length),sc=seteCabecas(L,cs.length);if(so)r.push(['Dracária, Solitário ('+cs.length+(cs.length>1?' cartas':' carta')+')',so]);if(sc)r.push(['Sete Cabeças',sc]);}
+  {const mt=matilha(L,cs);if(mt)r.push(['Ferália, Matilha Variada'+(L.quimera?' (Quimera)':''),mt]);const so=solitario(L,cs.length),sc=seteCabecas(L,cs.length);if(so)r.push(['Dracária, Solitário ('+cs.length+(cs.length>1?' cartas':' carta')+')',so]);if(sc)r.push(['Sete Cabeças',sc]);}
   if(rp){const k=L.centro.find(x=>x.c.n===13);r.push(['Rei de '+PLANETAS[naipePl(L,k.c)].nome,rp]);}if(L.extra)r.push(['Mágicas e mercado deste turno',L.extra]);if(L.pactoPago)r.push(['Pacto oculto',10*L.pactoPago]);
   if(ar)r.push(['Areia Movediça de Sahárion ('+cs.length+' cartas)',ar]);return r;}
 const NOMES_N={C:'Copas',O:'Ouros',E:'Espadas',P:'Paus'};
@@ -129,7 +137,7 @@ function momentoCerto(L,c){const O=L.adv;return !O||naMesa(O).filter(m=>m.ab).ev
 function forca(L,m,vis){const c=cartaDe(m,vis);let v=val(c);if(!v)return 0;let mul=m.dob?2:1,add=0;
   switch(m.eq){case 'brasao':mul*=L.ataca?3:2;break;case 'infernia':mul*=m.mul||2;break;case 'ossario':add=L.cem.filter(x=>x.s===c.s).length;break;case 'mercantia':mul*=2;break;case 'nexo':add=3*(m.mods||0);break;
     case 'corsaria':mul*=1+L.conves.filter(x=>x.n===m.c.n).length;break;case 'terrania':if(momentoCerto(L,c))mul*=2;break;
-    case 'verdelia':v=Math.min(K.pag,vidaAtual(L));break;case 'dracaria':v=20;break;case 'pelagia':if(L.ataca)mul*=2;break;case 'ignea':if(!L.ataca)mul*=2;break;}
+    case 'verdelia':v=Math.min(K.pag,vidaAtual(L));break;case 'dracaria':v=20;break;case 'feralia':add=3*feraliaOutros(L,m);break;case 'pelagia':if(L.ataca)mul*=2;break;case 'ignea':if(!L.ataca)mul*=2;break;}
   const f=v*mul+add;return m.queim?Math.floor(f/2):f;}
 // pontos de um conjunto de cartas da mesa: jogada + todas as cartas + bônus (vis=true: o que o outro enxerga, com a miragem)
 function pontos(L,turno,ms,vis){ms=(ms||L.mesa).filter(m=>m&&!m.fora);const cs=ms.map(m=>cartaDe(m,vis));
@@ -140,7 +148,7 @@ function pontos(L,turno,ms,vis){ms=(ms||L.mesa).filter(m=>m&&!m.fora);const cs=m
   // Carta Solta: a jogada é a carta mais alta
   if(r.j===0){let m=0;cs.forEach((c,i)=>{if(val(c)>val(cs[m]))m=i;});pts=[m];}
   // todas as cartas do embate somam a força, mesmo as que não entram na jogada
-  ms.forEach(m=>{num+=forca(L,m,vis);});
+  MS_CTX=ms;ms.forEach(m=>{num+=forca(L,m,vis);});MS_CTX=null;
   const bonus=bonusDe(L,cs);
   return{j:r.j,nome:J.nome,base:J.f,cartas:num,bonus,semi:J.f+num,soma:J.f+num+bonus,pts};}
 // cartas da mesa que podem receber equipamento: já abertas e sem equipamento
@@ -168,7 +176,7 @@ function topoParaFundo(L,cs){cs.forEach(c=>{const i=L.deck.indexOf(c);if(i>=0){L
 // auto[l]=true: o lado é da IA (Arcânia arruma o topo sozinha)
 function inicioTurno(S,rnd,auto){auto=auto||[true,true];S.rod=0;S.vis=0;
   S.L.forEach((L,l)=>{L.t=S.t;L.ataca=S.vez===l;L.investida=false;L.liquida=false;L.semAum=false;L.pactoN=0;L.pactoPago=0;
-    L.veMao=false;L.fabrica=false;L.seteCab=false;L.tremor=false;L.erupcao=false;L.colheita=false;L.areia=false;L.semLimite=false;L.viuVazio=[];L.espia=[];
+    L.veMao=false;L.fabrica=false;L.seteCab=false;L.quimera=false;L.tremor=false;L.erupcao=false;L.colheita=false;L.areia=false;L.semLimite=false;L.viuVazio=[];L.espia=[];
     if(reiDe(L,'nexo'))L.modulos+=1;
     if(reiDe(L,'arcania'))L.maoMax=Math.min(K.maoTeto,L.maoMax+1);
     if(L.pl==='arcania'&&auto[l])IA.topo(L);
@@ -183,18 +191,20 @@ function ordem(S){const at=S.vez,A=S.L[at],B=S.L[1-at];if(reiDe(A,'terrania')&&!
 function proxFechada(L,vis){for(let i=vis||0;i<K.max;i++){const m=L.mesa[i];if(m&&!m.ab&&!m.fora)return{m,i};if(!m)return{m:null,i};}return null;}
 // Bola de Fogo: a carta aberta mais forte dele ainda não queimada
 function alvoFogo(O){return naMesa(O).filter(m=>m.ab&&!m.queim).sort((a,b)=>forca(O,b)-forca(O,a))[0]||null;}
+// Bote: a carta aberta mais fraca dele
+function alvoBote(O){return naMesa(O).filter(m=>m.ab).sort((a,b)=>forca(O,a)-forca(O,b))[0]||null;}
 // a mágica n do centro pode ser usada agora por este lado?
 // x: a mágica do centro (o efeito vem do planeta do naipe dela); sem x, vale se alguma do centro pode
 function podeMagia(S,l,n,x){const L=S.L[l];if(!x){const ys=L.centro.filter(y=>y.c.n===n);if(!ys.length)x={c:{id:'?',s:'C',n}};else return ys.some(y=>podeMagia(S,l,n,y));}const O=S.L[1-l],pl=naipePl(L,x.c),ms=naMesa(L);
   if(n===14){switch(pl){case 'ossario':return L.cem.length>0&&ms.length>0;case 'mercantia':return L.moedas>0;
     case 'corsaria':return ms.length>0&&naMesa(O).some(m=>m.ab);case 'terrania':{const p=proxFechada(O,S.vis);return !!p&&!(p.m?p.m['viu'+l]:L.viuVazio.includes(p.i));}
     case 'pelagia':return ms.some(m=>m.ab)&&L.mao.length>0;case 'saharion':{const p=proxFechada(L,S.vis);return !!(p&&p.m&&!p.m.mir)&&L.mao.length>0;}
-    case 'ignea':return !L.ataca&&ms.length>0;case 'arcania':return L.mao.length>0;case 'nexo':return L.modulos>0;case 'dracaria':return !!alvoFogo(O);}return ms.length>0;}
+    case 'ignea':return !L.ataca&&ms.length>0;case 'arcania':return L.mao.length>0;case 'nexo':return L.modulos>0;case 'dracaria':return !!alvoFogo(O);case 'feralia':return !!alvoBote(O);}return ms.length>0;}
   if(n===11){if(!equipaveis(L,S.t).length)return false;if(pl==='infernia')return L.pag>1;if(pl==='mercantia')return L.moedas>=2;if(pl==='nexo')return L.modulos>0;if(pl==='ignea')return !L.ataca;
     if(pl==='saharion')return naMesa(L).concat(naMesa(O)).some(m=>m.ab);return true;}
   if(n===12){switch(pl){case 'brasao':return !L.ataca&&ms.length>0&&!(S.rod>0);case 'ossario':return L.cem.length>0;case 'mercantia':return !L.liquida&&(!(S.rod>0)||L.moedas>0);case 'infernia':return L.pag>1&&!L.pactoN&&ms.length>0;
     case 'corsaria':return L.conves.length>0;case 'terrania':return !L.veMao;case 'verdelia':return !L.colheita&&ms.length>0;case 'pelagia':return L.mao.length>0;
-    case 'saharion':return !L.areia&&ms.length>0;case 'ignea':return !L.ataca&&!L.erupcao&&ms.length>0;case 'arcania':return !L.semLimite;case 'nexo':return !L.fabrica&&!(S.rod>0)&&!L.mesa.length;case 'dracaria':return !L.seteCab&&ms.length>0;}}
+    case 'saharion':return !L.areia&&ms.length>0;case 'ignea':return !L.ataca&&!L.erupcao&&ms.length>0;case 'arcania':return !L.semLimite;case 'nexo':return !L.fabrica&&!(S.rod>0)&&!L.mesa.length;case 'dracaria':return !L.seteCab&&ms.length>0;case 'feralia':return !L.quimera&&ms.length>0;}}
   return false;}
 // usa uma mágica do centro (ela vai para o cemitério); o efeito depende do planeta.
 // a={x, alvo?, alvo2?, carta?, cartas?, k?, cop?}
@@ -215,7 +225,8 @@ function usaMagia(S,l,a){const L=S.L[l],O=S.L[1-l],n=a.x.c.n,pl=naipePl(L,a.x.c)
     case 'ignea':L.tremor=true;break;
     case 'arcania':{const cs=(a.cartas||[]).filter(c=>L.mao.includes(c));L.mao=L.mao.filter(c=>!cs.includes(c));paraCem(L,cs);L.extra+=3*cs.length;break;}
     case 'nexo':{const k=Math.max(1,Math.min(a.k||1,L.modulos));L.modulos-=k;L.extra+=4*k;break;}
-    case 'dracaria':{const m=alvoFogo(O);if(m)m.queim=true;break;}}return;}
+    case 'dracaria':{const m=alvoFogo(O);if(m)m.queim=true;break;}
+    case 'feralia':{const m=alvoBote(O);if(m){m.fora=true;paraCem(O,[m.c]);}break;}}return;}
   if(n===12){switch(pl){
     case 'brasao':L.investida=true;L.ataca=true;break;
     case 'ossario':{const cs=(a.cartas||L.cem.slice(-2)).filter(c=>L.cem.includes(c)).slice(0,2);L.cem=L.cem.filter(c=>!cs.includes(c));L.mao.push(...cs);break;}
@@ -223,7 +234,7 @@ function usaMagia(S,l,a){const L=S.L[l],O=S.L[1-l],n=a.x.c.n,pl=naipePl(L,a.x.c)
     case 'corsaria':{const c=a.carta||L.conves[L.conves.length-1];const i=L.conves.indexOf(c);if(i>=0){L.conves.splice(i,1);L.mao.push(c);}break;}
     case 'terrania':L.veMao=true;break;case 'verdelia':L.colheita=true;break;
     case 'pelagia':{const k=L.mao.length;L.deck=P.embaralha(L.deck.concat(L.mao),S.rnd);L.mao=[];compra(L,S.rnd,k);break;}
-    case 'saharion':L.areia=true;break;case 'ignea':L.erupcao=true;break;case 'arcania':L.semLimite=true;break;case 'nexo':L.fabrica=true;break;case 'dracaria':L.seteCab=true;break;}}}
+    case 'saharion':L.areia=true;break;case 'ignea':L.erupcao=true;break;case 'arcania':L.semLimite=true;break;case 'nexo':L.fabrica=true;break;case 'dracaria':L.seteCab=true;break;case 'feralia':L.quimera=true;break;}}}
 // mercado de Mercantia
 const preco=(L,it)=>L.liquida?Math.ceil(it.p/2):it.p;
 function podeComprar(L,it){if(!tem(L,'mercantia')||L.moedas<preco(L,it))return false;if(it.quando==='mao'&&L.mesa.length)return false;if(it.quando==='mesa'&&!naMesa(L).some(m=>!m.dob))return false;
@@ -297,7 +308,7 @@ const IA={
     switch(qpl){case 'brasao':return rnd()<.8?[{x:q}]:[];
       case 'ossario':return L.cem.length>=2?[{x:q,cartas:L.cem.slice().sort((p,q)=>val(q)-val(p)).slice(0,2)}]:[];
       case 'infernia':return L.pag>8&&rnd()<.7?[{x:q,k:Math.min(L.pag>14?3:2,L.pag-1)}]:[];
-      case 'dracaria':return naMesa(L).length<=2?[{x:q}]:[];case 'verdelia':return rnd()<.8?[{x:q}]:[];case 'saharion':return rnd()<.7?[{x:q}]:[];case 'ignea':return rnd()<.65?[{x:q}]:[];case 'terrania':return rnd()<.5?[{x:q}]:[];}
+      case 'dracaria':return naMesa(L).length<=2?[{x:q}]:[];case 'feralia':{const ms=naMesa(L);return ms.length>new Set(ms.map(m=>cartaDe(m).s)).size?[{x:q}]:[];}case 'verdelia':return rnd()<.8?[{x:q}]:[];case 'saharion':return rnd()<.7?[{x:q}]:[];case 'ignea':return rnd()<.65?[{x:q}]:[];case 'terrania':return rnd()<.5?[{x:q}]:[];}
     return[];},
   // mercado: usa a Dama com moedas sobrando; vida quando está baixa; dobra e +5 com muitas moedas (o resto guarda para o Ás e o Valete)
   mercado(S,l){const L=S.L[l],feitos=[];if(!tem(L,'mercantia'))return feitos;const tenta=(id,arg)=>{if(compraMercado(L,id,arg,S.rnd))feitos.push(id);};
@@ -338,6 +349,7 @@ const IA={
         case 'verdelia':{const b=melhorAlvo(m=>vidaAtual(L)-val(m.c));if(b.g>=3)a={x,alvo:b.m};break;}
         case 'ignea':{const al=cand.sort((p,q)=>val(q.c)-val(p.c))[0];a={x,alvo:al};break;}
         case 'mercantia':{if(L.moedas>=2){const al=cand.sort((p,q)=>val(q.c)-val(p.c))[0];a={x,alvo:al};}break;}
+        case 'feralia':{const b=melhorAlvo(m=>feraliaOutros(L,m));if(b.g>0)a={x,alvo:b.m};break;}
         case 'dracaria':{const b=melhorAlvo(m=>20-val(m.c));if(b.g>0)a={x,alvo:b.m};break;}
         case 'nexo':{if(L.modulos>0){const al=cand.sort((p,q)=>val(q.c)-val(p.c))[0];a={x,alvo:al,k:L.modulos};}break;}
         case 'arcania':{const b=melhorAlvo(m=>IA.ganho(S,l,()=>{m.eq='arcania';},()=>{m.eq=undefined;}));if(b.g>0)a={x,alvo:b.m};break;}
@@ -355,6 +367,7 @@ const IA={
         case 'infernia':g=vidaPerdida(L);a={x:as};break;
         case 'verdelia':g=vidaAtual(L);a={x:as};break;
         case 'ignea':g=naMesa(L).reduce((s,m)=>s+poderCarta(L,cartaDe(m)),0);a={x:as};break;
+        case 'feralia':{const m=alvoBote(O);if(m){g=IA.ganho(S,l,()=>{m.fora=true;},()=>{m.fora=false;});a={x:as};}break;}
         case 'dracaria':{const m=alvoFogo(O);if(m){g=forca(O,m)-Math.floor(forca(O,m)/2);a={x:as};}break;}
         case 'nexo':{const k=Math.min(L.modulos,Math.max(1,Math.ceil((1-v)/4)));g=4*k;a={x:as,k};break;}
         case 'arcania':{const k=Math.min(L.mao.length,Math.max(1,Math.ceil((1-v)/3)));g=3*k;a={x:as,cartas:L.mao.slice().sort((p,q)=>val(p)-val(q)).slice(0,k)};break;}
@@ -369,7 +382,7 @@ const IA={
     const dq=L.centro.find(y=>y.c.n===12&&podeMagia(S,l,12,y));
     if(!ac.length&&dq&&S.rod>0){const v=IA.vant(S,l);let a=null;
       switch(naipePl(L,dq.c)){case 'mercantia':if(v<=0&&v+2*L.moedas>0)a={x:dq};break;case 'verdelia':if(v>4&&S.rod>=3)a={x:dq};break;
-        case 'ignea':if(!L.ataca&&v>0&&S.rod>=3)a={x:dq};break;case 'saharion':if(S.rod<=2)a={x:dq};break;case 'dracaria':if(seteCabecas(Object.assign({},L,{seteCab:true}),naMesa(L).length)>0)a={x:dq};break;
+        case 'ignea':if(!L.ataca&&v>0&&S.rod>=3)a={x:dq};break;case 'saharion':if(S.rod<=2)a={x:dq};break;case 'feralia':{const ms=naMesa(L);if(ms.length>new Set(ms.map(m=>cartaDe(m).s)).size)a={x:dq};break;}case 'dracaria':if(seteCabecas(Object.assign({},L,{seteCab:true}),naMesa(L).length)>0)a={x:dq};break;
         case 'infernia':if(v<0&&L.pag>8&&S.rod>=4)a={x:dq,k:Math.min(3,L.pag-1)};break;case 'terrania':if(S.rod>=2&&IA.fechadas(S,l)>0)a={x:dq};break;}
       if(a)ac.push(a);}
     return ac;}
@@ -399,7 +412,7 @@ function linhaCentro(l){const L=S.L[l];let h=L.centro.map(x=>cartaCentro(x,l,S.t
 const seloEq=(m,L,meu)=>{const p=[];switch(m.eq){case 'brasao':p.push('×'+(L.ataca?3:2));break;case 'infernia':p.push('×'+(m.mul||2));break;case 'ossario':p.push('+'+L.cem.filter(x=>x.s===cartaDe(m).s).length);break;case 'nexo':p.push('+'+3*(m.mods||0));break;
   case 'mercantia':p.push('×2');break;case 'corsaria':p.push('×'+(1+L.conves.filter(x=>x.n===m.c.n).length));break;case 'terrania':p.push(momentoCerto(L,cartaDe(m))?'×2':'×1');break;case 'arcania':p.push('par');break;
   case 'verdelia':p.push('='+Math.min(K.pag,vidaAtual(L)));break;case 'pelagia':p.push(L.ataca?'×2':'volta');break;case 'ignea':if(!L.ataca)p.push('×2');break;
-  case 'dracaria':p.push('=20');break;case 'saharion':if(m.cop)p.push(m.cop.n?U.rotulo(m.cop.n):NAIPE_NOME[m.cop.s]);break;}
+  case 'dracaria':p.push('=20');break;case 'feralia':p.push('+'+3*feraliaOutros(L,m));break;case 'saharion':if(m.cop)p.push(m.cop.n?U.rotulo(m.cop.n):NAIPE_NOME[m.cop.s]);break;}
   if(m.dob)p.push('×2');if(m.queim)p.push('½');if(meu&&m.mir)p.push('ilusão');return p.length?'<u class="deq">'+p.join(' ')+'</u>':'';};
 // selo do poder em cada carta (Brasão atacando, Pelágia na maré cheia, Ígnea na defesa)
 function seloPoder(L,m){const v=poderCarta(L,cartaDe(m));return v?'<u class="dk">+'+v+'</u>':'';}
@@ -502,6 +515,7 @@ function opsMagia(n,x){const eu=S.L[0],ele=S.L[1],pl=naipePl(eu,x.c),usa=(a,r)=>
       escolhe('Qual carta aberta volta para a mão?',ms.map(m=>m.c),c1=>escolhe('Qual carta da mão entra no lugar?',maoOrdenada(eu.mao),c2=>usa({alvo:ms.find(m=>m.c===c1),carta:c2},'as')));}}];
     case 'saharion':return[{txt:'Miragem: escolher a carta da mão',pri:true,fn:()=>escolhe('Qual carta da mão aparece no lugar da próxima?',maoOrdenada(eu.mao),c=>usa({carta:c},'as'))}];
     case 'ignea':return[{txt:'Tremor: dobrar o bônus de defesa',pri:true,fn:()=>usa({},'as')}];
+    case 'feralia':return[{txt:'Bote na carta mais fraca dele',pri:true,fn:()=>usa({},'as')}];
     case 'dracaria':return[{txt:'Bola de Fogo na carta mais forte dele',pri:true,fn:()=>usa({},'as')}];
     case 'nexo':return[1,2,3,5,eu.modulos].filter((k,i,v)=>k>0&&k<=eu.modulos&&v.indexOf(k)===i).map(k=>({txt:k+(k>1?' módulos':' módulo')+': +'+4*k,pri:k===1,fn:()=>usa({k},'as')}));
     case 'arcania':return[{txt:'Explosão Arcana: escolher as cartas',pri:true,fn:()=>escolheVarias('Descarte cartas da mão (+3 cada)',maoOrdenada(eu.mao),eu.mao.length,cs=>usa({cartas:cs},'as'),{ok:'Descartar'})}];}
@@ -521,6 +535,7 @@ function opsMagia(n,x){const eu=S.L[0],ele=S.L[1],pl=naipePl(eu,x.c),usa=(a,r)=>
     case 'pelagia':return[{txt:'Maré Alta: renovar a mão',pri:true,fn:()=>{usaMagia(S,0,{x});if(ui.sel)ui.sel=[];pop('#dEu','Maré Alta','f');resp('m');}}];
     case 'saharion':return[{txt:'Areia nos Olhos: usar agora',pri:true,fn:()=>usa({},'q')}];
     case 'ignea':return[{txt:'Erupção: usar agora',pri:true,fn:()=>usa({},'q')}];
+    case 'feralia':return[{txt:'Quimera: usar agora',pri:true,fn:()=>usa({},'q')}];
     case 'dracaria':return[{txt:'Sete Cabeças: usar agora',pri:true,fn:()=>usa({},'q')}];
     case 'nexo':return[{txt:'Fábrica: trocas viram módulos',pri:true,fn:()=>{usaMagia(S,0,{x});pop('#dEu','Fábrica','f');resp('m');}}];
     case 'arcania':return[{txt:'Conjuração: mágicas à vontade',pri:true,fn:()=>{usaMagia(S,0,{x});pop('#dEu','Conjuração','f');resp('m');}}];}
@@ -563,7 +578,7 @@ function porque(l,k){const L=S.L[l],esc_=escondeMesa()&&l===1,ms=l===1?(esc_?IA.
 function combos(){U.folha('<h3 style="font-size:17px;color:var(--gold2)">Jogadas</h3><p class="cnota">pontos da jogada + a força de todas as cartas do embate (mesmo as que não entram na jogada). Figuras (A, J, Q, K) valem 10.</p><div class="cmbs">'+
   D.JOGADAS.slice(0,9).map((j,i)=>({j,i})).reverse().map(o=>'<div class="cmb"><b>'+esc(o.j.nome)+'</b><span>'+esc(o.j.ex)+'</span><i>'+o.j.f+'</i></div>').join('')+'</div>');}
 // retrato da tela: tudo o que está à vista, em dados (vai junto com a observação e permite remontar a tela)
-const CAMPOS=['nome','pl','pls','modulos','fabrica','seteCab','pag','aposta','extra','passou','trocadas','ataca','investida','moedas','liquida','semAum','pactoN','furia','vida0','largou','maoMax','veMao','tremor','erupcao','colheita','areia','semLimite','viuVazio','espia'];
+const CAMPOS=['nome','pl','pls','modulos','fabrica','seteCab','quimera','pag','aposta','extra','passou','trocadas','ataca','investida','moedas','liquida','semAum','pactoN','furia','vida0','largou','maoMax','veMao','tremor','erupcao','colheita','areia','semLimite','viuVazio','espia'];
 function retrato(){const id=c=>c.id,o=q('#dOver');return{v:VERSAO,t:S.t,vez:S.vez,rod:S.rod||0,vis:S.vis||0,fase:ui.fase||'',txt:ui.txt||'',bts:(ui.bts||[]).map(b=>b.txt),sel:ui.sel||[],magia:!!ui.magia,feitico:!!ui.feitico,
   L:S.L.map(L=>{const r={};CAMPOS.forEach(k=>{r[k]=L[k];});return Object.assign(r,{deck:L.deck.length,cem:L.cem.length,mao:L.mao.map(id),conves:L.conves.map(id),centro:L.centro.map(x=>({id:x.c.id,t:x.t})),
     mesa:L.mesa.map(m=>({id:m.c.id,ab:!!m.ab,eq:m.eq||'',mul:m.mul||0,dob:!!m.dob,fora:!!m.fora,add:m.add||0,cop:m.cop||null,mir:m.mir?m.mir.id:'',viu0:!!m.viu0,viu1:!!m.viu1,mods:m.mods||0,queim:!!m.queim}))});}),
@@ -594,7 +609,7 @@ const linhaVersao=()=>'<p class="nver"><b>'+VERSAO+'</b><a href="'+ANTERIOR.link
 // ficha de um planeta: poder e as 4 mágicas
 function fichaPlaneta(pl,extra){const p=PLANETAS[pl];return '<div class="leg" style="margin-top:6px"><div>'+U.ico('escudo')+'<span><i>'+esc(p.lema)+'</i></span></div><div>'+U.ico('planeta')+'<span><b>Poder:</b> '+esc(p.poder)+'</span></div>'+[14,11,12,13].map(n=>'<div>'+U.ico(EF[n].ico)+'<span><b>'+EF[n].letra+' · '+EF[n].tipo+':</b> '+esc(p[n])+'</span></div>').join('')+(extra||'')+'</div>';}
 function verPlaneta(l){const L=S.L[l],ps=planetasDe(L),ex=pl=>({ossario:()=>'Já passaram pelo cemitério: '+L.passou+' cartas.',infernia:()=>'Vida já perdida: '+vidaPerdida(L)+'. Fúria neste turno: +'+(L.furia||0)+'.',
-    mercantia:()=>'Moedas guardadas: '+L.moedas+'.',corsaria:()=>'Prisioneiros no convés: '+L.conves.length+'.',arcania:()=>'Mão: '+L.maoMax+' cartas.',nexo:()=>'Módulos guardados: '+L.modulos+'.',dracaria:()=>'Solitário agora: +12 com 1 carta, +8 com 2, +4 com 3'+(reiDe(L,'dracaria')?' (dobrado pelo Rei)':'')+'.',verdelia:()=>'Vida atual: '+vidaAtual(L)+'.'}[pl]);
+    mercantia:()=>'Moedas guardadas: '+L.moedas+'.',corsaria:()=>'Prisioneiros no convés: '+L.conves.length+'.',arcania:()=>'Mão: '+L.maoMax+' cartas.',nexo:()=>'Módulos guardados: '+L.modulos+'.',feralia:()=>'Naipes diferentes no embate: '+new Set(naMesa(L).map(m=>cartaDe(m).s)).size+'.',dracaria:()=>'Solitário agora: +12 com 1 carta, +8 com 2, +4 com 3'+(reiDe(L,'dracaria')?' (dobrado pelo Rei)':'')+'.',verdelia:()=>'Vida atual: '+vidaAtual(L)+'.'}[pl]);
   const bloco=pl=>{const p=PLANETAS[pl],e=ex(pl),nai=ps.length>1?NOME_NAIPES(L,pl):'todos os naipes';
     return '<h3 style="font-size:16px;color:var(--gold2);margin-top:10px">'+esc(p.nome)+' · '+esc(p.povo)+(pl===L.pl&&ps.length>1?' · principal':'')+'</h3><p class="cnota">Mágicas e poder nas cartas de '+esc(nai)+(pl!==L.pl?'. Poderes da mesa inteira só valem no principal.':'')+'</p>'+fichaPlaneta(pl,e?'<div>'+U.ico('info')+'<span>'+esc(e())+'</span></div>':'');};
   U.folha('<p class="cnota">'+(l?'planetas do adversário':'os seus planetas')+'</p>'+ps.map(bloco).join(''));}
@@ -649,7 +664,7 @@ function regras(){nota.estado=retrato();
       nota.txt='';nota.imgs=[];try{localStorage.removeItem('pkg_duelo_nota');}catch(er){}U.fechaFolha();U.toast('Enviado. Avise no chat que eu leio.',3200);}};}
 
 // ---------- o turno, fase a fase ----------
-const MSG_DAMA={dracaria:'Sete Cabeças',nexo:'Fábrica: as trocas viram módulos',brasao:'Investida, vira o atacante',ossario:'troca uma carta com o cemitério',infernia:'fez um pacto oculto',verdelia:'Colheita',saharion:'Areia nos Olhos',ignea:'Erupção',terrania:'viu a sua mão',
+const MSG_DAMA={feralia:'Quimera',dracaria:'Sete Cabeças',nexo:'Fábrica: as trocas viram módulos',brasao:'Investida, vira o atacante',ossario:'troca uma carta com o cemitério',infernia:'fez um pacto oculto',verdelia:'Colheita',saharion:'Areia nos Olhos',ignea:'Erupção',terrania:'viu a sua mão',
   arcania:'Conjuração',corsaria:'recrutou um prisioneiro',pelagia:'Maré Alta, renovou a mão'};
 async function turno(){const eu=S.L[0],ele=S.L[1],t=S.t,meu=vivo;const fora=()=>meu!==vivo;
   // 1. largada: Arcânia arruma o topo; mão completa; quem ataca aposta 2, quem defende aposta 1 (reveza a cada turno, como os blinds)
@@ -729,7 +744,7 @@ async function janela(v){const eu=S.L[0],ele=S.L[1],meu=vivo;
 function falaIA(a){const ele=S.L[1],n=a.x.c.n,apl=naipePl(ele,a.x.c);if(n===12)return 'Ele usa a Dama: '+PLANETAS[apl][12].split(':')[0];if(n===11)return 'Ele usa o Valete no '+U.rotulo(a.alvo.c.n)+(a.k?' (pagou '+a.k+' de vida)':'');
   switch(apl){case 'ossario':return 'Ele usa o Ás: troca uma carta com o cemitério';case 'mercantia':return 'Ele usa o Ás: gasta '+a.k+(a.k>1?' moedas':' moeda');
     case 'corsaria':return 'Ele usa o Ás: Saque! Uma carta sua vai para o convés dele';case 'terrania':return 'Ele usa o Ás: viu a sua próxima carta';
-    case 'pelagia':return 'Ele usa o Ás: Refluxo, trocou uma carta';case 'saharion':return 'Ele usa o Ás';case 'dracaria':return 'Ele usa o Ás: Bola de Fogo na sua carta mais forte';case 'nexo':return 'Ele usa o Ás: Sobrecarga, gasta '+a.k+(a.k>1?' módulos':' módulo');case 'arcania':return 'Ele usa o Ás: descarta '+(a.cartas||[]).length+' cartas';}
+    case 'pelagia':return 'Ele usa o Ás: Refluxo, trocou uma carta';case 'saharion':return 'Ele usa o Ás';case 'feralia':return 'Ele usa o Ás: Bote na sua carta mais fraca';case 'dracaria':return 'Ele usa o Ás: Bola de Fogo na sua carta mais forte';case 'nexo':return 'Ele usa o Ás: Sobrecarga, gasta '+a.k+(a.k>1?' módulos':' módulo');case 'arcania':return 'Ele usa o Ás: descarta '+(a.cartas||[]).length+' cartas';}
   return 'Ele usa o Ás';}
 // rodada de mágica: quem abre primeiro usa primeiro. Vale Ás, Valete e Dama, com o efeito do planeta.
 async function magia(v){const eu=S.L[0],meu=vivo;
