@@ -1,0 +1,223 @@
+/* Poker do Grimório · visual do jogo valendo (menu em anel, jornada, tabuleiro, efeitos) */
+
+/* ===== camadas de efeito ===== */
+#fxc{position:absolute;inset:0;width:100%;height:100%;z-index:70;pointer-events:none}
+.fxt{position:absolute;z-index:72;transform:translate(-50%,-50%);font:900 15px Inter;letter-spacing:.02em;white-space:nowrap;pointer-events:none;text-shadow:0 0 8px currentColor,0 2px 3px #000,0 0 2px #000;animation:fxt 1.25s cubic-bezier(.2,.8,.3,1) both}
+.fxt.g{font-size:26px;font-family:var(--tit)}
+@keyframes fxt{0%{opacity:0;transform:translate(-50%,-30%) scale(.4)}18%{opacity:1;transform:translate(-50%,-90%) scale(1.25)}35%{transform:translate(-50%,-110%) scale(1)}100%{opacity:0;transform:translate(-50%,-230%) scale(.9)}}
+.fxv{position:absolute;z-index:71;pointer-events:none;will-change:transform}
+.fxv.fxcarta{--cw:40px}
+.fxficha{display:block;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#e8b84a 45%,#8a6a1e);border:1.5px dashed #6b4f12;box-shadow:0 2px 0 #5a4310,0 0 10px rgba(255,207,90,.8)}
+.fxclarao{position:absolute;inset:0;z-index:69;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 35%,var(--c) 130%);animation:fxclarao .65s ease-out both;mix-blend-mode:screen}
+@keyframes fxclarao{0%{opacity:0}18%{opacity:.85}100%{opacity:0}}
+.fxtreme{animation:fxtreme .32s linear}.fxtreme2{animation:fxtreme2 .46s linear}
+@keyframes fxtreme{20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,-1px)}80%{transform:translate(2px,1px)}}
+@keyframes fxtreme2{10%{transform:translate(-8px,4px) rotate(-.6deg)}25%{transform:translate(8px,-4px) rotate(.6deg)}40%{transform:translate(-6px,-3px)}55%{transform:translate(6px,3px)}70%{transform:translate(-3px,1px)}85%{transform:translate(2px,-1px)}}
+.fxfaixa{position:absolute;left:0;right:0;z-index:68;height:58px;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;animation:fxfx 1.45s ease both}
+.fxfaixa i{position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--c) 50%,#05090c) 22%,color-mix(in srgb,var(--c) 70%,#05090c) 50%,color-mix(in srgb,var(--c) 50%,#05090c) 78%,transparent);border-top:1px solid var(--c);border-bottom:1px solid var(--c);box-shadow:0 0 30px var(--c);animation:fxfi 1.45s cubic-bezier(.2,.8,.2,1) both}
+.fxfaixa b{position:relative;display:flex;align-items:center;gap:10px;font:900 23px var(--tit);letter-spacing:.14em;color:#fff;text-shadow:0 2px 6px #000,0 0 16px var(--c);animation:fxfb 1.45s cubic-bezier(.2,.8,.2,1) both}
+.fxfaixa small{position:relative;font:800 10.5px Inter;letter-spacing:.22em;text-transform:uppercase;color:#fff;opacity:.85}
+@keyframes fxfx{0%{opacity:0}10%,78%{opacity:1}100%{opacity:0}}
+@keyframes fxfi{0%{transform:scaleX(0)}22%,100%{transform:scaleX(1)}}
+@keyframes fxfb{0%{transform:translateX(-60px) scale(1.3);opacity:0;letter-spacing:.5em}25%{transform:none;opacity:1;letter-spacing:.14em}100%{transform:translateX(14px)}}
+.fxconj{position:absolute;z-index:73;transform:translate(-50%,-50%);pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px}
+.fxconj .fxcc{--cw:112px;animation:fxconj 1.1s cubic-bezier(.2,.8,.3,1) both}
+.fxconj.adv .fxcc{animation-name:fxconj2}
+.fxconj .carta{box-shadow:0 0 0 2px var(--c),0 0 34px var(--c),0 0 90px var(--c)}
+.fxconj b{font:900 15px var(--tit);letter-spacing:.2em;color:#fff;text-shadow:0 0 12px var(--c),0 2px 4px #000;animation:fxfx 1.1s both}
+@keyframes fxconj{0%{transform:perspective(600px) translateY(150px) scale(.25) rotateY(200deg);opacity:0}32%{transform:perspective(600px) translateY(0) scale(1.1) rotateY(0);opacity:1}45%,72%{transform:perspective(600px) scale(1);opacity:1;filter:brightness(1.25)}100%{transform:perspective(600px) scale(1.7);opacity:0;filter:brightness(3) blur(6px)}}
+@keyframes fxconj2{0%{transform:perspective(600px) translateY(-150px) scale(.25) rotateY(-200deg);opacity:0}32%{transform:perspective(600px) translateY(0) scale(1.1) rotateY(0);opacity:1}45%,72%{transform:perspective(600px) scale(1);opacity:1;filter:brightness(1.25)}100%{transform:perspective(600px) scale(1.7);opacity:0;filter:brightness(3) blur(6px)}}
+.fxgira{animation:fxgira .7s cubic-bezier(.2,.8,.3,1)}
+@keyframes fxgira{0%{transform:perspective(200px) rotateY(0) scale(1)}50%{transform:perspective(200px) rotateY(360deg) scale(1.45)}100%{transform:perspective(200px) rotateY(720deg) scale(1)}}
+.fxpulsa{animation:fxpulsa .5s ease}
+@keyframes fxpulsa{40%{transform:scale(1.35);filter:brightness(1.8)}}
+
+/* ===== menu: galáxia e anel de planetas ===== */
+.tela.jm{align-items:stretch;background:radial-gradient(ellipse at 50% 30%,#12202c 0,#060b10 65%,#020406 100%);overflow:hidden}
+.jgal{position:absolute;inset:0;width:100%;height:100%}
+.jtit{position:relative;text-align:center;padding-top:max(22px,4vh);flex:none}
+.jtit small{display:block;font:700 11px Inter;letter-spacing:.5em;text-transform:uppercase;color:var(--gold);padding-left:.5em}
+.jtit h1{font:900 46px/1 var(--tit);letter-spacing:.06em;background:linear-gradient(180deg,#fff7df 10%,#e8c987 48%,#9c7632 52%,#f0d9a0 90%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #2a1c06) drop-shadow(0 0 22px rgba(240,200,120,.35))}
+.jtit em{display:inline-block;margin-top:4px;padding:2px 16px;font:800 11px Inter;font-style:normal;letter-spacing:.42em;text-transform:uppercase;color:#ffd9da;border-top:1px solid rgba(255,90,95,.7);border-bottom:1px solid rgba(255,90,95,.7);background:linear-gradient(90deg,transparent,rgba(255,90,95,.22),transparent)}
+.jring{position:relative;flex:1;min-height:210px;perspective:900px;touch-action:pan-y;cursor:grab}
+.jpc{position:absolute;left:50%;top:56%;width:128px;aspect-ratio:2/3;border-radius:13px;overflow:hidden;border:2px solid var(--nc);background:#0b1a20;box-shadow:0 1px 0 #000,0 3px 0 #1a1206,0 5px 0 #0c0903,0 16px 26px rgba(0,0,0,.7);will-change:transform;transform-style:preserve-3d}
+.jpc img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.jpc b{position:absolute;left:0;right:0;bottom:0;padding:16px 4px 6px;font:700 12px var(--tit);letter-spacing:.08em;color:#fff;text-align:center;background:linear-gradient(0deg,rgba(3,8,11,.92),transparent)}
+.jpc i{position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.28) 0,transparent 30%,transparent 68%,rgba(255,255,255,.1));pointer-events:none}
+.jpc.fr{box-shadow:0 1px 0 #000,0 3px 0 #1a1206,0 5px 0 #0c0903,0 18px 30px rgba(0,0,0,.75),0 0 0 2px #fff3c4,0 0 34px var(--nc);animation:jbrilha 2.4s ease-in-out infinite}
+.jpc.fr i{background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.5) 48%,transparent 62%);background-size:260% 100%;animation:jlamina 3.2s ease-in-out infinite}
+@keyframes jbrilha{50%{box-shadow:0 1px 0 #000,0 3px 0 #1a1206,0 5px 0 #0c0903,0 18px 30px rgba(0,0,0,.75),0 0 0 2px #fff3c4,0 0 58px var(--nc)}}
+@keyframes jlamina{0%,55%{background-position:130% 0}100%{background-position:-60% 0}}
+.jsel{position:relative;flex:none;text-align:center;padding:0 18px;min-height:86px}
+.jsel h2{font:900 25px var(--tit);letter-spacing:.1em;color:#fff7df;text-shadow:0 2px 0 #2a1c06,0 0 18px rgba(240,200,120,.4)}
+.jsel p{display:flex;align-items:center;justify-content:center;gap:8px;margin:5px 0 4px;font:700 12px Inter;color:var(--mut)}
+.jnp{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;border:1px solid var(--nc);color:var(--nc);background:rgba(3,8,11,.6);font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:10.5px}
+.jnp .np{fill:var(--nc)}
+.jinf{width:26px;height:26px;border-radius:50%;border:1px solid var(--gold);color:var(--gold2);display:grid;place-items:center;font-size:12px;background:rgba(3,8,11,.6)}
+.jsel q{display:block;font:400 14px/1.3 var(--txf);color:var(--txt);quotes:none;opacity:.9}
+.jmodos{position:relative;flex:none;display:flex;gap:10px;padding:10px 14px 4px;perspective:700px}
+.jmb{position:relative;flex:1;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;padding:12px 12px 13px;border-radius:15px;overflow:hidden;border:1px solid;transform:rotateX(8deg);transition:transform .12s;box-shadow:0 6px 0 var(--b),0 16px 24px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.25)}
+.jmb:active{transform:rotateX(8deg) translateY(5px);box-shadow:0 1px 0 var(--b),0 6px 12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.25)}
+.jmb.h{--b:#5a3d0c;border-color:#f3e2b4;background:linear-gradient(160deg,#f0d28a,#b98a36 60%,#8a6120);color:#1d1404}
+.jmb.l{--b:#5c1418;border-color:#ffb3b6;background:linear-gradient(160deg,#ef6a6f,#b3353c 60%,#7a1c22);color:#fff}
+.jmi{grid-row:1/3;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:rgba(3,8,11,.28);border:1px solid rgba(255,255,255,.35);box-shadow:inset 0 2px 6px rgba(0,0,0,.4)}
+.jmb b{font:900 16px var(--tit);letter-spacing:.06em;align-self:end}
+.jmb small{font:700 10.5px Inter;opacity:.8;align-self:start;letter-spacing:.03em}
+.jmb i{position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 62%);background-size:280% 100%;animation:jlamina 4s ease-in-out infinite;pointer-events:none}
+.jmb.l i{animation-delay:1.6s}
+.jrod{position:relative;flex:none;display:flex;align-items:center;gap:8px;padding:8px 14px calc(10px + env(safe-area-inset-bottom))}
+.jrod .bt.ico{width:38px;min-height:38px}
+.jrod span{margin-left:auto;font:700 10px Inter;letter-spacing:.12em;color:rgba(159,176,181,.6)}
+.jft{font-size:18px;color:var(--gold2);margin-bottom:6px}
+.jvol{display:flex;align-items:center;gap:12px;padding:10px 0;font:700 13px Inter}
+.jvol span{width:70px}.jvol input{flex:1;accent-color:#c8aa6e}
+.jadv{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;max-height:52vh;overflow:auto;padding:2px}
+.jab{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:1.5px solid rgba(200,170,110,.3);background:#0b1a20;color:var(--gold2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:20px}
+.jab img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.6)}
+.jab b{position:relative;font:700 10px var(--tit);letter-spacing:.04em;color:#fff;text-shadow:0 1px 3px #000}
+.jab img+b{position:absolute;left:0;right:0;bottom:0;padding:10px 2px 4px;background:linear-gradient(0deg,rgba(3,8,11,.95),transparent)}
+.jab.on{border-color:#fff3c4;box-shadow:0 0 0 1.5px #fff3c4,0 0 16px var(--nc,#c8aa6e)}
+.jab.on img{filter:none}
+
+/* ===== jornada ===== */
+.tela.jh{background:radial-gradient(ellipse at 50% 0,#14242e 0,#070d12 70%)}
+.jeu{overflow:hidden;border-color:var(--gold)}.jeu img{width:100%;height:100%;object-fit:cover}
+.jtr{padding:6px 16px 40px}
+.jlivro{height:8px;border-radius:4px;background:rgba(3,8,11,.8);border:1px solid var(--line);overflow:hidden;margin:2px 0 6px}
+.jlivro i{display:block;height:100%;width:var(--p);background:linear-gradient(90deg,#b08d4c,#fff3c4);box-shadow:0 0 12px #e8c987;transition:width .8s}
+.jcap{display:flex;align-items:center;gap:9px;margin:18px 0 8px;font-size:18px;color:var(--nc)}
+.jcap .np{fill:var(--nc);filter:drop-shadow(0 0 6px var(--nc))}
+.jcap b{font:900 14px var(--tit);letter-spacing:.14em;text-transform:uppercase;color:#fff7df}
+.jcap::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--nc),transparent)}
+.jnos{position:relative;display:flex;flex-direction:column;gap:6px;perspective:800px}
+.jnos::before{content:'';position:absolute;left:50%;top:30px;bottom:30px;width:2px;transform:translateX(-50%);background:repeating-linear-gradient(180deg,var(--nc) 0 6px,transparent 6px 13px);opacity:.5}
+.jn{position:relative;display:flex;align-items:center;gap:12px;width:58%;padding:0;text-align:left;color:var(--txt)}
+.jn.d{align-self:flex-end;flex-direction:row-reverse;text-align:right}
+.jni{position:relative;flex:none;width:74px;aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:2px solid var(--nc);background:#0b1a20;transform:rotateY(16deg) rotateX(6deg);box-shadow:-3px 4px 0 #0c0903,-6px 12px 18px rgba(0,0,0,.7);transition:transform .2s}
+.jn.d .jni{transform:rotateY(-16deg) rotateX(6deg);box-shadow:3px 4px 0 #0c0903,6px 12px 18px rgba(0,0,0,.7)}
+.jni img{width:100%;height:100%;object-fit:cover}
+.jni u{position:absolute;right:3px;bottom:3px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;text-decoration:none;background:rgba(3,8,11,.9);border:1px solid var(--nc);color:#fff}
+.jnt b{display:block;font:900 14px var(--tit);letter-spacing:.06em;color:#fff7df}
+.jnt small{font:700 11px Inter;color:var(--mut)}
+.jn.lock{opacity:.5}.jn.lock .jni{filter:grayscale(1) brightness(.5);border-color:#44525a}
+.jn.done .jni u{background:#1f6b4a;border-color:#8fe6bb}
+.jn.now .jni{border-color:#fff3c4;animation:jagora 1.6s ease-in-out infinite}
+.jn.now .jni u{background:#b3353c;border-color:#ffb3b6}
+@keyframes jagora{50%{box-shadow:-3px 4px 0 #0c0903,-6px 12px 18px rgba(0,0,0,.7),0 0 0 2px #fff3c4,0 0 30px var(--nc)}}
+.jn.chefe .jni{width:88px}
+.jfimh,.jpro{font:400 15px/1.45 var(--txf);color:var(--txt);text-align:center;margin:18px 6px}
+.jpro{text-align:left;margin:6px 2px 4px}
+.jgd{display:flex;gap:13px;align-items:center}
+.jgd img{width:96px;aspect-ratio:2/3;object-fit:cover;border-radius:10px;border:2px solid var(--gold);box-shadow:0 8px 18px rgba(0,0,0,.6)}
+.jgd p{margin:2px 0;font:700 12px Inter;color:var(--mut)}
+.jgd q{display:block;margin:6px 0;font:400 14px/1.3 var(--txf);quotes:none}
+.jgd .jgv{display:flex;align-items:center;gap:6px;color:#ffb3b6}.jgd .jgv b{font-size:16px;color:#fff}
+
+/* ===== entrada do duelo ===== */
+.jvs{position:absolute;inset:0;z-index:66;background:radial-gradient(ellipse at 50% 50%,#1a0c10 0,#04070a 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;perspective:900px;overflow:hidden;animation:entra .2s both}
+.jvs.sai{animation:jvsai .4s ease both}
+@keyframes jvsai{to{opacity:0;transform:scale(1.25)}}
+.jva,.jvb{position:relative;width:min(38vw,170px);aspect-ratio:2/3;border-radius:14px;overflow:hidden;border:2px solid var(--nc);box-shadow:0 0 40px var(--nc),0 20px 40px #000}
+.jva img,.jvb img{width:100%;height:100%;object-fit:cover}
+.jva b,.jvb b{position:absolute;left:0;right:0;bottom:0;padding:18px 4px 7px;text-align:center;font:900 14px var(--tit);letter-spacing:.1em;color:#fff;background:linear-gradient(0deg,rgba(3,8,11,.95),transparent)}
+.jva{animation:jva .6s cubic-bezier(.5,0,.2,1.4) both}.jvb{animation:jvb .6s cubic-bezier(.5,0,.2,1.4) both}
+@keyframes jva{0%{transform:translate(-120vw,-30vh) rotateZ(-40deg) rotateY(70deg)}100%{transform:rotateZ(-5deg) translateX(-12%)}}
+@keyframes jvb{0%{transform:translate(120vw,30vh) rotateZ(-40deg) rotateY(-70deg)}100%{transform:rotateZ(5deg) translateX(12%)}}
+.jvs em{position:relative;z-index:2;margin:-26px 0;font:900 54px var(--tit);font-style:normal;letter-spacing:.06em;color:#fff;text-shadow:0 0 24px #ff5a5f,0 4px 0 #5c1418,0 0 60px #ffd76a;animation:jvem .5s .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes jvem{0%{transform:scale(5);opacity:0}100%{transform:scale(1);opacity:1}}
+
+/* ===== mesa do duelo ===== */
+#tDuelo{overflow:hidden}
+#tDuelo #duelo{z-index:1}
+.tab{position:absolute;left:12px;right:12px;z-index:0;perspective:900px;pointer-events:none;transition:top .3s,height .3s}
+.tabp{position:absolute;inset:0;border-radius:20px;transform:rotateX(9deg);transform-origin:50% 60%;border:2px solid #c8aa6e;overflow:hidden;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--ca,#4da3ff) 26%,transparent) 0,transparent 44%,transparent 56%,color-mix(in srgb,var(--cb,#e5484d) 26%,transparent) 100%),
+   repeating-linear-gradient(90deg,rgba(255,255,255,.018) 0 2px,transparent 2px 5px),
+   radial-gradient(ellipse at 50% 50%,#1d4d54 0,#0e2c33 55%,#071a1f 100%);
+  box-shadow:inset 0 0 0 4px #081417,inset 0 0 0 5px rgba(200,170,110,.55),inset 0 0 60px rgba(0,0,0,.75),0 9px 0 #4a3414,0 12px 0 #201608,0 30px 44px rgba(0,0,0,.8)}
+.tabr{position:absolute;left:50%;top:50%;width:54%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+  background:repeating-conic-gradient(rgba(240,214,150,.5) 0 1.6deg,transparent 1.6deg 11.25deg);
+  -webkit-mask:radial-gradient(circle,transparent 57%,#000 58%,#000 66%,transparent 67%);mask:radial-gradient(circle,transparent 57%,#000 58%,#000 66%,transparent 67%);animation:tabgira 90s linear infinite;opacity:.8}
+.tabp::before{content:'';position:absolute;left:50%;top:50%;width:36%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1px solid rgba(240,214,150,.4);box-shadow:0 0 0 7px rgba(240,214,150,.06),0 0 40px rgba(240,214,150,.16),inset 0 0 30px rgba(240,214,150,.12)}
+.tabl{position:absolute;left:6%;right:6%;top:50%;height:2px;transform:translateY(-50%);background:linear-gradient(90deg,transparent,#f0d696 20%,#fff 50%,#f0d696 80%,transparent);box-shadow:0 0 14px #f0d696;opacity:.55}
+.tabc{position:absolute;width:26px;height:26px;border:2px solid #e8c987;opacity:.8}
+.tabc.a{left:12px;top:12px;border-right:0;border-bottom:0;border-radius:9px 0 0 0}.tabc.b{right:12px;top:12px;border-left:0;border-bottom:0;border-radius:0 9px 0 0}
+.tabc.c{left:12px;bottom:12px;border-right:0;border-top:0;border-radius:0 0 0 9px}.tabc.d{right:12px;bottom:12px;border-left:0;border-top:0;border-radius:0 0 9px 0}
+@keyframes tabgira{to{transform:translate(-50%,-50%) rotate(360deg)}}
+
+/* cartas com volume e brilho */
+#tDuelo .carta,.fxv .carta,.fxconj .carta{border-radius:8px;box-shadow:0 1px 0 rgba(255,236,190,.35),0 2px 0 #1a1206,0 3px 0 #0c0903,0 9px 12px rgba(0,0,0,.6)}
+#tDuelo .carta::after,.fxconj .carta::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(118deg,rgba(255,255,255,.24) 0,rgba(255,255,255,0) 26%,rgba(255,255,255,0) 72%,rgba(255,255,255,.1) 100%)}
+#tDuelo .dct .carta::after{background:linear-gradient(118deg,transparent 30%,rgba(255,255,255,.42) 48%,transparent 60%);background-size:300% 100%;animation:jlamina 5s ease-in-out infinite}
+#tDuelo .dmesa .dmv{transform:perspective(520px) rotateX(11deg);transform-origin:50% 100%}
+#tDuelo .dcentro .dct{transform:perspective(520px) rotateX(16deg);transform-origin:50% 100%}
+#tDuelo .dmv.ab .carta{box-shadow:0 1px 0 rgba(255,236,190,.35),0 2px 0 #1a1206,0 3px 0 #0c0903,0 14px 16px rgba(0,0,0,.65)}
+#tDuelo .dslot{border:1.5px solid rgba(240,214,150,.2);background:rgba(2,6,8,.36);box-shadow:inset 0 3px 8px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.05);transform:perspective(520px) rotateX(11deg);transform-origin:50% 100%}
+#tDuelo .dcentro .dslot{border-style:dashed;border-radius:6px}
+/* mão em leque */
+#tDuelo .dmao{perspective:700px;padding-top:22px;min-height:92px}
+#tDuelo .dmao .dmc{transform:translateY(var(--y,0)) rotate(var(--r,0deg));transform-origin:50% 60%;transition:transform .18s cubic-bezier(.2,.8,.3,1)}
+#tDuelo .dmao .dmc.sel{transform:translateY(calc(var(--y,0px) - 22px)) rotate(var(--r,0deg)) scale(1.07);z-index:3}
+#tDuelo .dmao .dmc.sel .carta{box-shadow:0 0 0 2px #fff3c4,0 0 18px rgba(255,233,168,.8),0 14px 18px rgba(0,0,0,.7)}
+#tDuelo .dmao .carta.figc{box-shadow:0 0 0 2px #c9a6ff,0 0 14px rgba(201,166,255,.8),0 9px 12px rgba(0,0,0,.6);animation:jfig 1.6s ease-in-out infinite}
+@keyframes jfig{50%{box-shadow:0 0 0 2px #e6d4ff,0 0 26px rgba(201,166,255,1),0 9px 12px rgba(0,0,0,.6)}}
+/* Grimório e cemitério como pilhas */
+#tDuelo .dgc[data-k]{position:relative;width:27px;height:35px;padding:0 0 1px;justify-content:center;align-items:flex-end;border-radius:5px;font:900 11px Inter;color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000}
+#tDuelo .dgc[data-k] .ic{display:none}
+#tDuelo .dgc[data-k="deck"]{border:1px solid #c8aa6e;background:linear-gradient(0deg,rgba(3,8,11,.85),transparent 55%),url(ui/costa.webp) center/cover;transform:perspective(160px) rotateX(20deg) rotateZ(-5deg);box-shadow:1px 1px 0 #6b5326,2px 2px 0 #2c200c,3px 3px 0 #6b5326,4px 4px 0 #2c200c,5px 5px 0 #6b5326,7px 9px 10px rgba(0,0,0,.7)}
+#tDuelo .dgc[data-k="cem"]{border:1px solid #7d6fae;color:#d9d0f5;background:linear-gradient(0deg,rgba(3,8,11,.9),rgba(40,26,70,.55) 60%),url(ui/costa.webp) center/cover;filter:saturate(.5);transform:perspective(160px) rotateX(20deg) rotateZ(6deg);box-shadow:-1px 1px 0 #3d3560,-2px 2px 0 #15112a,-3px 3px 0 #3d3560,-5px 7px 9px rgba(0,0,0,.7),0 0 10px rgba(154,140,200,.35)}
+#tDuelo .dgc.poucas[data-k="deck"]{border-color:#ff8a80;box-shadow:1px 1px 0 #6b2626,2px 2px 0 #2c0c0c,0 0 14px #ff5a5f}
+#tDuelo .dmaoadv .dgc[data-k]{width:23px;height:30px;font-size:10px}
+#tDuelo .dmaoadv{min-height:36px;padding:0 6px}
+#tDuelo #dEu{min-height:40px;padding-right:6px}
+/* moedas, esporos, módulos, convés */
+#tDuelo .dgc.moe,#tDuelo .dgc.esp,#tDuelo .dgc.mod,#tDuelo .dgc.cv{width:29px;height:29px;padding:0;justify-content:center;border-radius:50%;font:900 12px Inter;gap:0}
+#tDuelo .dgc.moe .ic,#tDuelo .dgc.esp .ic,#tDuelo .dgc.mod .ic,#tDuelo .dgc.cv .ic{display:none}
+#tDuelo .dgc.moe{color:#3a2804;border:1.5px dashed #6b4f12;background:radial-gradient(circle at 35% 28%,#fff6cf,#ecc050 48%,#a17a22);box-shadow:0 3px 0 #6b4f12,0 5px 8px rgba(0,0,0,.6),0 0 10px rgba(255,210,74,.45);text-shadow:0 1px 0 rgba(255,255,255,.5)}
+#tDuelo .dgc.esp{color:#0d2a08;border:1.5px solid #c9f7b3;background:radial-gradient(circle at 35% 28%,#e9ffd9,#8ee66b 50%,#3b8a24);box-shadow:0 3px 0 #245a14,0 0 12px rgba(142,230,107,.6)}
+#tDuelo .dgc.mod{color:#032a2a;border:0;border-radius:0;clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%);background:linear-gradient(160deg,#d7fffd,#5ff0ea 50%,#1c8f8a)}
+#tDuelo .dgc.cv{color:#2a1104;border:1.5px solid #ffd2b3;background:radial-gradient(circle at 35% 28%,#ffe2cc,#ff9a5c 50%,#a8501c);box-shadow:0 3px 0 #6a2f0e,0 0 10px rgba(255,154,92,.5)}
+/* vida como cristal */
+#tDuelo .dbar{height:22px;border-radius:11px;border-color:rgba(240,214,150,.55);box-shadow:inset 0 3px 5px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.08),0 3px 8px rgba(0,0,0,.5)}
+#tDuelo .dbar i{background:linear-gradient(180deg,#ff8b90 0,#c2434b 45%,#7a2028 100%);box-shadow:0 0 12px rgba(255,90,95,.6)}
+#tDuelo .dbar.eu i{background:linear-gradient(180deg,#8ff0bd 0,#33a56f 45%,#15633f 100%);box-shadow:0 0 12px rgba(95,227,154,.6)}
+#tDuelo .dbar::after{content:'';position:absolute;left:3px;right:3px;top:2px;height:38%;border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,0));pointer-events:none}
+#tDuelo .dbar b{font-size:12.5px;z-index:1}
+#tDuelo .dbar.fxd{animation:jbd .5s ease}#tDuelo .dbar.fxc2{animation:jbc .6s ease}
+@keyframes jbd{20%{filter:brightness(2.6) saturate(2);transform:scale(1.04,1.25)}}
+@keyframes jbc{30%{filter:brightness(1.9);box-shadow:0 0 18px #5fe39a}}
+/* fichas e selos */
+#tDuelo .dchip.ap{color:#3a2804;border:1.5px dashed #6b4f12;background:radial-gradient(circle at 35% 28%,#fff6cf,#ecc050 55%,#b08a2a);box-shadow:0 2px 0 #6b4f12,0 0 10px rgba(255,207,90,.5);font-weight:900}
+#tDuelo .dchip.atk{background:linear-gradient(180deg,#7a1c22,#3d0c10);box-shadow:0 2px 0 #1f0507,0 0 10px rgba(255,90,95,.35)}
+#tDuelo .dchip.grd{background:linear-gradient(180deg,#1c4a7a,#0c223d);box-shadow:0 2px 0 #05101f,0 0 10px rgba(77,163,255,.35)}
+#tDuelo .dnome{font:700 12px var(--tit);letter-spacing:.06em;color:#fff7df}
+#tDuelo .dpl{background:linear-gradient(180deg,rgba(20,44,52,.95),rgba(5,12,15,.95));border-color:#c8aa6e;box-shadow:0 4px 0 #1f1608,0 10px 16px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12)}
+#tDuelo .dsm b{box-shadow:0 2px 0 rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.3)}
+#tDuelo .dk,#tDuelo .deq{box-shadow:0 2px 0 rgba(0,0,0,.6),0 0 10px currentColor}
+/* botões e avisos */
+#tDuelo .dbts .bt{border-radius:13px;box-shadow:0 5px 0 #05090c,0 9px 14px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14);background:linear-gradient(180deg,#1d4450,#0f2830);transition:transform .08s,box-shadow .08s}
+#tDuelo .dbts .bt.pri{background:linear-gradient(180deg,#fbe7b2,#d3ab5c 55%,#a27b34);box-shadow:0 5px 0 #5a3d0c,0 9px 16px rgba(200,170,110,.35),inset 0 1px 0 rgba(255,255,255,.6)}
+#tDuelo .dbts .bt:active{transform:translateY(4px);box-shadow:0 1px 0 #05090c,0 3px 6px rgba(0,0,0,.5)}
+#tDuelo .dprompt{text-shadow:0 0 10px rgba(240,214,150,.5),0 1px 2px #000}
+#tDuelo .dtop h2{text-shadow:0 2px 0 #1a1206}
+#tDuelo .dct.usa .carta{animation:jusa 1.2s ease-in-out infinite}
+@keyframes jusa{50%{box-shadow:0 0 0 2px #cfeaff,0 0 22px rgba(143,211,255,1)}}
+#tDuelo .dct.enc .carta{animation:jrei 2.2s ease-in-out infinite}
+@keyframes jrei{50%{box-shadow:0 0 0 2px #fff3c4,0 0 26px rgba(255,215,106,1)}}
+/* painéis de resultado */
+#dOver .painel{animation:jpainel .45s cubic-bezier(.2,1.3,.4,1) both;box-shadow:0 8px 0 #1f1608,0 26px 60px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.14)}
+@keyframes jpainel{0%{transform:perspective(700px) rotateX(-50deg) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+#dOver .painel.vit{border-color:#fff3c4;box-shadow:0 8px 0 #5a3d0c,0 0 60px rgba(255,224,138,.45),0 26px 60px rgba(0,0,0,.8)}
+#dOver .painel.vit h3{color:#ffe08a;text-shadow:0 0 18px rgba(255,224,138,.7)}
+#dOver .painel.der{border-color:#ff8a8e;box-shadow:0 8px 0 #3d0c10,0 0 60px rgba(192,31,46,.5),0 26px 60px rgba(0,0,0,.8)}
+#dOver .painel.der h3{color:#ff8a8e}
+#dOver.jfim{background:rgba(3,8,11,.78)}
+#dOver.jfim .painel h3{font-size:38px;font-weight:900;letter-spacing:.1em}
+#dOver.jfim.v .painel{border-color:#fff3c4;box-shadow:0 8px 0 #5a3d0c,0 0 90px rgba(255,224,138,.55)}
+#dOver.jfim.d .painel{border-color:#ff8a8e;box-shadow:0 8px 0 #3d0c10,0 0 90px rgba(192,31,46,.55)}
+.jfr{width:104px;aspect-ratio:2/3;margin:0 auto 12px;border-radius:12px;overflow:hidden;border:2px solid var(--gold);box-shadow:0 0 30px rgba(240,214,150,.5);animation:jfr 3s ease-in-out infinite}
+.jfr img{width:100%;height:100%;object-fit:cover}
+#dOver.jfim.d .jfr{filter:grayscale(.5) brightness(.8);border-color:#ff8a8e;box-shadow:0 0 30px rgba(192,31,46,.6)}
+@keyframes jfr{50%{transform:perspective(500px) rotateY(14deg) translateY(-4px)}}
+@media (max-height:700px){.jtit h1{font-size:36px}.jpc{width:104px}.jsel{min-height:74px}.jsel h2{font-size:21px}.jmb{padding:9px 10px 10px}#tDuelo .dmao{padding-top:13px;min-height:80px}#tDuelo #dEu{min-height:36px}}
+@media (prefers-reduced-motion:reduce){.tabr,.jpc.fr,.jmb i,.jfr{animation:none}}

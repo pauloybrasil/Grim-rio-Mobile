@@ -503,9 +503,9 @@ function desenha(){if(!S)return;const a=S.L[0],b=S.L[1],t=S.t,sel=ui.sel||[];
    '<div class="dlinha dcentro">'+linhaCentro(0)+'</div>'+
    '<div class="dlado" id="dEu"><span class="dnome" data-a="planeta" data-l="0">'+esc(nomesLado(a))+'</span>'+barraAp(a,'eu')+marcas(a,0)+pilhas(a,true)+papel(0)+'</div>'+
    '<div class="dmao" id="dMao">'+mao+'</div>'+
-   '<div class="dprompt">'+(mercAberto()?'<button class="dord2 dmerc" data-a="merc">'+U.ico('moeda')+'Mercado</button>':'')+(ui.txt||'')+'<button class="dord2" data-a="ordem">'+U.ico('ordenar')+(ordemMao==='num'?'nº':'naipe')+'</button></div><div class="dbts">'+bts+'</div>';}
+   '<div class="dprompt">'+(mercAberto()?'<button class="dord2 dmerc" data-a="merc">'+U.ico('moeda')+'Mercado</button>':'')+(ui.txt||'')+'<button class="dord2" data-a="ordem">'+U.ico('ordenar')+(ordemMao==='num'?'nº':'naipe')+'</button></div><div class="dbts">'+bts+'</div>';if(G.PKFX)G.PKFX.desenhou(S,ui);}
 function diz(txt,bts,extra){ui=Object.assign({fase:ui.fase,sel:[]},extra||{},{txt,bts:bts||[]});desenha();}
-function pop(sel,txt,cls){const el=q(sel),app=q('#app');if(!el)return;const r=el.getBoundingClientRect(),b=app.getBoundingClientRect(),e=document.createElement('div');e.className='pop '+(cls||'d');e.textContent=txt;e.style.left=(r.left-b.left+r.width/2)+'px';e.style.top=(r.top-b.top)+'px';app.appendChild(e);setTimeout(()=>e.remove(),1100);}
+function pop(sel,txt,cls){const el=q(sel),app=q('#app');if(!el)return;if(G.PKFX)G.PKFX.pop(el,txt,cls);const r=el.getBoundingClientRect(),b=app.getBoundingClientRect(),e=document.createElement('div');e.className='pop '+(cls||'d');e.textContent=txt;e.style.left=(r.left-b.left+r.width/2)+'px';e.style.top=(r.top-b.top)+'px';app.appendChild(e);setTimeout(()=>e.remove(),1100);}
 function infoCarta(c,opcoes,l){const cpl=naipePl(S.L[l||0],c),e=Object.assign({txt:PLANETAS[cpl][c.n]},EF[c.n]);const bts=(opcoes||[]).map((o,i)=>'<button class="bt'+(o.pri?' pri':'')+'" data-o="'+i+'">'+o.txt+'</button>').join('');
   const quando=e.quando;
   const cx=U.folha('<div class="fi"><div class="img" style="width:74px">'+U.carta(c,{pele:l?S.peleB:S.peleA})+'</div><div class="tx"><h3>'+e.letra+' · '+e.tipo+' · '+PLANETAS[cpl].nome+'</h3><p>'+esc(e.txt)+'</p><p class="adv">'+esc(quando)+' No embate, a figura vale 10.</p></div></div>'+(bts?'<div class="fbts">'+bts+'</div>':''));
@@ -673,7 +673,7 @@ function abertura(){let modo=1;let esc=[S.L[0].pl];
     if(e.target.closest('[data-n="jogar"]')){if(esc.length<modo)return;U.fechaFolha();const outros=sorteiaPls(modo,esc);
       nova(esc[0],outros[0],montaPls(esc,modo),montaPls(outros,modo));}};}
 const esc_=t=>esc(t);
-function regras(){nota.estado=retrato();
+function regras(){if(G.PKJ){U.folha('<h3 style="font-size:17px;color:var(--gold2)">Como se joga</h3>'+textoRegras());return;}nota.estado=retrato();
   const cx=U.folha('<h3 style="font-size:17px;color:var(--gold2)">Observações</h3>'+linhaVersao()+
     '<textarea class="ntxt" id="nTxt" placeholder="O que mudar? Escreva aqui."></textarea>'+
     '<div class="nanx"><span class="dchip">'+U.ico('olho')+'tela anexada · turno '+nota.estado.t+' · '+(FASES[nota.estado.fase]||'início')+'</span><label class="bt nup">'+U.ico('mais')+'<span>Imagem</span><input type="file" accept="image/*" multiple hidden></label></div>'+
@@ -801,18 +801,18 @@ function mostraFim(res){let h='<div class="painel"><h3>'+(res.venc===0?'Você ve
     else h+='<div class="ln det"><span>Ele não mostrou as cartas</span></div>';
     if(naMesa(S.L[0]).length)mostra='<button class="bt" data-a="mostra">'+U.ico('olho')+'<span>Mostrar as minhas</span></button>';}
   h+='</div><div class="bts">'+mostra+'<button class="bt pri" data-b="0">Seguir</button></div></div>';
-  ui.txt='';ui.bts=[];desenha();const o=document.createElement('div');o.id='dOver';o.innerHTML=h;q('#duelo').appendChild(o);return espera();}
+  ui.txt='';ui.bts=[];desenha();const o=document.createElement('div');o.id='dOver';o.innerHTML=h;q('#duelo').appendChild(o);if(G.PKFX)G.PKFX.ev('turno',res);return espera();}
 // cartas do embate de um lado, abertas no painel do resultado
 function cartasMostradas(l){return '<div class="dshow">'+naMesa(S.L[l]).map(m=>U.carta(m.c,{pele:l?S.peleB:S.peleA})).join('')+'</div>';}
-function fimPartida(ganhei,como,empate){ui={fase:'acabou',sel:[],txt:'',bts:[]};desenha();const o=document.createElement('div');o.id='dOver';
+function fimPartida(ganhei,como,empate){ui={fase:'acabou',sel:[],txt:'',bts:[]};desenha();if(G.PKJ){G.PKJ.fim({ganhei:!!ganhei&&!empate,empate:!!empate,como,S});return;}const o=document.createElement('div');o.id='dOver';
   o.innerHTML='<div class="painel"><h3'+(ganhei&&!empate?'':' class="d"')+'>'+(empate?'Empate':ganhei?'Vitória':'Derrota')+'</h3><p>'+(como==='grim'?'O Grimório acabou no turno '+S.t+'. Vida: você '+S.L[0].pag+' · ele '+S.L[1].pag+'.':(ganhei?'A vida dele acabou':'A sua vida acabou')+' no turno '+S.t+'.')+'</p><div class="bts"><button class="bt pri" data-a="novo">Jogar de novo</button></div></div>';q('#duelo').appendChild(o);}
 
 function nova(plA,plB,plsA,plsB){vivo++;if(!plA&&!plsA&&S&&S.L[0].pls){plsA=S.L[0].pls;plsB=S.L[1].pls;}const lista=k=>((new RegExp('[?&]'+k+'=([\\w,]+)').exec(location.search)||[])[1]||'').split(',').filter(p=>PLANETAS[p]);
   if(!plA&&lista('pl').length>1){const a=lista('pl'),b=lista('adv');plsA=montaPls(a,a.length);plA=a[0];if(b.length===a.length){plsB=montaPls(b,b.length);plB=b[0];}}plA=plA||(/[?&]pl=(\w+)/.exec(location.search)||[])[1]||(S&&S.L[0].pl)||'brasao';plB=plB||(/[?&]adv=(\w+)/.exec(location.search)||[])[1]||(S&&S.L[1].pl)||'ossario';if(!PLANETAS[plA])plA='brasao';if(!PLANETAS[plB])plB='ossario';const rnd=P.rng((Date.now()^(Math.random()*1e9))>>>0);
-  S={t:1,vez:0,rod:0,rnd,L:[novoLado('Você',plA,rnd,plsA),novoLado(PLANETAS[plB].povo,plB,rnd,plsB)],peleA:U.pele(plA),peleB:U.pele(plB,true)};S.L[0].adv=S.L[1];S.L[1].adv=S.L[0];ui={fase:'',sel:[]};pend=null;
+  S={t:1,vez:0,rod:0,rnd,L:[novoLado('Você',plA,rnd,plsA),novoLado(PLANETAS[plB].povo,plB,rnd,plsB)],peleA:U.pele(plA),peleB:U.pele(plB,true)};S.L[0].adv=S.L[1];S.L[1].adv=S.L[0];ui={fase:'',sel:[]};pend=null;if(G.PKJ&&G.PKJ.ajusta)G.PKJ.ajusta(S);
   G._duelo={get S(){return S;},K,get ui(){return ui;},retrato,remonta,VERSAO};turno();}
 function toque(e){const t=e.target;if(!S)return;const a=t.closest('[data-a]');
-  if(a){const k=a.dataset.a;if(k==='info')regras();else if(k==='porque')porque(+a.dataset.l,a.dataset.k);else if(k==='combos')combos();else if(k==='grim')verPilha(+a.dataset.l,a.dataset.k);else if(k==='planeta')verPlaneta(+a.dataset.l);else if(k==='conves')verConves(+a.dataset.l);else if(k==='merc')mercado();else if(k==='ordem'){ordemMao=ordemMao==='num'?'naipe':'num';desenha();}else if(k==='mostra'){const o=q('#dOver .linhas');if(o)o.insertAdjacentHTML('beforeend','<div class="ln"><span>Você mostrou as cartas</span></div>'+cartasMostradas(0));a.remove();}else if(k==='novo')nova();else if(k==='sair')location.href='./';return;}
+  if(a){const k=a.dataset.a;if(k==='info')regras();else if(k==='porque')porque(+a.dataset.l,a.dataset.k);else if(k==='combos')combos();else if(k==='grim')verPilha(+a.dataset.l,a.dataset.k);else if(k==='planeta')verPlaneta(+a.dataset.l);else if(k==='conves')verConves(+a.dataset.l);else if(k==='merc')mercado();else if(k==='ordem'){ordemMao=ordemMao==='num'?'naipe':'num';desenha();}else if(k==='mostra'){const o=q('#dOver .linhas');if(o)o.insertAdjacentHTML('beforeend','<div class="ln"><span>Você mostrou as cartas</span></div>'+cartasMostradas(0));a.remove();}else if(k==='novo')nova();else if(k==='sair'){if(G.PKJ)G.PKJ.sair();else location.href='./';}return;}
   const b=t.closest('[data-b]');if(b){resp('b'+b.dataset.b);return;}
   const eu=S.L[0],ct=t.closest('[data-ct]');
   if(ct){const l=+ct.dataset.l,x=S.L[l].centro.find(y=>y.c.id===ct.dataset.ct);if(!x)return;const op=[],n=x.c.n;
@@ -823,6 +823,6 @@ function toque(e){const t=e.target;if(!S)return;const a=t.closest('[data-a]');
   const w=t.closest('#dMao .dmc'),c=w&&q('.carta',w);if(!c)return;const id=c.dataset.id,carta=eu.mao.find(x=>x.id===id);if(!carta)return;
   if(ui.fase==='centro'){if(fig(carta)&&!podeCentro(eu,S.t)){U.toast('Só uma mágica por turno no centro.');return;}if(fig(carta)&&podeCentro(eu,S.t))infoCarta(carta,[{txt:'Colocar no centro',pri:true,fn:()=>{poeCentro(eu,carta,S.t);resp('ct');}}],0);return;}
   if(ui.fase==='troca'||ui.fase==='montar'){const tr=ui.fase==='troca',lim=tr?K.trocaMax:K.max,i=ui.sel.indexOf(id);if(i>=0)ui.sel.splice(i,1);else if(ui.sel.length<lim)ui.sel.push(id);resp('sel');}}
-function inicia(){const t=U.tela('duelo','<div id="duelo"></div>',{id:'tDuelo',escuro:true,fundo:'ui/mesa.webp'});t.addEventListener('click',toque);nova();if(!rapido())abertura();}
+function inicia(){if(G.PKJ){G.PKJ.pronto({PLANETAS,ORDEM_PL,K,NAIPE_PL,fichaPlaneta,textoRegras,para(){vivo++;pend=null;S=null;},abre(plA,plB){const t=U.tela('duelo','<div id="duelo"></div>',{id:'tDuelo',escuro:true,fundo:''});t.addEventListener('click',toque);nova(plA,plB,[plA,plA,plA,plA],[plB,plB,plB,plB]);}});return;}const t=U.tela('duelo','<div id="duelo"></div>',{id:'tDuelo',escuro:true,fundo:'ui/mesa.webp'});t.addEventListener('click',toque);nova();if(!rapido())abertura();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inicia);else inicia();
 })(typeof window!=='undefined'?window:globalThis);
