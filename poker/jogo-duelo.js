@@ -8,65 +8,65 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d29-micora',ANTERIOR={nome:'d28-aurea',link:'duelo-d28.html'};
+const VERSAO='d30-reis',ANTERIOR={nome:'d29-micora',link:'duelo-d29.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
   14:{letra:'A',tipo:'Instantânea',ico:'raio',quando:'Use em qualquer rodada da revelação, depois de abrir as cartas. Vale uma vez.'},
   11:{letra:'J',tipo:'Equipamento',ico:'artefato',quando:'Use em qualquer rodada da revelação, numa carta sua já aberta. Vale uma vez.'},
   12:{letra:'Q',tipo:'Feitiço',ico:'estrela',quando:'Use a qualquer momento do turno, desde as mágicas no centro. Vale uma vez.'},
-  13:{letra:'K',tipo:'Encantamento',ico:'livro',quando:'Vale a partir do próximo turno e fica até o fim. Só um Rei no campo: o novo manda o antigo para o cemitério.'}};
+  13:{letra:'K',tipo:'Encantamento',ico:'livro',quando:'Vale a partir do próximo turno e fica até o fim. Pode haver mais de um Rei no campo: o primeiro vale inteiro e cada Rei a mais soma um reforço menor.'}};
 const fig=c=>c.n>10,val=c=>c?(c.n<=10?c.n:10):0;
 // ---------- planetas: ideologia, poder passivo e o efeito de cada mágica (A, J, Q, K) ----------
 const PLANETAS={
   brasao:{nome:'Brasão',povo:'Guerreiros',lema:'Sempre ao ataque; honra é ir pra cima.',poder:'Na defesa, nada. Atacando, +3 pontos por carta sua no embate.',
     14:'+2 pontos por carta sua no embate; atacando, +5 por carta.',11:'Dobra a força da carta equipada; atacando, triplica.',
-    12:'Investida: antes da batalha começar, você vira o atacante neste turno, e o poder e as outras mágicas passam a valer como ataque.',13:'Toda vez que você vence atacando, o adversário perde 2 de vida a mais, e você ganha esses 2.'},
+    12:'Investida: antes da batalha começar, você vira o atacante neste turno, e o poder e as outras mágicas passam a valer como ataque.',13:'Toda vez que você vence atacando, o adversário perde 2 de vida a mais, e você ganha esses 2. Cada Rei a mais: mais 1 de vida.'},
   ossario:{nome:'Ossário',povo:'Necromantes',lema:'Nada morre de verdade; o cemitério é força.',poder:'+1 ponto para cada 4 cartas que já passaram pelo seu cemitério.',
     14:'Na batalha, troque uma carta sua do embate, aberta ou fechada, por uma do seu cemitério.',11:'Ossos do Mesmo Sangue: a carta equipada ganha +1 por carta do mesmo naipe dela no seu cemitério.',
-    12:'Exumação: até 2 cartas do seu cemitério voltam para a sua mão.',13:'Toda vez que você vence, as cartas do embate do adversário contam para o seu cemitério.'},
+    12:'Exumação: até 2 cartas do seu cemitério voltam para a sua mão.',13:'Toda vez que você vence, as cartas do embate do adversário contam para o seu cemitério. Cada Rei a mais: +2 no total do embate.'},
   mercantia:{nome:'Mercantia',povo:'Mercadores',lema:'Tudo tem preço; a aposta é o ouro.',poder:'Ganha 1 moeda por turno; vencendo, mais 1. As moedas compram no mercado, aberto até a batalha começar.',
     14:'Na batalha, gaste moedas: cada uma dá +3 pontos.',11:'Moeda de Ouro: pague 2 moedas e a carta equipada dobra.',
-    12:'Liquidação: antes da batalha, tudo no mercado custa metade (arredondado para cima). Na batalha, +2 pontos por moeda guardada.',13:'Toda vez que você vence, ganha moedas iguais à sua aposta do turno.'},
+    12:'Liquidação: antes da batalha, tudo no mercado custa metade (arredondado para cima). Na batalha, +2 pontos por moeda guardada.',13:'Toda vez que você vence, ganha moedas iguais à sua aposta do turno. Cada Rei a mais: mais 1 moeda.'},
   infernia:{nome:'Inférnia',povo:'Demônios',lema:'Poder agora, preço depois.',poder:'Para cada ponto de vida que você perdeu num turno, +10 pontos no turno seguinte (a vida perdida correndo não conta).',
     14:'+1 ponto por ponto de vida que você já perdeu na partida.',11:'Pague vida para multiplicar a carta equipada: 1 dobra, 3 triplica, 6 quadruplica, 10 quintuplica.',
-    12:'Pacto oculto: pague vida em segredo; cada ponto vale +10. Só aparece no fim do embate.',13:'+1 ponto para cada 2 de vida que você já perdeu, enquanto o Rei estiver no campo.'},
+    12:'Pacto oculto: pague vida em segredo; cada ponto vale +10. Só aparece no fim do embate.',13:'+1 ponto para cada 2 de vida que você já perdeu, enquanto o Rei estiver no campo. Cada Rei a mais: +1 ponto a cada 4 de vida perdida.'},
   corsaria:{nome:'Corsária',povo:'Piratas',lema:'O que é seu é meu.',poder:'Toda vez que você vence, uma carta aleatória da mão do adversário vira prisioneira no seu convés (sem limite).',
     14:'Saque: na batalha, uma carta sua e uma carta aberta dele saem do embate e vão para o seu convés.',11:'A carta equipada multiplica pelos prisioneiros iguais a ela (mesmo número ou letra): 1 dobra, 2 triplica, e assim por diante.',
-    12:'Recrutar: um prisioneiro do convés passa para a sua mão.',13:'Bandeira Negra: +1 ponto por prisioneiro no convés, enquanto o Rei estiver no campo.'},
+    12:'Recrutar: um prisioneiro do convés passa para a sua mão.',13:'Bandeira Negra: +1 ponto por prisioneiro no convés, enquanto o Rei estiver no campo. Cada Rei a mais: +1 ponto a cada 2 prisioneiros.'},
   terrania:{nome:'Terrânia',povo:'Humanos',lema:'Estratégia: observar, ler o adversário e agir na hora certa.',poder:'No começo do turno, você vê 3 cartas aleatórias da mão do adversário.',
     14:'Na batalha, você vê a próxima carta virada do adversário.',11:'Momento Certo: a carta equipada dobra se for mais forte que todas as cartas abertas dele.',
-    12:'Reconhecimento: você vê a mão inteira do adversário.',13:'Comando: você sempre abre as cartas depois dele, mesmo atacando.'},
+    12:'Reconhecimento: você vê a mão inteira do adversário.',13:'Comando: você sempre abre as cartas depois dele, mesmo atacando. Cada Rei a mais: +2 no total do embate.'},
   verdelia:{nome:'Verdélia',povo:'Elfas e Anões',lema:'A vida se renova; a vida é a força.',poder:'Começa com 15 de vida e recupera 1 de vida no começo de cada turno.',
     14:'Força da Raiz: soma ao total a sua vida atual (até 20), sem perder vida.',11:'Seiva Viva: a carta equipada passa a valer a sua vida atual (até 20).',
-    12:'Colheita: se você vencer este embate, leva o dobro da aposta que o outro perdeu.',13:'Árvore da Vida: recupera 2 de vida por turno, em vez de 1.'},
+    12:'Colheita: se você vencer este embate, leva o dobro da aposta que o outro perdeu.',13:'Árvore da Vida: recupera 2 de vida por turno, em vez de 1. Cada Rei a mais: mais 1 de vida por turno.'},
   pelagia:{nome:'Pelágia',povo:'Oceânicos',lema:'A maré leva e devolve; nada fica no lugar.',poder:'Maré: atacando (cheia), +2 pontos por carta no embate; defendendo (vazante), uma troca extra de cartas.',
     14:'Refluxo: uma carta sua já aberta volta para a mão, e outra da mão entra no lugar dela.',11:'Tridente: atacando, a carta equipada dobra; defendendo, ela volta para a sua mão depois do embate.',
-    12:'Maré Alta: você devolve a mão ao Grimório e compra a mesma quantidade.',13:'Maré Eterna: a maré fica sempre cheia, com +2 por carta mesmo defendendo.'},
+    12:'Maré Alta: você devolve a mão ao Grimório e compra a mesma quantidade.',13:'Maré Eterna: a maré fica sempre cheia, com +2 por carta mesmo defendendo. Cada Rei a mais: +2 no total do embate.'},
   saharion:{nome:'Sahárion',povo:'Nômades',lema:'Nada é o que parece; miragem e blefe.',poder:'Areia Movediça: defendendo, cada carta do adversário no embate perde 2 de força.',
     14:'Miragem: escolha uma carta da mão; ela aparece no lugar da sua próxima carta que abrir. No fim do embate vale a verdadeira.',11:'Uniforme Roubado: a carta equipada copia o número ou o naipe de uma carta já aberta.',
-    12:'Areia nos Olhos: o adversário vê só a primeira carta que você abre; as outras ficam cobertas até o fim do embate.',13:'Deserto Sem Fim: a Areia Movediça vale também quando você ataca.'},
+    12:'Areia nos Olhos: o adversário vê só a primeira carta que você abre; as outras ficam cobertas até o fim do embate.',13:'Deserto Sem Fim: a Areia Movediça vale também quando você ataca. Cada Rei a mais: +2 no total do embate.'},
   ignea:{nome:'Ígnea',povo:'Elementais',lema:'Firme como rocha; quem aguenta, vence.',poder:'Rocha Viva: defendendo, +3 pontos por carta sua. Vencendo na defesa, o adversário perde só metade da aposta.',
     14:'Tremor: defendendo, o bônus de defesa das suas cartas dobra neste embate.',11:'Escudo de Obsidiana: defendendo, a carta equipada dobra a força.',
-    12:'Erupção: defendendo, se você vencer, o adversário perde a aposta inteira.',13:'Coração do Vulcão: a Rocha Viva dá +5 por carta, em vez de +3.'},
+    12:'Erupção: defendendo, se você vencer, o adversário perde a aposta inteira.',13:'Coração do Vulcão: a Rocha Viva dá +5 por carta, em vez de +3. Cada Rei a mais: +2 no total do embate.'},
   nexo:{nome:'Nexo',povo:'Ciborgues',lema:'O corpo é peça; tudo se aperfeiçoa.',poder:'Sucata: toda vez que você perde um embate ou corre, ganha 1 módulo.',
     14:'Sobrecarga: na batalha, gaste módulos; cada um dá +4 pontos.',11:'Acoplar: prenda módulos na carta equipada; cada um dá +3 nela. Quando ela vai para o cemitério, os módulos voltam para você.',
-    12:'Fábrica: neste turno, cada carta que você trocar vira 1 módulo. Use antes da troca.',13:'Núcleo: você ganha 1 módulo por turno, enquanto o Rei estiver no campo.'},
+    12:'Fábrica: neste turno, cada carta que você trocar vira 1 módulo. Use antes da troca.',13:'Núcleo: você ganha 1 módulo por turno, enquanto o Rei estiver no campo. Cada Rei a mais: mais 1 módulo nos turnos pares.'},
   dracaria:{nome:'Dracária',povo:'Dragões',lema:'O dragão luta sozinho.',poder:'Solitário: quanto menos cartas no embate, mais forte: +12 com 1 carta, +8 com 2, +4 com 3.',
     14:'Bola de Fogo: a carta aberta mais forte dele perde metade da força. Outra Bola de Fogo no mesmo turno queima a próxima mais forte.',11:'Coração de Dragão: a carta equipada passa a valer 20.',
-    12:'Sete Cabeças: neste turno, cada carta a menos que você tiver no embate, em relação às cartas abertas dele, dá +5.',13:'Dragão Ancestral: o bônus do Solitário dobra, enquanto o Rei estiver no campo.'},
+    12:'Sete Cabeças: neste turno, cada carta a menos que você tiver no embate, em relação às cartas abertas dele, dá +5.',13:'Dragão Ancestral: o bônus do Solitário dobra, enquanto o Rei estiver no campo. Cada Rei a mais: mais um quarto do Solitário (+3, +2 ou +1).'},
   feralia:{nome:'Ferália',povo:'Animais',lema:'A força está na mistura das espécies.',poder:'Matilha Variada: +2 por naipe diferente entre as suas cartas no embate (até +8).',
     14:'Bote: a carta aberta mais fraca dele sai do embate.',11:'Presa do Primeiro Lobo: a carta equipada ganha +3 por carta sua de naipe diferente do dela.',
-    12:'Quimera: neste turno, cada carta sua conta como de um naipe diferente (Matilha: +2 por carta; Valete: +3 por cada outra carta).',13:'Totem: o bônus da Matilha Variada dobra, enquanto o Rei estiver no campo.'},
+    12:'Quimera: neste turno, cada carta sua conta como de um naipe diferente (Matilha: +2 por carta; Valete: +3 por cada outra carta).',13:'Totem: o bônus da Matilha Variada dobra, enquanto o Rei estiver no campo. Cada Rei a mais: mais um quarto da Matilha (até +2).'},
   aurea:{nome:'Áurea',povo:'Anjos',lema:'Proteger e salvar; nada se perde de verdade.',poder:'Graça: quando você perde um embate, perde 1 de vida a menos.',
     14:'Juízo: uma carta aberta dele perde o Valete e todos os efeitos de mágica e volta ao valor normal.',11:'Lança da Aurora: a carta equipada ganha +5, e as mágicas dele não a afetam (Bola de Fogo, Bote, Saque, Juízo).',
-    12:'Véu da Luz: neste turno, se você perder o embate, perde só 1 de vida.',13:'Salvação: depois de cada embate, a sua carta mais forte volta para a mão em vez de ir para o cemitério.'},
+    12:'Véu da Luz: neste turno, se você perder o embate, perde só 1 de vida.',13:'Salvação: depois de cada embate, a sua carta mais forte volta para a mão em vez de ir para o cemitério. Cada Rei a mais: +2 no total do embate.'},
   micora:{nome:'Micora',povo:'Micélio',lema:'Cresce devagar e se espalha por tudo.',poder:'Micélio: você ganha 1 esporo no começo de cada turno; cada esporo guardado dá +1 no total do embate.',
     14:'Nuvem de Esporos: gaste esporos; cada um tira 2 de força da carta aberta mais forte dele.',11:'Brotar: a carta equipada ganha +3 por carta sua do mesmo naipe dela no embate.',
-    12:'Surto: neste turno, os esporos valem o dobro no total.',13:'Colônia: você ganha 2 esporos por turno em vez de 1, enquanto o Rei estiver no campo.'},
+    12:'Surto: neste turno, os esporos valem o dobro no total.',13:'Colônia: você ganha 2 esporos por turno em vez de 1, enquanto o Rei estiver no campo. Cada Rei a mais: mais 1 esporo nos turnos pares.'},
   arcania:{nome:'Arcânia',povo:'Magos',lema:'Saber é poder; mão cheia é força.',poder:'Começa com 6 cartas na mão. No começo do turno, antes de comprar, vê as 3 cartas do topo do Grimório e manda as que quiser para o fundo.',
     14:'Explosão Arcana: descarte cartas da mão; cada uma dá +3 pontos.',11:'Espelho Arcano: a carta equipada conta duas vezes na jogada (faz par com ela mesma; uma dupla vira trinca). A força soma uma vez.',
-    12:'Conjuração: neste turno você pode pôr quantas mágicas quiser no centro.',13:'A sua mão cresce 1 carta a cada turno (até '+K.maoTeto+'), enquanto o Rei estiver no campo.'}};
+    12:'Conjuração: neste turno você pode pôr quantas mágicas quiser no centro.',13:'A sua mão cresce 1 carta a cada turno (até '+K.maoTeto+'), enquanto o Rei estiver no campo. Cada Rei a mais: a mão cresce mais 1 por turno.'}};
 const ORDEM_PL=['brasao','ossario','mercantia','infernia','corsaria','terrania','verdelia','pelagia','saharion','ignea','arcania','nexo','dracaria','feralia','aurea','micora'];
 const INF_J=[[1,2],[3,3],[6,4],[10,5]];   // Valete de Inférnia: [vida paga, multiplica]
 // Damas que podem ser usadas do começo do turno até a batalha (as outras, depois de baixar as cartas)
@@ -105,7 +105,11 @@ const naMesa=L=>L.mesa.filter(m=>m&&!m.fora);
 const NIX={C:0,O:1,E:2,P:3};
 const naipePl=(L,c)=>(L.pls||[L.pl,L.pl,L.pl,L.pl])[NIX[c&&c.s]||0];
 const tem=(L,p)=>(L.pls||[L.pl]).includes(p);
-const reiDe=(L,p,turno)=>{const k=L.centro.find(x=>x.c.n===13);return !!k&&reiAtivo(L,turno)&&naipePl(L,k.c)===p;};
+// quantos Reis do planeta p já valem; o primeiro dá o efeito inteiro e cada Rei a mais (reisMais) dá um reforço menor
+const reisDe=(L,p,turno)=>{const t=turno==null?L.t:turno;return L.centro.filter(x=>x.c.n===13&&x.t<t&&naipePl(L,x.c)===p).length;};
+const reiDe=(L,p,turno)=>reisDe(L,p,turno)>0;
+const reisMais=(L,p,turno)=>Math.max(0,reisDe(L,p,turno)-1);
+const REI_FIXO=['terrania','pelagia','saharion','ossario','aurea','ignea'];
 const planetasDe=L=>[...new Set(L.pls||[L.pl])];
 // poder passivo: o de cada carta vem do planeta do naipe dela; os poderes da mesa inteira (Ossário, Inférnia) só do principal
 function poderCarta(L,c){switch(naipePl(L,c)){case 'brasao':return L.ataca?3:0;case 'pelagia':return L.ataca||reiDe(L,'pelagia')?2:0;
@@ -113,16 +117,17 @@ function poderCarta(L,c){switch(naipePl(L,c)){case 'brasao':return L.ataca?3:0;c
 function poderMesa(L){return L.pl==='ossario'?Math.floor(L.passou/4):L.pl==='infernia'?(L.furia||0):L.pl==='micora'?(L.esporos||0)*(L.surto?2:1):0;}
 // Dracária: Solitário (poucas cartas, mais força; o Rei dobra) e Sete Cabeças (Dama: +5 por carta a menos que as abertas dele)
 const SOLIT={1:12,2:8,3:4};
-function solitario(L,n){return L.pl==='dracaria'?(SOLIT[n]||0)*(reiDe(L,'dracaria')?2:1):0;}
+function solitario(L,n){if(L.pl!=='dracaria')return 0;const b=SOLIT[n]||0;return b*(reiDe(L,'dracaria')?2:1)+reisMais(L,'dracaria')*Math.ceil(b/4);}
 function seteCabecas(L,n){if(!L.seteCab||!L.adv)return 0;const ab=naMesa(L.adv).filter(m=>m.ab).length;return 5*Math.max(0,ab-n);}
 // Ferália: Matilha Variada (+2 por naipe diferente, até +8; com a Quimera, +2 por carta; o Rei dobra)
-function matilha(L,cs){if(L.pl!=='feralia'||!cs.length)return 0;const n=L.quimera?cs.length:Math.min(4,new Set(cs.map(c=>c.s)).size);return 2*n*(reiDe(L,'feralia')?2:1);}
+function matilha(L,cs){if(L.pl!=='feralia'||!cs.length)return 0;const n=L.quimera?cs.length:Math.min(4,new Set(cs.map(c=>c.s)).size);const b=2*n;return b*(reiDe(L,'feralia')?2:1)+reisMais(L,'feralia')*Math.floor(b/4);}
 // Valete de Ferália: cartas suas de naipe diferente da equipada (com a Quimera, todas as outras)
 let MS_CTX=null;
 function mesmoNaipe(L,m){const c=cartaDe(m);return (MS_CTX||naMesa(L)).filter(x=>x!==m&&!x.fora&&cartaDe(x).s===c.s).length;}
 function feraliaOutros(L,m){const c=cartaDe(m),o=(MS_CTX||naMesa(L)).filter(x=>x!==m&&!x.fora);return L.quimera?o.length:o.filter(x=>cartaDe(x).s!==c.s).length;}
 function poder(L,cs){if(!cs.length)return 0;return cs.reduce((s,c)=>s+poderCarta(L,c),0)+poderMesa(L)+solitario(L,cs.length)+matilha(L,cs);}
-function reiPontos(L){if(reiDe(L,'infernia'))return Math.floor(vidaPerdida(L)/2);if(reiDe(L,'corsaria'))return L.conves.length;return 0;}
+function reiPontos(L){if(reiDe(L,'infernia')){const v=vidaPerdida(L);return Math.floor(v/2)+reisMais(L,'infernia')*Math.floor(v/4);}if(reiDe(L,'corsaria')){const n=L.conves.length;return n+reisMais(L,'corsaria')*Math.floor(n/2);}
+  if(REI_FIXO.includes(L.pl))return 2*reisMais(L,L.pl);return 0;}
 // Sahárion do outro lado: Areia Movediça tira 2 de cada carta (1 se Sahárion não for o principal); defendendo, ou sempre com o Rei de Sahárion
 function areiaMov(L,cs){const A=L.adv;if(!A||!tem(A,'saharion')||!(!A.ataca||reiDe(A,'saharion')))return 0;return -(A.pl==='saharion'?2:1)*cs.length;}
 // de onde vem o bônus, parte por parte (para explicar na tela)
@@ -170,7 +175,7 @@ function pagaVida(L,v){L.pag-=v;}
 // mágicas no centro: uma por turno de cada lado (a Conjuração de Arcânia libera)
 const podeCentro=(L,t)=>L.centro.length<K.centro&&(L.semLimite||L.centro.filter(x=>x.t===t).length<K.porTurno);
 // põe uma figura no centro; Rei novo manda o Rei antigo para o cemitério
-function poeCentro(L,c,t){L.mao=L.mao.filter(x=>x!==c);if(c.n===13){const velho=L.centro.filter(x=>x.c.n===13);L.centro=L.centro.filter(x=>x.c.n!==13);paraCem(L,velho.map(x=>x.c));}L.centro.push({c,t});}
+function poeCentro(L,c,t){L.mao=L.mao.filter(x=>x!==c);L.centro.push({c,t});}
 // troca: não custa vida. As trocadas vão para o cemitério. Pelágia defendendo (maré vazante) troca duas vezes
 const custoTroca=n=>0;
 const trocasDoTurno=L=>L.pl==='pelagia'&&!L.ataca&&!reiDe(L,'pelagia')?2:1;
@@ -184,11 +189,12 @@ function topoParaFundo(L,cs){cs.forEach(c=>{const i=L.deck.indexOf(c);if(i>=0){L
 function inicioTurno(S,rnd,auto){auto=auto||[true,true];S.rod=0;S.vis=0;
   S.L.forEach((L,l)=>{L.t=S.t;L.ataca=S.vez===l;L.investida=false;L.liquida=false;L.semAum=false;L.pactoN=0;L.pactoPago=0;
     L.veMao=false;L.fabrica=false;L.seteCab=false;L.quimera=false;L.veu=false;L.surto=false;L.tremor=false;L.erupcao=false;L.colheita=false;L.areia=false;L.semLimite=false;L.viuVazio=[];L.espia=[];
-    if(reiDe(L,'nexo'))L.modulos+=1;
-    if(L.pl==='micora'||reiDe(L,'micora'))L.esporos+=reiDe(L,'micora')?2:1;
-    if(reiDe(L,'arcania'))L.maoMax=Math.min(K.maoTeto,L.maoMax+1);
+    const par=S.t%2===0;
+    if(reiDe(L,'nexo'))L.modulos+=1+(par?reisMais(L,'nexo'):0);
+    if(L.pl==='micora'||reiDe(L,'micora'))L.esporos+=reiDe(L,'micora')?2+(par?reisMais(L,'micora'):0):1;
+    if(reiDe(L,'arcania'))L.maoMax=Math.min(K.maoTeto,L.maoMax+reisDe(L,'arcania'));
     if(L.pl==='arcania'&&auto[l])IA.topo(L);
-    {const b=reiDe(L,'verdelia')?2:L.pl==='verdelia'?1:0;if(b)curar(L,b);}
+    {const b=reiDe(L,'verdelia')?2+reisMais(L,'verdelia'):L.pl==='verdelia'?1:0;if(b)curar(L,b);}
     if(tem(L,'mercantia'))L.moedas+=1;
     compra(L,rnd);L.vida0=L.pag;});
   S.L.forEach(L=>{if(L.pl==='terrania'&&L.adv)L.espia=P.embaralha(L.adv.mao.slice(),rnd).slice(0,3).map(c=>c.id);});
@@ -283,14 +289,14 @@ function resolve(S,manter){const a=S.L[0],b=S.L[1],res={largou:-1,venc:-1,perde:
     if(tem(G,'mercantia')){G.moedas+=1;res.moedas[g]+=1;}
     if(G.pl==='corsaria'&&F.mao.length){const c=F.mao[Math.floor(S.rnd()*F.mao.length)];F.mao=F.mao.filter(x=>x!==c);G.conves.push(c);res.extra.push('Prisioneiro no convés: '+(g?'uma carta sua':'uma carta dele'));}
     if(reiAtivo(G,S.t)){
-      if(reiDe(G,'brasao',S.t)&&G.ataca){const x=Math.min(2,F.pag);F.pag-=x;G.pag+=x;res.ganho=(res.ganho||0)+x;res.perde+=x;res.rei.push('Rei de Brasão: −'+x+' de vida');}
+      if(reiDe(G,'brasao',S.t)&&G.ataca){const x=Math.min(2+reisMais(G,'brasao',S.t),F.pag);F.pag-=x;G.pag+=x;res.ganho=(res.ganho||0)+x;res.perde+=x;res.rei.push('Rei de Brasão: −'+x+' de vida');}
       else if(reiDe(G,'ossario',S.t)){G.passou+=naMesa(F).length;res.rei.push('Rei do Ossário: +'+naMesa(F).length+' no cemitério');}
-      else if(reiDe(G,'mercantia',S.t)&&G.aposta){G.moedas+=G.aposta;res.moedas[g]+=G.aposta;res.rei.push('Rei de Mercantia: +'+G.aposta+' moedas');}}}
+      else if(reiDe(G,'mercantia',S.t)&&G.aposta){const mo=G.aposta+reisMais(G,'mercantia',S.t);G.moedas+=mo;res.moedas[g]+=mo;res.rei.push('Rei de Mercantia: +'+mo+' moedas');}}}
   // as apostas já foram acertadas: zera para a barra de vida não contar duas vezes
   a.aposta=0;b.aposta=0;
   res.fim=a.pag<=0?1:b.pag<=0?0:-1;if(!manter)limpa(S);return res;}
 // quanto custa correr: a aposta, mais o Rei de Brasão do outro (sem multa a mais)
-function custoCorrer(S,l){const L=S.L[l],G=S.L[1-l];let x=L.aposta;if(reiDe(G,'brasao',S.t)&&G.ataca)x+=Math.min(2,L.pag);return x;}
+function custoCorrer(S,l){const L=S.L[l],G=S.L[1-l];let x=L.aposta;if(reiDe(G,'brasao',S.t)&&G.ataca)x+=Math.min(2+reisMais(G,'brasao',S.t),L.pag);return x;}
 // limpa a mesa: as cartas do embate vão para o cemitério (as do convés já saíram; o Tridente defendendo volta para a mão)
 // Inférnia guarda a fúria (10 por vida perdida no turno) para o turno seguinte
 function limpa(S){S.L.forEach(L=>{L.mesa.forEach(m=>{if(m&&m.mods){L.modulos+=m.mods;m.mods=0;}});const perda=Math.max(0,(L.vida0==null?L.pag:L.vida0)-L.pag);L.perdeu=(L.perdeu||0)+perda;L.furia=10*Math.max(0,perda-(L.perdaCorrendo||0));L.perdaCorrendo=0;
@@ -302,7 +308,7 @@ function limpa(S){S.L.forEach(L=>{L.mesa.forEach(m=>{if(m&&m.mods){L.modulos+=m.
 const IA={
   // figura vai ao centro quando não faz falta na melhor jogada da mão; não põe um segundo Rei
   centro(L,t){if(!podeCentro(L,t))return[];const lim=L.semLimite?K.centro:K.porTurno,pos=[];let temK=L.centro.some(x=>x.c.n===13);
-    for(const n of [13,12,11,14]){for(const c of L.mao.filter(x=>x.n===n)){if(L.centro.length+pos.length>=K.centro)break;if(n===13&&temK)continue;
+    for(const n of [13,12,11,14]){for(const c of L.mao.filter(x=>x.n===n)){if(L.centro.length+pos.length>=K.centro)break;
         const resto=L.mao.filter(x=>!pos.includes(x)),com=melhor(L,t,resto).p.soma,sem=melhor(L,t,resto.filter(x=>x!==c)).p.soma;if(sem>=com-6){pos.push(c);if(n===13)temK=true;}}}return pos.slice(0,lim);},
   troca(L,t){const b=melhor(L,t),fica=new Set(b.cs.filter((c,i)=>b.p.pts.includes(i)).map(c=>c.id));
     const cand=L.mao.filter(c=>!fica.has(c.id)&&!fig(c)).sort((x,y)=>x.n-y.n);return cand.slice(0,4);},
@@ -630,7 +636,7 @@ function textoRegras(){return '<div class="leg" style="margin-top:8px">'+
   '<div>'+U.ico('baralho')+'<span>Quando o seu Grimório acaba, o cemitério volta a ser o Grimório e você perde vida: 5 na primeira volta, 10 na segunda, 15 na terceira… Com menos de 5 cartas no Grimório, aparece um aviso.</span></div><div>'+U.ico('trofeu')+'<span>Quem vence o embate recebe a aposta de volta e ganha a vida que o outro perdeu.</span></div>'+
   '<div>'+U.ico('trocar')+'<span>Troca: uma por turno, até '+K.trocaMax+' cartas, sem custo.</span></div>'+
   '<div>'+U.ico('planeta')+'<span>Cada planeta tem um poder e muda o efeito das 4 mágicas. Toque no nome do planeta, ao lado da vida, para ver.</span></div>'+
-  '<div>'+U.ico('estrela')+'<span>Mágicas no centro (até '+K.centro+', uma por turno). A Dama é usada antes do embate; Ás e Valete durante a revelação; o Rei vale a partir do turno seguinte, e só pode haver um Rei no campo de cada lado.</span></div>'+
+  '<div>'+U.ico('estrela')+'<span>Mágicas no centro (até '+K.centro+', uma por turno). A Dama é usada antes do embate; Ás e Valete durante a revelação; o Rei vale a partir do turno seguinte. Pode haver mais de um Rei: o primeiro vale inteiro e cada Rei a mais soma um reforço menor.</span></div>'+
   '<div>'+U.ico('baralho')+'<span>O Grimório é o seu baralho; o cemitério guarda os descartes. Toque neles para ver as cartas por naipe. Quando o Grimório acaba, o cemitério é embaralhado e volta.</span></div>'+
   '<div>'+U.ico('info')+'<span>Efeitos e números são provisórios.</span></div></div>';}
 const linhaVersao=()=>'<p class="nver"><b>'+VERSAO+'</b><a href="'+ANTERIOR.link+'">anterior: '+ANTERIOR.nome+'</a></p>';

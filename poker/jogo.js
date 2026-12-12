@@ -2,7 +2,7 @@
 // A mesa e as regras são as do Duelo (jogo-duelo.js); este arquivo cuida das telas em volta.
 (function(G){
 'use strict';
-const VERSAO='j4-leitura';
+const VERSAO='j5-reis';
 const U=G.PKU,D=G.PKD,Sm=G.PKS,q=U.q,esc=U.esc,qa=(s,r)=>[...(r||document).querySelectorAll(s)];
 const FX=()=>G.PKFX;
 let API=null,ctx=null,vistas={},dica=null,ultimo=null;
@@ -119,7 +119,7 @@ function regras(){const K=API.K,it=(ico,t,x)=>'<details class="jrg"><summary><sp
    it('trofeu','Quem vence','Quem perde o embate perde a aposta inteira. Quem vence recebe a sua de volta e ganha a vida que o outro perdeu.')+
    it('correr','Correr','Correr custa só o que você já apostou, mais os efeitos de quem vence.')+
    it('trocar','Troca','Uma por turno, até '+K.trocaMax+' cartas, sem custo.')+
-   it('estrela','Mágicas','Figuras vão para o centro (até '+K.centro+', uma por turno). A Dama pode ser usada desde o começo do turno; Ás e Valete, durante a revelação; o Rei vale a partir do turno seguinte, e só um por lado.')+
+   it('estrela','Mágicas','Figuras vão para o centro (até '+K.centro+', uma por turno). A Dama pode ser usada desde o começo do turno; Ás e Valete, durante a revelação; o Rei vale a partir do turno seguinte. Pode haver mais de um Rei: o primeiro vale inteiro e cada Rei a mais soma um reforço menor.')+
    it('planeta','Planetas','Cada planeta tem um poder e muda o efeito das 4 mágicas. Na mesa, toque no nome do planeta para ver.')+
    it('baralho','Grimório e cemitério','O Grimório é o seu baralho; o cemitério guarda os descartes. Quando o Grimório acaba, o cemitério volta e você perde vida: 5, depois 10, depois 15.')+'</div>');}
 
