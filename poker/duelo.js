@@ -8,7 +8,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d32-leitura',ANTERIOR={nome:'d31-ordem',link:'duelo-d31.html'};
+const VERSAO='d33-vida',ANTERIOR={nome:'d32-leitura',link:'duelo-d32.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
@@ -500,8 +500,8 @@ function desenha(){if(!S)return;const a=S.L[0],b=S.L[1],t=S.t,sel=ui.sel||[];
   // placar: para cada lado, a jogada (combo) separada da força das cartas e do bônus, e o total
   const conta=(p,cls,id,extra)=>{const l=cls==='m'?1:0,pq=k=>' data-a="porque" data-k="'+k+'" data-l="'+l+'"';return '<div class="dsm '+cls+'">'+(p?'<span'+pq('cb')+'>'+esc(p.nome)+'</span><u class="cb"'+pq('cb')+'>'+p.base+'</u><i>+</i><u class="ct"'+pq('ct')+'>'+p.cartas+'</u>'+(p.bonus?'<i>'+(p.bonus<0?'−':'+')+'</i><u class="bn" data-v="'+p.bonus+'"'+pq('bn')+'>'+Math.abs(p.bonus)+'</u>':'')+'<i>=</i>':'<span>'+(extra?'+'+extra:'')+'</span>')+'<b id="'+id+'">'+(p?p.soma:cls==='m'?'?':0)+'</b></div>';};
   const meio=!noEmbate?'':'<div class="dpl" data-a="combos">'+conta(eleP,'m','pEle',b.extra)+conta(meuP,'f','pEu',0)+'</div>';
-  // a vida mostra o total (inclusive o que está apostado); a parte em jogo fica dourada no fim da barra
-  const barra=(L,cls)=>{const pc=v=>Math.max(0,Math.min(100,v/K.pag*100));return '<div class="dbar '+cls+'"><i style="width:'+pc(L.pag+L.aposta)+'%"></i>'+(L.aposta?'<u style="left:'+pc(L.pag)+'%;width:'+pc(L.aposta)+'%"></u>':'')+'<b>'+U.ico('livro')+(L.pag+L.aposta)+'</b></div>';};
+  // a vida já mostra o que sobra: o que foi apostado sai da barra na hora (a aposta fica na ficha ao lado)
+  const barra=(L,cls)=>{const pc=v=>Math.max(0,Math.min(100,v/K.pag*100));return '<div class="dbar '+cls+'"><i style="width:'+pc(L.pag)+'%"></i><b>'+U.ico('livro')+L.pag+'</b></div>';};
   const barraAp=(L,cls)=>barra(L,cls)+(L.aposta?'<span class="dchip ap">'+U.ico('aposta')+L.aposta+'</span>':'');
   const mao=maoOrdenada(a.mao).map(c=>{const i=sel.indexOf(c.id);return '<div class="dmc'+(i>=0?' sel':'')+'">'+U.carta(c,{pele:S.peleA,cls:ui.fase==='centro'&&fig(c)&&podeCentro(a,t)?'figc':''})+(i>=0&&ui.fase==='montar'?'<u class="dord">'+(i+1)+'</u>':'')+'</div>';}).join('');
   const bts=(ui.bts||[]).map((x,i)=>'<button class="bt'+(x.pri?' pri':'')+'" data-b="'+i+'"'+(x.off?' disabled':'')+'>'+(x.ico?U.ico(x.ico):'')+'<span>'+x.txt+'</span></button>').join('');
