@@ -132,7 +132,7 @@ function reiPontos(L){if(reiDe(L,'infernia')){const v=vidaPerdida(L);return Math
 function areiaMov(L,cs){const A=L.adv;if(!A||!tem(A,'saharion')||!(!A.ataca||reiDe(A,'saharion')))return 0;return -(A.pl==='saharion'?2:1)*cs.length;}
 // de onde vem o bônus, parte por parte (para explicar na tela)
 function partesBonus(L,cs){if(!cs.length)return[];const r=[],rp=reiPontos(L),ar=areiaMov(L,cs),pm=poderMesa(L);
-  planetasDe(L).forEach(p=>{const v=cs.filter(c=>naipePl(L,c)===p).reduce((s,c)=>s+poderCarta(L,c),0);if(v)r.push([PLANETAS[p].nome+': poder nas cartas '+NOME_NAIPES(L,p),v]);});
+  planetasDe(L).forEach(p=>{const v=cs.filter(c=>naipePl(L,c)===p).reduce((s,c)=>s+poderCarta(L,c),0);if(v){const um=planetasDe(L).length===1,n=cs.filter(c=>naipePl(L,c)===p&&poderCarta(L,c)).length;r.push([PLANETAS[p].nome+' · '+PLANETAS[p].poder.split(':')[0]+' ('+n+(n>1?' cartas':' carta')+(um?'':' de '+NOME_NAIPES(L,p))+')',v]);}});
   if(pm)r.push([PLANETAS[L.pl].nome+': '+(L.pl==='ossario'?'1 a cada 4 cartas que passaram pelo cemitério ('+L.passou+')':L.pl==='micora'?L.esporos+' esporos'+(L.surto?' (Surto: dobro)':''):'fúria do turno anterior'),pm]);
   {const mt=matilha(L,cs);if(mt)r.push(['Ferália, Matilha Variada'+(L.quimera?' (Quimera)':''),mt]);const so=solitario(L,cs.length),sc=seteCabecas(L,cs.length);if(so)r.push(['Dracária, Solitário ('+cs.length+(cs.length>1?' cartas':' carta')+')',so]);if(sc)r.push(['Sete Cabeças',sc]);}
   if(rp){const k=L.centro.find(x=>x.c.n===13);r.push(['Rei de '+PLANETAS[naipePl(L,k.c)].nome,rp]);}if(L.extra)r.push(['Mágicas e mercado deste turno',L.extra]);if(L.pactoPago)r.push(['Pacto oculto',10*L.pactoPago]);
@@ -607,7 +607,7 @@ function porque(l,k){const L=S.L[l],esc_=escondeMesa()&&l===1,ms=l===1?(esc_?IA.
   const p=pontos(L,S.t,ms,esc_);if(!ms.length)return;const quem=l?'dele':'sua';let h='';
   if(k==='cb')h='<h3>'+esc(p.nome)+' · '+p.base+'</h3><p>Pontos da jogada '+quem+'. A lista de jogadas fica no botão de cartas, no alto.</p>';
   else if(k==='ct')h='<h3>Força das cartas · '+p.cartas+'</h3><p>Todas as cartas do embate somam, mesmo fora da jogada. Figuras valem 10.</p><div class="pqs">'+ms.map(m=>{const c=cartaDe(m,esc_);return '<div class="pqc">'+U.carta(c,{pele:l?S.peleB:S.peleA})+'<b>'+forca(L,m,esc_)+'</b></div>';}).join('')+'</div>';
-  else{const pt=partesBonus(L,ms.length);h='<h3>Bônus · '+(p.bonus>0?'+':'')+p.bonus+'</h3>'+(pt.length?pt.map(x=>'<div class="pql"><span>'+esc(x[0])+'</span><b>'+(x[1]>0?'+':'')+x[1]+'</b></div>').join(''):'<p>Nenhum bônus agora.</p>');}
+  else{const pt=partesBonus(L,ms.map(m=>cartaDe(m,esc_)));h='<h3>Bônus · '+(p.bonus>0?'+':'')+p.bonus+'</h3>'+(pt.length?pt.map(x=>'<div class="pql"><span>'+esc(x[0])+'</span><b>'+(x[1]>0?'+':'')+x[1]+'</b></div>').join(''):'<p>Nenhum bônus agora.</p>');}
   U.folha('<div class="pqx">'+h+'</div>');}
 function combos(){U.folha('<h3 style="font-size:17px;color:var(--gold2)">Jogadas</h3><p class="cnota">pontos da jogada + a força de todas as cartas do embate (mesmo as que não entram na jogada). Figuras (A, J, Q, K) valem 10.</p><div class="cmbs">'+
   D.JOGADAS.slice(0,9).map((j,i)=>({j,i})).reverse().map(o=>'<div class="cmb"><b>'+esc(o.j.nome)+'</b><span>'+esc(o.j.ex)+'</span><i>'+o.j.f+'</i></div>').join('')+'</div>');}
