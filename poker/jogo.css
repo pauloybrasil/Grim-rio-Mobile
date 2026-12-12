@@ -586,3 +586,14 @@
 #folha .gc.a .carta{box-shadow:0 0 0 1.5px #8d1b14,0 2px 0 #2a180c,0 4px 8px rgba(60,35,10,.45)!important}
 #folha .gc.c{filter:grayscale(.85) brightness(.55) opacity(.42)}
 #folha .cx:has(.gnp) .fbts .bt{font-size:14px;padding:0 6px;gap:5px;white-space:nowrap}
+
+/* ===== j18: tabuleiro sem moldura, de ponta a ponta, e mágicas do mesmo tamanho das cartas do embate ===== */
+.tab{left:0;right:0;perspective:none}
+.tabp{transform:none;border:0;border-radius:0;box-shadow:none;
+  -webkit-mask:linear-gradient(180deg,transparent 0,#000 5%,#000 95%,transparent 100%);mask:linear-gradient(180deg,transparent 0,#000 5%,#000 95%,transparent 100%)}
+.tabc{display:none}
+.tabl{left:0;right:0;opacity:.4}
+#tDuelo #duelo{padding:4px 4px 8px}
+#tDuelo .dmesa,#tDuelo .dcentro{--cw:clamp(40px,min(15cqw,8.2cqh),84px);gap:1cqw}
+#tDuelo:has(.dsm.m u) .dmesa,#tDuelo:has(.dsm.m u) .dcentro{--cw:clamp(38px,min(15cqw,7.9cqh),84px)}
+#tDuelo .dcentro .dslot{border-radius:8px}
