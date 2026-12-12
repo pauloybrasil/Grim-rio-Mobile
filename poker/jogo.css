@@ -481,3 +481,15 @@
 #tDuelo .dsm.m:not(:has(u)){padding:3px 5px;border-radius:11px}
 #tDuelo .dsm.m:not(:has(u)) b{min-width:38px;font-size:17px;margin:0}
 @container (max-height:680px){#tDuelo .dsm u{padding:2px 6px;min-width:30px}#tDuelo .dsm u::after{display:none}#tDuelo .dsm b{font-size:17px;min-width:38px}#tDuelo .dsm{padding:3px 6px 3px 11px}}
+
+/* ===== j8: as duas placas da soma cabem entre as fileiras (não ficam mais atrás das cartas) ===== */
+#tDuelo .dmeio{flex:none}
+#tDuelo .dpl[data-a]{gap:3px}
+#tDuelo .dsm{padding:3px 6px 3px 11px;gap:4px}
+#tDuelo .dsm u{padding:0 6px 9px;font-size:13px;line-height:17px;min-width:34px}
+#tDuelo .dsm u::after{bottom:1px}
+#tDuelo .dsm b{font-size:18px;min-width:42px;padding:2px 7px}
+#tDuelo .dsm span{font-size:12px;margin-right:5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
+#tDuelo:has(.dsm.m u) .dmesa{--cw:clamp(44px,min(17.4cqw,8.7cqh),80px)}
+#tDuelo:has(.dsm.m u) .dcentro{--cw:clamp(28px,min(13.4cqw,5.6cqh),54px)}
+@container (max-height:680px){#tDuelo .dsm u{padding:0 5px;line-height:18px;min-width:28px}#tDuelo .dsm b{font-size:15px;min-width:34px;padding:1px 6px}#tDuelo .dsm{padding:2px 5px 2px 9px}}

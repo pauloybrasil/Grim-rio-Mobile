@@ -2,7 +2,7 @@
 // A mesa e as regras são as do Duelo (jogo-duelo.js); este arquivo cuida das telas em volta.
 (function(G){
 'use strict';
-const VERSAO='j7-placar';
+const VERSAO='j8-placas';
 const U=G.PKU,D=G.PKD,Sm=G.PKS,q=U.q,esc=U.esc,qa=(s,r)=>[...(r||document).querySelectorAll(s)];
 const FX=()=>G.PKFX;
 let API=null,ctx=null,vistas={},dica=null,ultimo=null;
