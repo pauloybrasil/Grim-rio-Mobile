@@ -8,14 +8,14 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d33-vida',ANTERIOR={nome:'d32-leitura',link:'duelo-d32.html'};
+const VERSAO='d34-reis',ANTERIOR={nome:'d33-vida',link:'duelo-d33.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
   14:{letra:'A',tipo:'Instantânea',ico:'raio',quando:'Use em qualquer rodada da revelação, depois que a primeira carta abre. Vale uma vez.'},
   11:{letra:'J',tipo:'Equipamento',ico:'artefato',quando:'Use em qualquer rodada da revelação, numa carta sua já aberta. Vale uma vez.'},
   12:{letra:'Q',tipo:'Feitiço',ico:'estrela',quando:'Use a qualquer momento do turno, desde as mágicas no centro. Vale uma vez.'},
-  13:{letra:'K',tipo:'Encantamento',ico:'livro',quando:'Vale a partir do próximo turno e fica até o fim. Pode haver mais de um Rei no campo: o primeiro vale inteiro e cada Rei a mais soma um reforço menor.'}};
+  13:{letra:'K',tipo:'Encantamento',ico:'livro',quando:'Vale assim que entra no campo, no mesmo turno, e fica até o fim. Pode haver mais de um Rei no campo: o primeiro vale inteiro e cada Rei a mais soma um reforço menor.'}};
 const fig=c=>c.n>10,val=c=>c?(c.n<=10?c.n:10):0;
 // ---------- planetas: ideologia, poder passivo e o efeito de cada mágica (A, J, Q, K) ----------
 const PLANETAS={
@@ -36,7 +36,7 @@ const PLANETAS={
     12:'Recrutar: um prisioneiro do convés passa para a sua mão.',13:'Bandeira Negra: +1 ponto por prisioneiro no convés, enquanto o Rei estiver no campo. Cada Rei a mais: +1 ponto a cada 2 prisioneiros.'},
   terrania:{nome:'Terrânia',povo:'Humanos',lema:'Estratégia: observar, ler o adversário e agir na hora certa.',poder:'Depois das trocas, você vê 3 cartas aleatórias da mão do adversário. Se uma delas for para a mesa, você continua vendo.',
     14:'Na batalha, você vê a próxima carta virada do adversário.',11:'Leitura de Mão: a carta equipada multiplica pelo número de cartas iguais a ela (mesmo número ou letra) na mão do adversário: 2 dobra, 3 triplica, e assim por diante.',
-    12:'Reconhecimento: você vê a mão inteira do adversário.',13:'Comando: você sempre abre a carta depois dele (e depois da aposta), mesmo atacando. Cada Rei a mais: +2 no total do embate.'},
+    12:'Reconhecimento: você vê a mão inteira do adversário.',13:'Comando: você sempre abre a carta depois dele (e depois da aposta), mesmo atacando. Com dois Reis ou mais, cada Rei soma +2 no total do embate (até +8 com quatro).'},
   verdelia:{nome:'Verdélia',povo:'Elfas e Anões',lema:'A vida se renova; a vida é a força.',poder:'Começa com 15 de vida e recupera 1 de vida no começo de cada turno.',
     14:'Força da Raiz: soma ao total a sua vida atual (até 20), sem perder vida.',11:'Seiva Viva: a carta equipada passa a valer a sua vida atual (até 20).',
     12:'Colheita: se você vencer este embate, leva o dobro da aposta que o outro perdeu.',13:'Árvore da Vida: recupera 2 de vida por turno, em vez de 1. Cada Rei a mais: mais 1 de vida por turno.'},
@@ -94,8 +94,8 @@ function paraCem(L,cs){L.cem.push(...cs);L.passou+=cs.length;}
 // Grimório acabou: o cemitério é embaralhado e volta a ser o Grimório, mas o dono perde vida: 5 na 1ª volta, 10 na 2ª, 15 na 3ª…
 const danoVolta=L=>K.esgota*((L.voltas||0)+1);
 function compra(L,rnd,ate){ate=ate==null?L.maoMax:ate;while(L.mao.length<ate){if(!L.deck.length){if(!L.cem.length)break;const d=Math.min(danoVolta(L),L.pag);L.voltas=(L.voltas||0)+1;L.avisado=false;L.pag-=d;L.perdeu=(L.perdeu||0)+d;L.esgotou=(L.esgotou||0)+d;L.deck=P.embaralha(L.cem,rnd);L.cem=[];}L.mao.push(L.deck.pop());}}
-// o Rei vale a partir do turno seguinte ao que entrou; só pode haver um por lado
-const reiAtivo=(L,turno)=>L.centro.some(x=>x.c.n===13&&x.t<(turno==null?L.t:turno));
+// o Rei vale assim que entra no campo, no mesmo turno
+const reiAtivo=(L,turno)=>L.centro.some(x=>x.c.n===13&&x.t<=(turno==null?L.t:turno));
 const vidaAtual=L=>L.pag+L.aposta;
 // vida perdida de verdade na partida (o que já saiu da barra), mesmo com a vida acima de 20
 const vidaPerdida=L=>(L.perdeu||0)+Math.max(0,(L.vida0==null?L.pag+L.aposta:L.vida0)-L.pag-L.aposta);
@@ -106,7 +106,7 @@ const NIX={C:0,O:1,E:2,P:3};
 const naipePl=(L,c)=>(L.pls||[L.pl,L.pl,L.pl,L.pl])[NIX[c&&c.s]||0];
 const tem=(L,p)=>(L.pls||[L.pl]).includes(p);
 // quantos Reis do planeta p já valem; o primeiro dá o efeito inteiro e cada Rei a mais (reisMais) dá um reforço menor
-const reisDe=(L,p,turno)=>{const t=turno==null?L.t:turno;return L.centro.filter(x=>x.c.n===13&&x.t<t&&naipePl(L,x.c)===p).length;};
+const reisDe=(L,p,turno)=>{const t=turno==null?L.t:turno;return L.centro.filter(x=>x.c.n===13&&x.t<=t&&naipePl(L,x.c)===p).length;};
 const reiDe=(L,p,turno)=>reisDe(L,p,turno)>0;
 const reisMais=(L,p,turno)=>Math.max(0,reisDe(L,p,turno)-1);
 const REI_FIXO=['terrania','pelagia','saharion','ossario','aurea','ignea'];
@@ -127,6 +127,8 @@ function mesmoNaipe(L,m){const c=cartaDe(m);return (MS_CTX||naMesa(L)).filter(x=
 function feraliaOutros(L,m){const c=cartaDe(m),o=(MS_CTX||naMesa(L)).filter(x=>x!==m&&!x.fora);return L.quimera?o.length:o.filter(x=>cartaDe(x).s!==c.s).length;}
 function poder(L,cs){if(!cs.length)return 0;return cs.reduce((s,c)=>s+poderCarta(L,c),0)+poderMesa(L)+solitario(L,cs.length)+matilha(L,cs);}
 function reiPontos(L){if(reiDe(L,'infernia')){const v=vidaPerdida(L);return Math.floor(v/2)+reisMais(L,'infernia')*Math.floor(v/4);}if(reiDe(L,'corsaria')){const n=L.conves.length;return n+reisMais(L,'corsaria')*Math.floor(n/2);}
+  // Terrânia: com dois Reis ou mais, cada Rei soma +2 (2 Reis +4, 3 Reis +6, 4 Reis +8)
+  if(L.pl==='terrania'){const n=reisDe(L,'terrania');return n>=2?2*n:0;}
   if(REI_FIXO.includes(L.pl))return 2*reisMais(L,L.pl);return 0;}
 // Sahárion do outro lado: Areia Movediça tira 2 de cada carta (1 se Sahárion não for o principal); defendendo, ou sempre com o Rei de Sahárion
 function areiaMov(L,cs){const A=L.adv;if(!A||!tem(A,'saharion')||!(!A.ataca||reiDe(A,'saharion')))return 0;return -(A.pl==='saharion'?2:1)*cs.length;}
@@ -441,7 +443,7 @@ const antesDaBatalha=()=>!!ui&&['centro','troca','montar','feitico'].includes(ui
 const damaAgora=l=>antesDaBatalha()||ui.feitico||ui.magia;
 const usavel=(n,l,x)=>podeMagia(S,l,n,x)&&((ui.magia&&(n===14||n===11))||(n===12&&damaAgora(l)));
 
-function cartaCentro(x,lado,t){const e=EF[x.c.n],n=x.c.n,dorme_=n===13&&x.t>=t,usa=lado===0&&!ui.equipa&&usavel(n,0,x),enc=n===13&&x.t<t;
+function cartaCentro(x,lado,t){const e=EF[x.c.n],n=x.c.n,dorme_=n===13&&x.t>t,usa=lado===0&&!ui.equipa&&usavel(n,0,x),enc=n===13&&x.t<=t;
   return '<div class="dct'+(dorme_?' esp':'')+(usa?' usa':'')+(enc?' enc':'')+'" data-ct="'+x.c.id+'" data-l="'+lado+'">'+U.carta(x.c,{pele:lado?S.peleB:S.peleA})+'<b>'+U.ico(e.ico)+'</b></div>';}
 function linhaCentro(l){const L=S.L[l];let h=L.centro.map(x=>cartaCentro(x,l,S.t)).join('');for(let i=L.centro.length;i<K.centro;i++)h+='<i class="dslot"></i>';return h;}
 // selos da carta no embate: o que o Valete e o mercado fazem nela
@@ -643,7 +645,7 @@ function textoRegras(){return '<div class="leg" style="margin-top:8px">'+
   '<div>'+U.ico('baralho')+'<span>Quando o seu Grimório acaba, o cemitério volta a ser o Grimório e você perde vida: 5 na primeira volta, 10 na segunda, 15 na terceira… Com menos de 5 cartas no Grimório, aparece um aviso.</span></div><div>'+U.ico('trofeu')+'<span>Quem vence o embate recebe a aposta de volta e ganha a vida que o outro perdeu.</span></div>'+
   '<div>'+U.ico('trocar')+'<span>Troca: uma por turno, até '+K.trocaMax+' cartas, sem custo.</span></div>'+
   '<div>'+U.ico('planeta')+'<span>Cada planeta tem um poder e muda o efeito das 4 mágicas. Toque no nome do planeta, ao lado da vida, para ver.</span></div>'+
-  '<div>'+U.ico('estrela')+'<span>Mágicas no centro (até '+K.centro+', uma por turno). A Dama é usada antes do embate; Ás e Valete durante a revelação. Em cada rodada, quem ataca abre a carta, vêm a mágica e a aposta, e só depois quem defende abre a dele; o Rei vale a partir do turno seguinte. Pode haver mais de um Rei: o primeiro vale inteiro e cada Rei a mais soma um reforço menor.</span></div>'+
+  '<div>'+U.ico('estrela')+'<span>Mágicas no centro (até '+K.centro+', uma por turno). A Dama é usada antes do embate; Ás e Valete durante a revelação. Em cada rodada, quem ataca abre a carta, vêm a mágica e a aposta, e só depois quem defende abre a dele; o Rei vale assim que entra no campo. Pode haver mais de um Rei: o primeiro vale inteiro e cada Rei a mais soma um reforço menor.</span></div>'+
   '<div>'+U.ico('baralho')+'<span>O Grimório é o seu baralho; o cemitério guarda os descartes. Toque neles para ver as cartas por naipe. Quando o Grimório acaba, o cemitério é embaralhado e volta.</span></div>'+
   '<div>'+U.ico('info')+'<span>Efeitos e números são provisórios.</span></div></div>';}
 const linhaVersao=()=>'<p class="nver"><b>'+VERSAO+'</b><a href="'+ANTERIOR.link+'">anterior: '+ANTERIOR.nome+'</a></p>';
