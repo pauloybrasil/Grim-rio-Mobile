@@ -597,3 +597,27 @@
 #tDuelo .dmesa,#tDuelo .dcentro{--cw:clamp(40px,min(15cqw,8.2cqh),84px);gap:1cqw}
 #tDuelo:has(.dsm.m u) .dmesa,#tDuelo:has(.dsm.m u) .dcentro{--cw:clamp(38px,min(15cqw,7.9cqh),84px)}
 #tDuelo .dcentro .dslot{border-radius:8px}
+
+/* ===== j19: menu com as duas escolhas na mesma tela (a sua em cima, a do adversário embaixo) e botão Coleção ===== */
+.jm .jtit{padding-top:max(10px,1.6vh)}
+.jm .jtit h1{font-size:clamp(26px,4.6vh,38px)}
+.jm .jtit small{font-size:9.5px}.jm .jtit em{margin-top:2px;font-size:9.5px;padding:1px 14px}
+.jlab{position:relative;flex:none;display:flex;align-items:center;gap:10px;padding:max(4px,.8vh) 18px 0;font:800 10.5px Inter;letter-spacing:.3em;text-transform:uppercase;color:#bfe2ff}
+.jlab::before,.jlab::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,currentColor);opacity:.55}
+.jlab::after{background:linear-gradient(270deg,transparent,currentColor)}
+.jlab.ele{color:#ffb0b4}
+.jm .jring{min-height:118px;flex:1 1 0}
+.jm .jpc{top:54%;width:clamp(64px,11.6vh,112px);border-radius:11px}
+.jm .jpc b{font-size:clamp(9px,1.5vh,12px);padding:12px 3px 5px}
+.jm .jring.b .jpc.fr{box-shadow:0 1px 0 #000,0 3px 0 #1a1206,0 5px 0 #0c0903,0 18px 30px rgba(0,0,0,.75),0 0 0 2px #ffc9cb,0 0 34px var(--nc)}
+.jm .jsel{min-height:0;padding:0 14px;display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap}
+.jm .jsel h2{font-size:clamp(15px,2.5vh,20px);letter-spacing:.08em}
+.jm .jsel p{margin:0;font-size:11px;gap:6px}
+.jm .jsel.b h2{color:#ffe3e4}
+.jm .jmodos{padding-top:max(6px,1vh)}
+.jm .jmb{padding:clamp(7px,1.3vh,12px) 12px clamp(8px,1.4vh,13px)}
+.jm .jrod{position:static;gap:6px}
+.jm .jrod .jcol{flex:1 1 auto;min-height:40px;padding:0 10px;gap:7px;font-size:13px;border-radius:12px;color:#1d1404;border-color:#f3e2b4;background:linear-gradient(180deg,#fbe7b2,#d3ab5c 55%,#a27b34);box-shadow:0 4px 0 #5a3d0c,0 8px 14px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.6)}
+.jm .jrod .jcol:active{transform:translateY(3px);box-shadow:0 1px 0 #5a3d0c}
+.jm .jrod span{position:absolute;right:9px;top:7px;margin:0;font-size:9px;z-index:2}
+@media (max-height:700px){.jm .jtit small{display:none}.jm .jmb.o{padding:5px 12px 6px}}

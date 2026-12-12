@@ -2,7 +2,7 @@
 // A mesa e as regras são as do Duelo (jogo-duelo.js); este arquivo cuida das telas em volta.
 (function(G){
 'use strict';
-const VERSAO='j18-mesa';
+const VERSAO='j19-escolha';
 const U=G.PKU,D=G.PKD,Sm=G.PKS,q=U.q,esc=U.esc,qa=(s,r)=>[...(r||document).querySelectorAll(s)];
 const FX=()=>G.PKFX;
 let API=null,ctx=null,vistas={},dica=null,ultimo=null;
@@ -12,7 +12,7 @@ const NAIPE_NOME={C:'Copas',O:'Ouros',E:'Espadas',P:'Paus'},NAIPE_COR={C:'#e5484
 // ---------- progresso no aparelho ----------
 const CHAVE='pkg_jogo_v1';
 function carrega(){const n={pl:'brasao',hist:0,vit:0,der:0,vol:{mus:.45,sfx:.8},intro:false,plv:{},tut:false,tutPerg:false,tema:'adv'};try{const s=JSON.parse(localStorage.getItem(CHAVE)||'null');if(s)Object.assign(n,s);}catch(e){}
-  const m=/[?&]pl=(\w+)/.exec(location.search);if(m&&D.PL[m[1]])n.pl=m[1];return n;}
+  const m=/[?&]pl=(\w+)/.exec(location.search);if(m&&D.PL[m[1]])n.pl=m[1];const ma=/[?&]adv=(\w+)/.exec(location.search);if(ma&&D.PL[ma[1]])n.adv=ma[1];return n;}
 const SV=carrega();
 const grava=()=>{try{localStorage.setItem(CHAVE,JSON.stringify(SV));}catch(e){}};
 
@@ -46,36 +46,43 @@ function galaxia(cv){const c=cv.getContext('2d');let W=0,H=0;const d=Math.min(2,
 // ---------- menu: anel 3D de planetas ----------
 const ordemAnel=()=>API.ORDEM_PL.slice().sort((a,b)=>'COEP'.indexOf(D.PL[a].naipe)-'COEP'.indexOf(D.PL[b].naipe));
 function menu(){ctx=null;const ord=ordemAnel(),N=ord.length;
+  if(!SV.adv||!D.PL[SV.adv]){const o=ord.filter(p=>p!==SV.pl);SV.adv=o[Math.floor(Math.random()*o.length)];grava();}
+  const cartas=()=>ord.map(pl=>'<button class="jpc" data-pl="'+pl+'" style="--nc:'+NAIPE_COR[D.PL[pl].naipe]+'"><img src="'+U.art.planeta(pl,240)+'" alt="" draggable="false"><b>'+esc(API.PLANETAS[pl].nome)+'</b><i></i></button>').join('');
   const t=U.tela('menu',
    '<canvas class="jgal"></canvas>'+
    '<header class="jtit"><small>Poker do</small><h1>Grimório</h1><em>Duelo</em></header>'+
-   '<div class="jring" id="jRing">'+ord.map(pl=>'<button class="jpc" data-pl="'+pl+'" style="--nc:'+NAIPE_COR[D.PL[pl].naipe]+'"><img src="'+U.art.planeta(pl,240)+'" alt="" draggable="false"><b>'+esc(API.PLANETAS[pl].nome)+'</b><i></i><u>'+U.ico('cartas')+'</u></button>').join('')+'</div>'+
+   '<div class="jlab eu"><span>Sua escolha</span></div>'+
+   '<div class="jring" id="jRing">'+cartas()+'</div>'+
    '<div class="jsel" id="jSel"></div>'+
+   '<div class="jlab ele"><span>Escolha do seu adversário</span></div>'+
+   '<div class="jring b" id="jRingB">'+cartas()+'</div>'+
+   '<div class="jsel b" id="jSelB"></div>'+
    '<div class="jmodos"><button class="jmb h" data-m="hist"><span class="jmi">'+U.ico('livro')+'</span><b>História</b><small id="jHn"></small><i></i></button>'+
      '<button class="jmb l" data-m="livre"><span class="jmi">'+U.ico('espada')+'</span><b>Jogo Livre</b><small>'+SV.vit+' vitórias</small><i></i></button>'+
      '<button class="jmb o" data-m="on"><span class="jmi">'+U.ico('rede')+'</span><b>Online</b><small>sala com um amigo</small><i></i></button></div>'+
-   '<div class="jrod"><button class="bt ico" data-m="rank">'+U.ico('trofeu')+'</button><button class="bt ico" data-m="tut">'+U.ico('aula')+'</button><button class="bt ico" data-m="tema">'+U.ico('pincel')+'</button><button class="bt ico" data-m="regras">'+U.ico('info')+'</button><button class="bt ico" data-m="som">'+U.ico('som')+'</button><span>'+VERSAO+'</span></div>',
+   '<div class="jrod"><button class="bt jcol" data-m="col">'+U.ico('cartas')+'Coleção</button><button class="bt ico" data-m="rank">'+U.ico('trofeu')+'</button><button class="bt ico" data-m="tut">'+U.ico('aula')+'</button><button class="bt ico" data-m="tema">'+U.ico('pincel')+'</button><button class="bt ico" data-m="regras">'+U.ico('info')+'</button><button class="bt ico" data-m="som">'+U.ico('som')+'</button><span>'+VERSAO+'</span></div>',
    {cls:'jm',fundo:'',mus:'menu'});
   galaxia(q('.jgal',t));q('#jHn',t).textContent=Math.min(SV.hist,16)+' de 16 páginas';
-  const ring=q('#jRing',t),cs=qa('.jpc',ring);let pos=Math.max(0,ord.indexOf(SV.pl)),alvo=pos,raf=0,escolhido='';
-  const mod=x=>((Math.round(x)%N)+N)%N;
-  const poe=()=>{const R=Math.min(ring.clientWidth*.44,190);cs.forEach((e,i)=>{let d=i-pos;d=((d%N)+N+N/2)%N-N/2;const a=d*6.2832/N,x=Math.sin(a)*R,z=Math.cos(a),k=(z+1)/2,s=.36+.64*Math.pow(k,1.6);
-      e.style.transform='translate(-50%,-50%) translate3d('+x.toFixed(1)+'px,'+((1-k)*-64).toFixed(1)+'px,0) scale('+s.toFixed(3)+') rotateY('+(-a*38).toFixed(1)+'deg)';e.style.zIndex=Math.round(k*100);e.style.filter='brightness('+(.3+.7*Math.pow(k,2)).toFixed(2)+')';e.classList.toggle('fr',Math.abs(d)<.5);});};
-  const ficha=()=>{const pl=ord[mod(alvo)];if(pl===escolhido)return;escolhido=pl;SV.pl=pl;grava();const p=API.PLANETAS[pl],s=D.PL[pl].naipe;
-    q('#jSel',t).innerHTML='<h2>'+esc(p.nome)+'</h2><p><span class="jnp" style="--nc:'+NAIPE_COR[s]+'">'+U.np(s)+NAIPE_NOME[s]+'</span><span>'+esc(p.povo)+'</span><button class="jinf" data-m="planeta">'+U.ico('info')+'</button></p><q>'+esc(p.lema)+'</q>';
-    try{Sm.sfx('escolhe',.5);}catch(e){}};
-  const anda=()=>{cancelAnimationFrame(raf);const f=()=>{if(!ring.isConnected)return;const d=alvo-pos;if(Math.abs(d)<.002){pos=alvo;poe();return;}pos+=d*.16;poe();raf=requestAnimationFrame(f);};raf=requestAnimationFrame(f);};
-  poe();ficha();
-  // arrastar gira o anel; toque num planeta traz para a frente
-  let x0=0,p0=0,mexeu=false,preso=false;
-  ring.addEventListener('pointerdown',e=>{preso=true;mexeu=false;x0=e.clientX;p0=pos;cancelAnimationFrame(raf);});
-  G.addEventListener('pointermove',e=>{if(!preso||!ring.isConnected)return;const dx=e.clientX-x0;if(Math.abs(dx)>6)mexeu=true;if(mexeu){pos=p0-dx/70;poe();}});
-  const solta=e=>{if(!preso||!ring.isConnected)return;preso=false;
-    if(!mexeu){const b=e.target.closest&&e.target.closest('.jpc');if(b){const i=cs.indexOf(b);let d=i-pos;d=((d%N)+N+N/2)%N-N/2;if(Math.abs(d)<.5&&Math.abs(alvo-pos)<.05){colecao(ord[mod(alvo)]);return;}alvo=Math.round(pos+d);}}else alvo=Math.round(pos);ficha();anda();};
-  G.addEventListener('pointerup',solta);G.addEventListener('pointercancel',solta);
+  // um anel 3D de planetas: arrastar gira, tocar num planeta traz para a frente; muda(pl) avisa a escolha
+  const anel=(ring,ini,muda)=>{const cs=qa('.jpc',ring);let pos=Math.max(0,ord.indexOf(ini)),alvo=pos,raf=0,escolhido='';
+    const mod=x=>((Math.round(x)%N)+N)%N;
+    const poe=()=>{const R=Math.min(ring.clientWidth*.44,190),sobe=Math.min(64,ring.clientHeight*.3);cs.forEach((e,i)=>{let d=i-pos;d=((d%N)+N+N/2)%N-N/2;const a=d*6.2832/N,x=Math.sin(a)*R,z=Math.cos(a),k=(z+1)/2,s=.36+.64*Math.pow(k,1.6);
+        e.style.transform='translate(-50%,-50%) translate3d('+x.toFixed(1)+'px,'+((1-k)*-sobe).toFixed(1)+'px,0) scale('+s.toFixed(3)+') rotateY('+(-a*38).toFixed(1)+'deg)';e.style.zIndex=Math.round(k*100);e.style.filter='brightness('+(.3+.7*Math.pow(k,2)).toFixed(2)+')';e.classList.toggle('fr',Math.abs(d)<.5);});};
+    const ficha=()=>{const pl=ord[mod(alvo)];if(pl===escolhido)return;const primeira=!escolhido;escolhido=pl;muda(pl);if(!primeira)try{Sm.sfx('escolhe',.5);}catch(e){}};
+    const anda=()=>{cancelAnimationFrame(raf);const f=()=>{if(!ring.isConnected)return;const d=alvo-pos;if(Math.abs(d)<.002){pos=alvo;poe();return;}pos+=d*.16;poe();raf=requestAnimationFrame(f);};raf=requestAnimationFrame(f);};
+    poe();ficha();
+    let x0=0,p0=0,mexeu=false,preso=false;
+    ring.addEventListener('pointerdown',e=>{preso=true;mexeu=false;x0=e.clientX;p0=pos;cancelAnimationFrame(raf);});
+    G.addEventListener('pointermove',e=>{if(!preso||!ring.isConnected)return;const dx=e.clientX-x0;if(Math.abs(dx)>6)mexeu=true;if(mexeu){pos=p0-dx/70;poe();}});
+    const solta=e=>{if(!preso||!ring.isConnected)return;preso=false;
+      if(!mexeu){const b=e.target.closest&&e.target.closest('.jpc');if(b&&ring.contains(b)){const i=cs.indexOf(b);let d=i-pos;d=((d%N)+N+N/2)%N-N/2;alvo=Math.round(pos+d);}}else alvo=Math.round(pos);ficha();anda();};
+    G.addEventListener('pointerup',solta);G.addEventListener('pointercancel',solta);};
+  const linha=(alvo,pl,inf)=>{const p=API.PLANETAS[pl],n=D.PL[pl].naipe;q(alvo,t).innerHTML='<h2>'+esc(p.nome)+'</h2><p><span class="jnp" style="--nc:'+NAIPE_COR[n]+'">'+U.np(n)+NAIPE_NOME[n]+'</span><span>'+esc(p.povo)+'</span><button class="jinf" data-m="'+inf+'">'+U.ico('info')+'</button></p>';};
+  anel(q('#jRing',t),SV.pl,pl=>{SV.pl=pl;grava();linha('#jSel',pl,'planeta');});
+  anel(q('#jRingB',t),SV.adv,pl=>{SV.adv=pl;grava();linha('#jSelB',pl,'planetaB');});
   t.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
-    if(m==='hist')historia();else if(m==='livre')livre();else if(m==='on')online();else if(m==='regras')regras();else if(m==='rank')ranking();else if(m==='tut')tutorial();else if(m==='tema')temas();
-    else if(m==='planeta')colecao(SV.pl);
+    if(m==='hist')historia();else if(m==='livre')duelar({modo:'livre',plB:SV.adv});else if(m==='on')online();else if(m==='regras')regras();else if(m==='rank')ranking();else if(m==='tut')tutorial();else if(m==='tema')temas();
+    else if(m==='planeta'||m==='col')colecao(SV.pl);else if(m==='planetaB')colecao(SV.adv);
     else if(m==='som')som();});
   if(!SV.tut&&!SV.tutPerg&&!RAPIDO){SV.tutPerg=true;grava();const cx=U.folha('<h3 class="jft">Primeira vez?</h3><p class="jpro">O tutorial é um duelo curto, com as dicas aparecendo na hora.</p><div class="fbts"><button class="bt" data-n="nao">Agora não</button><button class="bt pri" data-n="sim">'+U.ico('aula')+'Tutorial</button></div>');cx.onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;U.fechaFolha();if(b.dataset.n==='sim')tutorial();};}}
 
