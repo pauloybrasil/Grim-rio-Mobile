@@ -231,11 +231,23 @@ function espia(alvo){const id=alvo.dataset.id,S=G._duelo&&G._duelo.S;if(!id||!S|
 // Mensagens de jogo vão com etiqueta e são reenviadas até o outro confirmar; cada etiqueta é entregue uma vez só.
 let rede=null,acabouOn=false;
 const meuNome=()=>{const p=N&&N.perfil&&N.perfil();return p?p.nome.split(' ')[0]:'Jogador';};
-function criaRede(codigo,host){const r={host,codigo,buf:{},esp:{},env:{},visto:{},nomeEle:'Adversário',ao:null};
-  r.sala=N.sala('duelo-'+codigo,host?'casa':'visita',(ev,d)=>{
+// canal da sala: avisa quando conectou de verdade e guarda o que foi enviado antes disso
+function salaOn(cod,papel,aoMsg,aoPres,aoEstado){const nome='gm-poker-duelo-'+cod;
+  if(/[?&]local=1/.test(location.search)){const bc=new BroadcastChannel(nome);
+    bc.onmessage=e=>{const m=e.data;if(m.ev==='__oi'){aoPres(true);if(papel==='casa')bc.postMessage({ev:'__oi2'});}else if(m.ev==='__oi2')aoPres(true);else if(m.ev==='__tchau')aoPres(false);else aoMsg(m.ev,m.d);};
+    setTimeout(()=>{bc.postMessage({ev:'__oi'});aoEstado('ok');},120);
+    return{enviar:(ev,d)=>bc.postMessage({ev,d:JSON.parse(JSON.stringify(d||{}))}),sair:()=>{try{bc.postMessage({ev:'__tchau'});bc.close();}catch(e){}}};}
+  const c=N&&N.cli&&N.cli();if(!c)return null;let pronto=false;const fila=[];
+  const ch=c.channel(nome,{config:{broadcast:{self:false},presence:{key:papel}}});
+  ch.on('broadcast',{event:'msg'},({payload})=>aoMsg(payload.ev,payload.d));
+  ch.on('presence',{event:'sync'},()=>{aoPres(Object.keys(ch.presenceState()).length>=2);});
+  ch.subscribe(async st=>{if(st==='SUBSCRIBED'){pronto=true;aoEstado('ok');fila.splice(0).forEach(m=>ch.send(m));try{await ch.track({papel,t:Date.now()});}catch(e){}}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){pronto=false;aoEstado('erro');}else if(st==='CLOSED'){pronto=false;aoEstado('fechou');}});
+  return{enviar:(ev,d)=>{const m={type:'broadcast',event:'msg',payload:{ev,d:d||{}}};if(pronto)ch.send(m);else if(fila.length<40)fila.push(m);},sair:()=>{try{c.removeChannel(ch);}catch(e){}}};}
+function criaRede(codigo,host){const r={host,codigo,buf:{},esp:{},env:{},visto:{},nomeEle:'Adversário',ao:null,estado:'',aoEstado:null};
+  r.sala=salaOn(codigo,host?'casa':'visita',(ev,d)=>{
     if(ev==='ack'){delete r.env[d.k];return;}
     if(ev==='j'){r.sala.enviar('ack',{k:d.k});if(r.visto[d.k])return;r.visto[d.k]=1;const f=r.esp[d.k];if(f){delete r.esp[d.k];f(d);}else r.buf[d.k]=d;return;}
-    if(r.ao)r.ao(ev,d);},on=>{if(r.ao)r.ao('__pres',on);});
+    if(r.ao)r.ao(ev,d);},on=>{if(r.ao)r.ao('__pres',on);},st=>{r.estado=st;if(r.aoEstado)r.aoEstado(st);});
   if(!r.sala)return null;
   r.manda=(k,d)=>{const m=Object.assign({k},d);r.env[k]=m;r.sala.enviar('j',m);};
   r.espera=k=>new Promise(res=>{if(r.buf[k]){const d=r.buf[k];delete r.buf[k];res(d);}else r.esp[k]=res;});
@@ -254,18 +266,19 @@ function online(){fechaRede();const p=API.PLANETAS[SV.pl];
    '<div class="rol jon"><div class="joneu"><img src="'+U.art.planeta(SV.pl,240)+'" alt=""><div><small>você joga com</small><b>'+esc(p.nome)+'</b><span>'+esc(p.povo)+'</span></div></div>'+
    '<div id="jOn"><button class="jonb c" data-o="cria"><span>'+U.ico('rede')+'</span><b>Criar sala</b><small>você recebe um código para passar ao amigo</small></button>'+
    '<div class="jonb e"><span>'+U.ico('cadeado')+'</span><b>Entrar em uma sala</b><div class="jonc"><input id="jCod" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CÓDIGO"><button class="bt pri" data-o="entra">Entrar</button></div></div></div></div>',{cls:'jh',fundo:'',mus:'menu'});
-  const corpo=q('#jOn',t),espera=(tit,cod,sub)=>{corpo.innerHTML='<div class="jone"><small>'+tit+'</small>'+(cod?'<b>'+cod.split('').join(' ')+'</b>':'')+'<div class="gira"></div><p>'+sub+'</p><button class="bt" data-o="cancela">Cancelar</button></div>';};
+  const corpo=q('#jOn',t),espera=(tit,cod,sub)=>{corpo.innerHTML='<div class="jone"><small>'+tit+'</small>'+(cod?'<b>'+cod.split('').join(' ')+'</b>':'')+'<div class="gira"></div><em id="jEst">Conectando ao servidor...</em><p>'+sub+'</p><button class="bt" data-o="cancela">Cancelar</button></div>';};
   const falha=()=>{fechaRede();U.toast('Sem conexão com o servidor. Tente de novo.',3000);online();};
+  const liga=(ok)=>{const mostra=st=>{const e=q('#jEst',t);if(!e)return;e.textContent=st==='ok'?ok:st==='erro'?'O servidor não respondeu.':st==='fechou'?'Conexão fechada.':'Conectando ao servidor...';e.className=st==='ok'?'ok':st==='erro'||st==='fechou'?'erro':'';};rede.aoEstado=mostra;mostra(rede.estado);};
   t.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const a=b.dataset.o;
     if(a==='volta'){fechaRede();menu();}
     else if(a==='cancela'){fechaRede();online();}
     else if(a==='cria'){const L='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let cod='';for(let i=0;i<4;i++)cod+=L[Math.floor(Math.random()*L.length)];
-      rede=criaRede(cod,true);if(!rede){falha();return;}espera('código da sala',cod,'Passe o código para o seu amigo. A partida começa quando ele entrar.');
+      rede=criaRede(cod,true);if(!rede){falha();return;}espera('código da sala',cod,'Passe o código para o seu amigo. A partida começa quando ele entrar.');liga('Sala aberta');
       rede.ao=(ev,d)=>{if(ev==='oi'&&d&&API.PLANETAS[d.pl]){rede.nomeEle=String(d.nome||'Adversário').slice(0,18);const vai={pl:SV.pl,nome:meuNome()};rede.sala.enviar('vai',vai);setTimeout(()=>rede&&rede.sala.enviar('vai',vai),700);comecaOn(d.pl);}};}
     else if(a==='entra'){const cod=(q('#jCod',t).value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(cod.length!==4){U.toast('O código tem 4 letras ou números.');return;}
-      rede=criaRede(cod,false);if(!rede){falha();return;}espera('entrando na sala',cod,'Procurando a sala...');
+      rede=criaRede(cod,false);if(!rede){falha();return;}espera('entrando na sala',cod,'Procurando a sala...');liga('Conectado');
       const oi=()=>rede&&rede.sala.enviar('oi',{pl:SV.pl,nome:meuNome()});rede.oi=setInterval(oi,1500);setTimeout(oi,400);let foi=false;
-      rede.some=setTimeout(()=>{if(!foi&&rede){fechaRede();U.toast('Não achei essa sala. Confira o código.',3200);online();}},15000);
+      rede.some=setTimeout(()=>{if(!foi&&rede){fechaRede();U.toast('Não achei essa sala. Confira o código.',3200);online();}},25000);
       rede.ao=(ev,d)=>{if(ev==='vai'&&!foi&&d&&API.PLANETAS[d.pl]){foi=true;clearTimeout(rede.some);rede.nomeEle=String(d.nome||'Adversário').slice(0,18);comecaOn(d.pl);}};}});}
 
 // ---------- entrada do duelo: os dois planetas se chocam ----------

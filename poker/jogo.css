@@ -456,3 +456,6 @@
 @media (max-height:700px){.jmb.o{padding:6px 12px 7px}.jmb.o .jmi{width:30px;height:30px}}
 .jonc{grid-column:1/-1;margin-top:10px}
 .jonb.e{grid-template-columns:auto minmax(0,1fr)}
+
+.jone em{font:800 10.5px Inter;font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.jone em.ok{color:#5fe39a}.jone em.erro{color:#ff8a8e}
