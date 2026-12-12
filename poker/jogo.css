@@ -578,3 +578,11 @@
 #dOver:not(.jfim) .painel .bt{border-radius:7px;border:1px solid #24140a;color:#f5e6c4;font:400 16px var(--pt);letter-spacing:.04em;background:linear-gradient(180deg,#6b452a,#432a18);box-shadow:0 4px 0 #1f1108,0 8px 12px rgba(60,35,10,.35),inset 0 0 0 3px rgba(67,42,24,.9),inset 0 0 0 4px rgba(236,205,150,.4)}
 #dOver:not(.jfim) .painel .bt.pri{color:#fdeecb;background:radial-gradient(ellipse at 40% 20%,#d0493a,#8d1b14 70%);border-color:#4d0c08;box-shadow:0 4px 0 #4d0c08,0 8px 14px rgba(120,25,15,.4),inset 0 0 0 3px rgba(141,27,20,.9),inset 0 0 0 4px rgba(255,214,190,.4)}
 #dOver:not(.jfim) .painel.vit,#dOver:not(.jfim) .painel.der{border:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),inset 0 0 46px rgba(110,70,25,.38),0 7px 0 #2a180c,0 26px 60px rgba(0,0,0,.8)}
+
+/* ===== j17: Grimório e cemitério abertos em tela grande (cada naipe em duas fileiras, cartas no maior tamanho que cabe) ===== */
+#folha .cx:has(.gnp){container-type:inline-size;max-height:94%}
+#folha .gnp{--cw:clamp(26px,min(calc((100cqw - 30px)/7),calc((94dvh - 230px)/11.9)),66px);flex-wrap:wrap;gap:5px;margin:0 auto 9px;max-width:calc(var(--cw)*7 + 30px)}
+#folha .gnp .carta{border-radius:6px;box-shadow:0 2px 0 #2a180c,0 4px 7px rgba(60,35,10,.4)!important}
+#folha .gc.a .carta{box-shadow:0 0 0 1.5px #8d1b14,0 2px 0 #2a180c,0 4px 8px rgba(60,35,10,.45)!important}
+#folha .gc.c{filter:grayscale(.85) brightness(.55) opacity(.42)}
+#folha .cx:has(.gnp) .fbts .bt{font-size:14px;padding:0 6px;gap:5px;white-space:nowrap}
