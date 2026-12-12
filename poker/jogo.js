@@ -237,21 +237,31 @@ function salaOn(cod,papel,aoMsg,aoPres,aoEstado){const nome='gm-poker-duelo-'+co
     bc.onmessage=e=>{const m=e.data;if(m.ev==='__oi'){aoPres(true);if(papel==='casa')bc.postMessage({ev:'__oi2'});}else if(m.ev==='__oi2')aoPres(true);else if(m.ev==='__tchau')aoPres(false);else aoMsg(m.ev,m.d);};
     setTimeout(()=>{bc.postMessage({ev:'__oi'});aoEstado('ok');},120);
     return{enviar:(ev,d)=>bc.postMessage({ev,d:JSON.parse(JSON.stringify(d||{}))}),sair:()=>{try{bc.postMessage({ev:'__tchau'});bc.close();}catch(e){}}};}
-  const c=N&&N.cli&&N.cli();if(!c)return null;let pronto=false;const fila=[];
+  // dois caminhos ao mesmo tempo: o canal ao vivo (rápido) e uma caixa de mensagens no servidor, lida a cada instante
+  // (funciona mesmo onde o canal ao vivo é bloqueado). As mensagens repetidas são descartadas por quem recebe.
+  const c=N&&N.cli&&N.cli();if(!c)return null;let pronto=false,vivo=true,ult=-1,falhas=0;const TAB='gm_poker_duelo_sala';
   const ch=c.channel(nome,{config:{broadcast:{self:false},presence:{key:papel}}});
-  ch.on('broadcast',{event:'msg'},({payload})=>aoMsg(payload.ev,payload.d));
+  ch.on('broadcast',{event:'msg'},({payload})=>{if(vivo)aoMsg(payload.ev,payload.d);});
   ch.on('presence',{event:'sync'},()=>{aoPres(Object.keys(ch.presenceState()).length>=2);});
-  ch.subscribe(async st=>{if(st==='SUBSCRIBED'){pronto=true;aoEstado('ok');fila.splice(0).forEach(m=>ch.send(m));try{await ch.track({papel,t:Date.now()});}catch(e){}}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){pronto=false;aoEstado('erro');}else if(st==='CLOSED'){pronto=false;aoEstado('fechou');}});
-  return{enviar:(ev,d)=>{const m={type:'broadcast',event:'msg',payload:{ev,d:d||{}}};if(pronto)ch.send(m);else if(fila.length<40)fila.push(m);},sair:()=>{try{c.removeChannel(ch);}catch(e){}}};}
+  ch.subscribe(async st=>{pronto=st==='SUBSCRIBED';if(pronto)try{await ch.track({papel,t:Date.now()});}catch(e){}});
+  const puxa=async()=>{if(!vivo)return;try{
+      if(ult<0){const r=await c.from(TAB).select('id').eq('sala',cod).order('id',{ascending:false}).limit(1);if(r.error)throw r.error;ult=r.data&&r.data[0]?r.data[0].id:0;aoEstado('ok');}
+      else{const r=await c.from(TAB).select('id,ev,d').eq('sala',cod).neq('de',papel).gt('id',ult).order('id').limit(60);if(r.error)throw r.error;(r.data||[]).forEach(x=>{ult=Math.max(ult,x.id);if(vivo)aoMsg(x.ev,x.d);});if(falhas){falhas=0;aoEstado('ok');}}
+    }catch(e){if(++falhas===4)aoEstado('erro');}
+    if(vivo)setTimeout(puxa,ult<0?1200:700);};
+  puxa();
+  return{enviar:(ev,d)=>{d=d||{};if(pronto)try{ch.send({type:'broadcast',event:'msg',payload:{ev,d}});}catch(e){}
+      c.from(TAB).insert({sala:cod,de:papel,ev,d}).then(()=>{},()=>{});},
+    sair:()=>{vivo=false;try{c.removeChannel(ch);}catch(e){}}};}
 function criaRede(codigo,host){const r={host,codigo,buf:{},esp:{},env:{},visto:{},nomeEle:'Adversário',ao:null,estado:'',aoEstado:null};
   r.sala=salaOn(codigo,host?'casa':'visita',(ev,d)=>{
     if(ev==='ack'){delete r.env[d.k];return;}
     if(ev==='j'){r.sala.enviar('ack',{k:d.k});if(r.visto[d.k])return;r.visto[d.k]=1;const f=r.esp[d.k];if(f){delete r.esp[d.k];f(d);}else r.buf[d.k]=d;return;}
     if(r.ao)r.ao(ev,d);},on=>{if(r.ao)r.ao('__pres',on);},st=>{r.estado=st;if(r.aoEstado)r.aoEstado(st);});
   if(!r.sala)return null;
-  r.manda=(k,d)=>{const m=Object.assign({k},d);r.env[k]=m;r.sala.enviar('j',m);};
+  r.manda=(k,d)=>{const m=Object.assign({k},d);m.__t=Date.now();r.env[k]=m;r.sala.enviar('j',m);};
   r.espera=k=>new Promise(res=>{if(r.buf[k]){const d=r.buf[k];delete r.buf[k];res(d);}else r.esp[k]=res;});
-  r.tic=setInterval(()=>{Object.values(r.env).forEach(m=>r.sala.enviar('j',m));},2500);
+  r.tic=setInterval(()=>{const ag=Date.now();Object.values(r.env).forEach(m=>{if(ag-(m.__t||0)>5000){m.__t=ag;r.sala.enviar('j',m);}});},1500);
   r.fecha=()=>{clearInterval(r.tic);clearInterval(r.oi);clearTimeout(r.some);Object.values(r.esp).forEach(f=>f(null));r.esp={};try{r.sala.sair();}catch(e){}};
   return r;}
 function fechaRede(){if(rede){rede.fecha();rede=null;}}
@@ -274,7 +284,7 @@ function online(){fechaRede();const p=API.PLANETAS[SV.pl];
     else if(a==='cancela'){fechaRede();online();}
     else if(a==='cria'){const L='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let cod='';for(let i=0;i<4;i++)cod+=L[Math.floor(Math.random()*L.length)];
       rede=criaRede(cod,true);if(!rede){falha();return;}espera('código da sala',cod,'Passe o código para o seu amigo. A partida começa quando ele entrar.');liga('Sala aberta');
-      rede.ao=(ev,d)=>{if(ev==='oi'&&d&&API.PLANETAS[d.pl]){rede.nomeEle=String(d.nome||'Adversário').slice(0,18);const vai={pl:SV.pl,nome:meuNome()};rede.sala.enviar('vai',vai);setTimeout(()=>rede&&rede.sala.enviar('vai',vai),700);comecaOn(d.pl);}};}
+      let veio=false;rede.ao=(ev,d)=>{if(ev==='oi'&&!veio&&d&&API.PLANETAS[d.pl]){veio=true;rede.nomeEle=String(d.nome||'Adversário').slice(0,18);const vai={pl:SV.pl,nome:meuNome()};rede.sala.enviar('vai',vai);setTimeout(()=>rede&&rede.sala.enviar('vai',vai),700);comecaOn(d.pl);}};}
     else if(a==='entra'){const cod=(q('#jCod',t).value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(cod.length!==4){U.toast('O código tem 4 letras ou números.');return;}
       rede=criaRede(cod,false);if(!rede){falha();return;}espera('entrando na sala',cod,'Procurando a sala...');liga('Conectado');
       const oi=()=>rede&&rede.sala.enviar('oi',{pl:SV.pl,nome:meuNome()});rede.oi=setInterval(oi,1500);setTimeout(oi,400);let foi=false;
