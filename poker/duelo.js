@@ -292,7 +292,9 @@ function resolve(S,manter){const a=S.L[0],b=S.L[1],res={largou:-1,venc:-1,perde:
   if(res.venc>=0){const g=res.venc,G=S.L[g],F=S.L[1-g];
     if(F.pl==='nexo'){F.modulos+=1;res.extra.push('Sucata: +1 módulo '+(g?'para você':'para ele'));}
     if(tem(G,'mercantia')){G.moedas+=1;res.moedas[g]+=1;}
-    if(G.pl==='corsaria'&&F.mao.length){const c=F.mao[Math.floor(S.rnd()*F.mao.length)];F.mao=F.mao.filter(x=>x!==c);G.conves.push(c);res.extra.push('Prisioneiro no convés: '+(g?'uma carta sua':'uma carta dele'));}
+    if(G.pl==='corsaria'&&F.mao.length){
+      // online (S.par): os dois aparelhos têm de sortear o mesmo prisioneiro, então a escolha sai das próprias cartas
+      const ms=S.par?F.mao.slice().sort((x,y)=>x.id<y.id?-1:1):F.mao,c=ms[S.par?(S.t*7+ms.reduce((q,x)=>q+x.n*3+x.id.charCodeAt(0),0))%ms.length:Math.floor(S.rnd()*ms.length)];F.mao=F.mao.filter(x=>x!==c);G.conves.push(c);res.extra.push('Prisioneiro no convés: '+(g?'uma carta sua':'uma carta dele'));}
     if(reiAtivo(G,S.t)){
       if(reiDe(G,'brasao',S.t)&&G.ataca){const x=Math.min(2+reisMais(G,'brasao',S.t),F.pag);F.pag-=x;G.pag+=x;res.ganho=(res.ganho||0)+x;res.perde+=x;res.rei.push('Rei de Brasão: −'+x+' de vida');}
       else if(reiDe(G,'ossario',S.t)){G.passou+=naMesa(F).length;res.rei.push('Rei do Ossário: +'+naMesa(F).length+' no cemitério');}
@@ -719,6 +721,7 @@ async function turnoOn(){const R=RD(),eu=S.L[0],ele=S.L[1],t=S.t,meu=vivo;const 
   R.manda('topo:'+t,{lado:ladoFora(eu)});{const m=await aguarda('topo:'+t);if(!m)return;ladoDentro(ele,m.lado);}
   if(vidaZerou())return;
   const vidaA=eu.pag;
+  S.par=true;
   if(R.host){inicioTurno(S,S.rnd,[false,false]);R.manda('ini:'+t,{tudo:tudoFora()});}else{const m=await aguarda('ini:'+t);if(!m)return;tudoDentro(m.tudo);}
   const at=S.vez;if(await esgotou(fora))return;if(await avisaGrimorio(fora))return;
   const extras=[];if(eu.furia)extras.push('fúria +'+eu.furia);if(tem(eu,'mercantia'))extras.push('+1 moeda');if(eu.pl==='verdelia'&&eu.pag+eu.aposta>vidaA)extras.push('+'+(eu.pag+eu.aposta-vidaA)+' de vida');
