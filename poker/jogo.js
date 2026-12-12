@@ -2,7 +2,7 @@
 // A mesa e as regras são as do Duelo (jogo-duelo.js); este arquivo cuida das telas em volta.
 (function(G){
 'use strict';
-const VERSAO='j5-reis';
+const VERSAO='j6-online';
 const U=G.PKU,D=G.PKD,Sm=G.PKS,q=U.q,esc=U.esc,qa=(s,r)=>[...(r||document).querySelectorAll(s)];
 const FX=()=>G.PKFX;
 let API=null,ctx=null,vistas={},dica=null,ultimo=null;
@@ -11,7 +11,8 @@ const NAIPE_NOME={C:'Copas',O:'Ouros',E:'Espadas',P:'Paus'},NAIPE_COR={C:'#e5484
 
 // ---------- progresso no aparelho ----------
 const CHAVE='pkg_jogo_v1';
-function carrega(){const n={pl:'brasao',hist:0,vit:0,der:0,vol:{mus:.45,sfx:.8},intro:false,plv:{},tut:false,tutPerg:false,tema:'adv'};try{const s=JSON.parse(localStorage.getItem(CHAVE)||'null');if(s)Object.assign(n,s);}catch(e){}return n;}
+function carrega(){const n={pl:'brasao',hist:0,vit:0,der:0,vol:{mus:.45,sfx:.8},intro:false,plv:{},tut:false,tutPerg:false,tema:'adv'};try{const s=JSON.parse(localStorage.getItem(CHAVE)||'null');if(s)Object.assign(n,s);}catch(e){}
+  const m=/[?&]pl=(\w+)/.exec(location.search);if(m&&D.PL[m[1]])n.pl=m[1];return n;}
 const SV=carrega();
 const grava=()=>{try{localStorage.setItem(CHAVE,JSON.stringify(SV));}catch(e){}};
 
@@ -51,7 +52,8 @@ function menu(){ctx=null;const ord=ordemAnel(),N=ord.length;
    '<div class="jring" id="jRing">'+ord.map(pl=>'<button class="jpc" data-pl="'+pl+'" style="--nc:'+NAIPE_COR[D.PL[pl].naipe]+'"><img src="'+U.art.planeta(pl,240)+'" alt="" draggable="false"><b>'+esc(API.PLANETAS[pl].nome)+'</b><i></i><u>'+U.ico('cartas')+'</u></button>').join('')+'</div>'+
    '<div class="jsel" id="jSel"></div>'+
    '<div class="jmodos"><button class="jmb h" data-m="hist"><span class="jmi">'+U.ico('livro')+'</span><b>História</b><small id="jHn"></small><i></i></button>'+
-     '<button class="jmb l" data-m="livre"><span class="jmi">'+U.ico('espada')+'</span><b>Jogo Livre</b><small>'+SV.vit+' vitórias</small><i></i></button></div>'+
+     '<button class="jmb l" data-m="livre"><span class="jmi">'+U.ico('espada')+'</span><b>Jogo Livre</b><small>'+SV.vit+' vitórias</small><i></i></button>'+
+     '<button class="jmb o" data-m="on"><span class="jmi">'+U.ico('rede')+'</span><b>Online</b><small>sala com um amigo</small><i></i></button></div>'+
    '<div class="jrod"><button class="bt ico" data-m="rank">'+U.ico('trofeu')+'</button><button class="bt ico" data-m="tut">'+U.ico('aula')+'</button><button class="bt ico" data-m="tema">'+U.ico('pincel')+'</button><button class="bt ico" data-m="regras">'+U.ico('info')+'</button><button class="bt ico" data-m="som">'+U.ico('som')+'</button><span>'+VERSAO+'</span></div>',
    {cls:'jm',fundo:'',mus:'menu'});
   galaxia(q('.jgal',t));q('#jHn',t).textContent=Math.min(SV.hist,16)+' de 16 páginas';
@@ -72,7 +74,7 @@ function menu(){ctx=null;const ord=ordemAnel(),N=ord.length;
     if(!mexeu){const b=e.target.closest&&e.target.closest('.jpc');if(b){const i=cs.indexOf(b);let d=i-pos;d=((d%N)+N+N/2)%N-N/2;if(Math.abs(d)<.5&&Math.abs(alvo-pos)<.05){colecao(ord[mod(alvo)]);return;}alvo=Math.round(pos+d);}}else alvo=Math.round(pos);ficha();anda();};
   G.addEventListener('pointerup',solta);G.addEventListener('pointercancel',solta);
   t.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
-    if(m==='hist')historia();else if(m==='livre')livre();else if(m==='regras')regras();else if(m==='rank')ranking();else if(m==='tut')tutorial();else if(m==='tema')temas();
+    if(m==='hist')historia();else if(m==='livre')livre();else if(m==='on')online();else if(m==='regras')regras();else if(m==='rank')ranking();else if(m==='tut')tutorial();else if(m==='tema')temas();
     else if(m==='planeta')colecao(SV.pl);
     else if(m==='som')som();});
   if(!SV.tut&&!SV.tutPerg&&!RAPIDO){SV.tutPerg=true;grava();const cx=U.folha('<h3 class="jft">Primeira vez?</h3><p class="jpro">O tutorial é um duelo curto, com as dicas aparecendo na hora.</p><div class="fbts"><button class="bt" data-n="nao">Agora não</button><button class="bt pri" data-n="sim">'+U.ico('aula')+'Tutorial</button></div>');cx.onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;U.fechaFolha();if(b.dataset.n==='sim')tutorial();};}}
@@ -186,15 +188,15 @@ function ligaFx(){const f=FX();if(!f)return;const d0=f.desenhou,e0=f.ev;
 
 // ---------- ranking (conta Google, a mesma dos outros jogos do Grimório) ----------
 const N=G.PKN,TAB='gm_poker_duelo';
-const pontos=()=>Math.min(SV.hist,16)*100+SV.vit*20;
+const pontos=()=>Math.min(SV.hist,16)*100+SV.vit*20+(SV.on||0)*30;
 let tSobe=0;
 function sobe(){clearTimeout(tSobe);tSobe=setTimeout(async()=>{const c=N&&N.cli&&N.cli(),p=N&&N.perfil&&N.perfil();if(!c||!p)return;
-  try{await c.from(TAB).upsert({id:p.id,nome:p.nome,foto:p.foto,pl:SV.pl,pontos:pontos(),hist:Math.min(SV.hist,16),vit:SV.vit,der:SV.der,atualizado:new Date().toISOString()});}catch(e){}},1500);}
+  try{await c.from(TAB).upsert({id:p.id,nome:p.nome,foto:p.foto,pl:SV.pl,pontos:pontos(),hist:Math.min(SV.hist,16),vit:SV.vit,der:SV.der,online:SV.on||0,atualizado:new Date().toISOString()});}catch(e){}},1500);}
 function ligaRede(){if(!N||!N.inicia)return;N.inicia(async(u,novo)=>{if(u&&novo){const c=N.cli();try{const {data}=await c.from(TAB).select('hist,vit,der').eq('id',u.id).maybeSingle();if(data){SV.hist=Math.max(SV.hist,data.hist||0);SV.vit=Math.max(SV.vit,data.vit||0);SV.der=Math.max(SV.der,data.der||0);grava();}}catch(e){}sobe();}if(U.atual==='ranking')ranking();});}
 async function ranking(){const p=N&&N.perfil&&N.perfil();
   const linha=(x,i)=>'<div class="jrk'+(p&&x.id===p.id?' eu':'')+(i<3?' top t'+i:'')+'"><i>'+(i<3?U.ico('coroa'):i+1)+'</i>'+(x.foto?'<img src="'+esc(x.foto)+'" alt="" referrerpolicy="no-referrer">':'<span class="jrf">'+U.ico('pessoas')+'</span>')+'<b>'+esc(String(x.nome||'Jogador').split(' ').slice(0,2).join(' '))+'<small>'+(API.PLANETAS[x.pl]?esc(API.PLANETAS[x.pl].nome)+' · ':'')+(x.hist||0)+' páginas · '+(x.vit||0)+' vitórias</small></b><u>'+(x.pontos||0)+'</u></div>';
   const desenha=(lista,falhou)=>{const corpo=falhou?'<p class="jfimh">Sem conexão com o servidor. Tente de novo daqui a pouco.</p>':lista==null?'<div class="centro"><div class="gira"></div></div>':lista.length?lista.map(linha).join(''):'<p class="jfimh">Ninguém no ranking ainda. Entre com a sua conta e seja o primeiro.</p>';
-    const t=U.tela('ranking','<div class="topo"><button class="bt ico" data-r="volta">'+U.ico('voltar')+'</button><h2>Ranking<small>100 por página · 20 por vitória</small></h2><span class="vz"></span></div><div class="rol jrks">'+
+    const t=U.tela('ranking','<div class="topo"><button class="bt ico" data-r="volta">'+U.ico('voltar')+'</button><h2>Ranking<small>100 por página · 20 por vitória · +30 online</small></h2><span class="vz"></span></div><div class="rol jrks">'+
       '<div class="jrme"><span>'+U.ico('trofeu')+'</span><b>'+pontos()+'<small>seus pontos</small></b>'+(p?'<button class="bt" data-r="sai">'+U.ico('sair')+esc(p.nome.split(' ')[0])+'</button>':'<button class="bt pri" data-r="entra">Entrar com Google</button>')+'</div>'+(p?'':'<p class="cnota" style="text-align:center">Entre para aparecer no ranking e guardar o progresso.</p>')+corpo+'</div>',{cls:'jh',fundo:'',mus:'menu'});
     t.onclick=async e=>{const b=e.target.closest('[data-r]');if(!b)return;const a=b.dataset.r;if(a==='volta')menu();else if(a==='entra'){const m=await N.entrar();if(m)U.toast(m,3200);}else if(a==='sai'){await N.sair();ranking();}};};
   desenha(null);let l=null;try{const c=N&&N.cli&&N.cli();if(c){const r=await c.from(TAB).select('id,nome,foto,pl,pontos,hist,vit').order('pontos',{ascending:false}).limit(50);if(!r.error)l=r.data||[];}}catch(e){}
@@ -224,6 +226,48 @@ function espia(alvo){const id=alvo.dataset.id,S=G._duelo&&G._duelo.S;if(!id||!S|
   alvo.classList.add('jlendo');const sai=()=>{fechaLeitura();alvo.classList.remove('jlendo');['pointerup','pointercancel'].forEach(k=>G.removeEventListener(k,sai,true));};
   ['pointerup','pointercancel'].forEach(k=>G.addEventListener(k,sai,true));}
 
+
+// ---------- online: sala com código, dois aparelhos ----------
+// Mensagens de jogo vão com etiqueta e são reenviadas até o outro confirmar; cada etiqueta é entregue uma vez só.
+let rede=null,acabouOn=false;
+const meuNome=()=>{const p=N&&N.perfil&&N.perfil();return p?p.nome.split(' ')[0]:'Jogador';};
+function criaRede(codigo,host){const r={host,codigo,buf:{},esp:{},env:{},visto:{},nomeEle:'Adversário',ao:null};
+  r.sala=N.sala('duelo-'+codigo,host?'casa':'visita',(ev,d)=>{
+    if(ev==='ack'){delete r.env[d.k];return;}
+    if(ev==='j'){r.sala.enviar('ack',{k:d.k});if(r.visto[d.k])return;r.visto[d.k]=1;const f=r.esp[d.k];if(f){delete r.esp[d.k];f(d);}else r.buf[d.k]=d;return;}
+    if(r.ao)r.ao(ev,d);},on=>{if(r.ao)r.ao('__pres',on);});
+  if(!r.sala)return null;
+  r.manda=(k,d)=>{const m=Object.assign({k},d);r.env[k]=m;r.sala.enviar('j',m);};
+  r.espera=k=>new Promise(res=>{if(r.buf[k]){const d=r.buf[k];delete r.buf[k];res(d);}else r.esp[k]=res;});
+  r.tic=setInterval(()=>{Object.values(r.env).forEach(m=>r.sala.enviar('j',m));},2500);
+  r.fecha=()=>{clearInterval(r.tic);clearInterval(r.oi);clearTimeout(r.some);Object.values(r.esp).forEach(f=>f(null));r.esp={};try{r.sala.sair();}catch(e){}};
+  return r;}
+function fechaRede(){if(rede){rede.fecha();rede=null;}}
+function advSaiu(){if(acabouOn||!ctx||ctx.modo!=='on')return;acabouOn=true;API.para();fechaDica();fechaRede();const d=q('#duelo');if(!d){menu();return;}
+  const o=document.createElement('div');o.id='dOver';o.className='jfim e';o.innerHTML='<div class="painel"><h3 class="d">Partida encerrada</h3><p>O adversário saiu da sala.</p><div class="bts"><button class="bt pri" data-j="menu">Menu</button></div></div>';
+  d.appendChild(o);o.addEventListener('click',e=>{if(e.target.closest('[data-j]')){e.stopPropagation();menu();}});}
+function comecaOn(plEle){const r=rede;clearInterval(r.oi);acabouOn=false;
+  r.ao=(ev,d)=>{if(ev==='saiu')advSaiu();else if(ev==='__pres'){clearTimeout(r.some);if(!d)r.some=setTimeout(advSaiu,12000);}};
+  duelar({modo:'on',plB:plEle});}
+function online(){fechaRede();const p=API.PLANETAS[SV.pl];
+  const t=U.tela('online','<div class="topo"><button class="bt ico" data-o="volta">'+U.ico('voltar')+'</button><h2>Online<small>duelo com um amigo</small></h2><span class="vz"></span></div>'+
+   '<div class="rol jon"><div class="joneu"><img src="'+U.art.planeta(SV.pl,240)+'" alt=""><div><small>você joga com</small><b>'+esc(p.nome)+'</b><span>'+esc(p.povo)+'</span></div></div>'+
+   '<div id="jOn"><button class="jonb c" data-o="cria"><span>'+U.ico('rede')+'</span><b>Criar sala</b><small>você recebe um código para passar ao amigo</small></button>'+
+   '<div class="jonb e"><span>'+U.ico('cadeado')+'</span><b>Entrar em uma sala</b><div class="jonc"><input id="jCod" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CÓDIGO"><button class="bt pri" data-o="entra">Entrar</button></div></div></div></div>',{cls:'jh',fundo:'',mus:'menu'});
+  const corpo=q('#jOn',t),espera=(tit,cod,sub)=>{corpo.innerHTML='<div class="jone"><small>'+tit+'</small>'+(cod?'<b>'+cod.split('').join(' ')+'</b>':'')+'<div class="gira"></div><p>'+sub+'</p><button class="bt" data-o="cancela">Cancelar</button></div>';};
+  const falha=()=>{fechaRede();U.toast('Sem conexão com o servidor. Tente de novo.',3000);online();};
+  t.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const a=b.dataset.o;
+    if(a==='volta'){fechaRede();menu();}
+    else if(a==='cancela'){fechaRede();online();}
+    else if(a==='cria'){const L='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let cod='';for(let i=0;i<4;i++)cod+=L[Math.floor(Math.random()*L.length)];
+      rede=criaRede(cod,true);if(!rede){falha();return;}espera('código da sala',cod,'Passe o código para o seu amigo. A partida começa quando ele entrar.');
+      rede.ao=(ev,d)=>{if(ev==='oi'&&d&&API.PLANETAS[d.pl]){rede.nomeEle=String(d.nome||'Adversário').slice(0,18);const vai={pl:SV.pl,nome:meuNome()};rede.sala.enviar('vai',vai);setTimeout(()=>rede&&rede.sala.enviar('vai',vai),700);comecaOn(d.pl);}};}
+    else if(a==='entra'){const cod=(q('#jCod',t).value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(cod.length!==4){U.toast('O código tem 4 letras ou números.');return;}
+      rede=criaRede(cod,false);if(!rede){falha();return;}espera('entrando na sala',cod,'Procurando a sala...');
+      const oi=()=>rede&&rede.sala.enviar('oi',{pl:SV.pl,nome:meuNome()});rede.oi=setInterval(oi,1500);setTimeout(oi,400);let foi=false;
+      rede.some=setTimeout(()=>{if(!foi&&rede){fechaRede();U.toast('Não achei essa sala. Confira o código.',3200);online();}},15000);
+      rede.ao=(ev,d)=>{if(ev==='vai'&&!foi&&d&&API.PLANETAS[d.pl]){foi=true;clearTimeout(rede.some);rede.nomeEle=String(d.nome||'Adversário').slice(0,18);comecaOn(d.pl);}};}});}
+
 // ---------- entrada do duelo: os dois planetas se chocam ----------
 function duelar(c){ctx=c;vistas={};const app=q('#app'),a=c.plA||SV.pl,b=c.plB,v=document.createElement('div');v.className='jvs';
   v.innerHTML='<div class="jva" style="--nc:'+NAIPE_COR[D.PL[b].naipe]+'"><img src="'+U.art.planeta(b,300)+'" alt=""><b>'+esc(API.PLANETAS[b].nome)+'</b></div><em>VS</em><div class="jvb" style="--nc:'+NAIPE_COR[D.PL[a].naipe]+'"><img src="'+U.art.planeta(a,300)+'" alt=""><b>'+esc(API.PLANETAS[a].nome)+'</b></div>';
@@ -239,13 +283,15 @@ G.PKJ={
   regras(){regras();},
   carta(c,ops,l,quando){abreMagia(c,ops,l,quando);},
   tema(S){const k=SV.tema==='adv'?S.L[1].pl:SV.tema==='meu'?S.L[0].pl:SV.tema;return Object.assign({id:k},TEMAS[k]||TEMAS.brasao);},
-  ajusta(S){if(!ctx)return;if(ctx.vida)S.L[1].pag=ctx.vida;},
-  sair(){U.confirma('Sair do duelo? A partida será perdida.','Sair',()=>{API.para();fechaDica();if(ctx&&ctx.modo==='hist')historia();else menu();});},
+  get rede(){return ctx&&ctx.modo==='on'?rede:null;},
+  ajusta(S){if(!ctx)return;if(ctx.vida)S.L[1].pag=ctx.vida;if(ctx.modo==='on'&&rede)S.L[1].nome=rede.nomeEle;},
+  sair(){U.confirma('Sair do duelo? A partida será perdida.','Sair',()=>{if(ctx&&ctx.modo==='on'&&rede){try{rede.sala.enviar('saiu',{});}catch(e){}fechaRede();}API.para();fechaDica();if(ctx&&ctx.modo==='hist')historia();else menu();});},
   fim(o){const c=ctx||{modo:'livre'},ganhou=o.ganhei,eu=c.plA||SV.pl;let extra='',bts='';fechaDica();
-    if(c.modo!=='tut'){if(ganhou){SV.vit++;SV.plv[eu]=(SV.plv[eu]||0)+1;}else if(!o.empate)SV.der++;}
+    if(c.modo!=='tut'){if(ganhou){SV.vit++;SV.plv[eu]=(SV.plv[eu]||0)+1;if(c.modo==='on')SV.on=(SV.on||0)+1;}else if(!o.empate)SV.der++;}
     if(c.modo==='hist'){if(ganhou&&c.i===SV.hist)SV.hist=c.i+1;
       extra=ganhou?(SV.hist>=16&&c.i===15?'<p>A última página voltou ao livro. O Grimório está completo.</p>':'<p>Página '+(c.i+1)+' de 16 conquistada.</p>'):'<p>O guardião de '+esc(API.PLANETAS[c.plB].nome)+' continua de pé.</p>';
       bts=(ganhou?'':'<button class="bt" data-j="denovo">De novo</button>')+'<button class="bt pri" data-j="mapa">'+(ganhou?'Continuar':'Jornada')+'</button>';}
+    else if(c.modo==='on'){acabouOn=true;extra='<p>'+(o.empate?'Ninguém levou a melhor.':ganhou?'Você venceu '+esc(rede?rede.nomeEle:'o adversário')+' no turno '+o.S.t+'.':esc(rede?rede.nomeEle:'O adversário')+' venceu no turno '+o.S.t+'.')+'</p>';bts='<button class="bt pri" data-j="menu">Menu</button>';setTimeout(fechaRede,4000);}
     else if(c.modo==='tut'){SV.tut=true;extra='<p>Tutorial concluído. Agora é com você.</p>';bts='<button class="bt" data-j="menu">Menu</button><button class="bt pri" data-j="hist">'+U.ico('livro')+'História</button>';}
     else{extra='<p>'+(o.empate?'Ninguém levou a melhor.':ganhou?'A vida dele acabou no turno '+o.S.t+'.':'A sua vida acabou no turno '+o.S.t+'.')+'</p>';bts='<button class="bt" data-j="menu">Menu</button><button class="bt pri" data-j="denovo">De novo</button>';}
     grava();sobe();
