@@ -8,7 +8,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d36-aviso',ANTERIOR={nome:'d35-formacao',link:'duelo-d35.html'};
+const VERSAO='d37-visao',ANTERIOR={nome:'d36-aviso',link:'duelo-d36.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
@@ -36,7 +36,7 @@ const PLANETAS={
     12:'Recrutar: um prisioneiro do convés passa para a sua mão.',13:'Bandeira Negra: +1 ponto por prisioneiro no convés, enquanto o Rei estiver no campo. Cada Rei a mais: +1 ponto a cada 2 prisioneiros.'},
   terrania:{nome:'Terrânia',povo:'Humanos',lema:'Estratégia: observar, ler o adversário e agir na hora certa.',poder:'Depois das trocas, você vê 3 cartas aleatórias da mão do adversário. Se uma delas for para a mesa, você continua vendo.',
     14:'Na batalha, você vê a próxima carta virada do adversário.',11:'Formação: a carta equipada vale a força dela vezes o número de cartas iguais a ela (mesmo número ou letra) no seu embate, contando ela mesma: com três 9, vale 3×9.',
-    12:'Reconhecimento: você vê a mão inteira do adversário.',13:'Comando: você sempre abre a carta depois dele (e depois da aposta), mesmo atacando. Com dois Reis ou mais, cada Rei soma +2 no total do embate (até +8 com quatro).'},
+    12:'Reconhecimento: você vê a mão inteira do adversário. Usada antes de ele baixar as cartas, as que forem para a mesa continuam à vista.',13:'Comando: você sempre abre a carta depois dele (e depois da aposta), mesmo atacando. Com dois Reis ou mais, cada Rei soma +2 no total do embate (até +8 com quatro).'},
   verdelia:{nome:'Verdélia',povo:'Elfas e Anões',lema:'A vida se renova; a vida é a força.',poder:'Começa com 15 de vida e recupera 1 de vida no começo de cada turno.',
     14:'Força da Raiz: soma ao total a sua vida atual (até 20), sem perder vida.',11:'Seiva Viva: a carta equipada passa a valer a sua vida atual (até 20).',
     12:'Colheita: se você vencer este embate, leva o dobro da aposta que o outro perdeu.',13:'Árvore da Vida: recupera 2 de vida por turno, em vez de 1. Cada Rei a mais: mais 1 de vida por turno.'},
@@ -204,8 +204,8 @@ function inicioTurno(S,rnd,auto){auto=auto||[true,true];S.rod=0;S.vis=0;
   aposta(S.L[S.vez],K.larga.ataca);aposta(S.L[1-S.vez],K.larga.defende);}
 // Terrânia: depois das trocas, vê 3 cartas aleatórias da mão do adversário (ls: quais lados espiam agora)
 function espiar(S,rnd,ls){(ls||[0,1]).forEach(l=>{const L=S.L[l];if(L.pl==='terrania'&&L.adv)L.espia=P.embaralha(L.adv.mao.slice(),rnd).slice(0,3).map(c=>c.id);});}
-// a carta espiada na mão que vai para a mesa segue à vista de quem espiou
-function marcaVistas(S){S.L.forEach((L,l)=>{const O=S.L[1-l];L.mesa.forEach(m=>{if(m&&O.espia.includes(m.c.id))m['viu'+(1-l)]=true;});});}
+// a carta vista na mão (espiada, ou a mão inteira com a Dama de Terrânia usada antes de ele baixar) que vai para a mesa segue à vista de quem viu
+function marcaVistas(S){S.L.forEach((L,l)=>{const O=S.L[1-l];L.mesa.forEach(m=>{if(m&&(O.veMao||O.espia.includes(m.c.id)))m['viu'+(1-l)]=true;});});}
 // ordem em que os lados abrem: quem ataca primeiro; o Rei de Terrânia abre sempre depois
 function ordem(S){const at=S.vez,A=S.L[at],B=S.L[1-at];if(reiDe(A,'terrania')&&!reiDe(B,'terrania'))return[1-at,at];return[at,1-at];}
 // próxima carta ainda virada (lugar do embate a partir da rodada atual)
