@@ -2,7 +2,7 @@
 // A mesa e as regras são as do Duelo (jogo-duelo.js); este arquivo cuida das telas em volta.
 (function(G){
 'use strict';
-const VERSAO='j3-segurar';
+const VERSAO='j4-leitura';
 const U=G.PKU,D=G.PKD,Sm=G.PKS,q=U.q,esc=U.esc,qa=(s,r)=>[...(r||document).querySelectorAll(s)];
 const FX=()=>G.PKFX;
 let API=null,ctx=null,vistas={},dica=null,ultimo=null;
@@ -168,7 +168,7 @@ const TIPS=[
  {id:'aposta',c:(S,ui)=>ui.fase==='revelar'&&(ui.bts||[]).some(b=>/Passar|Pagar/.test(b.txt)),a:'#duelo .dbts',t:'Aposta: aumente se estiver forte ou passe. Se ele aumentar, pague ou corra. Quem corre perde só o que já apostou.'},
  {id:'fim',c:(S,ui)=>ui.fase==='fim',a:'#dOver .painel',t:'Quem perde o embate perde a aposta. Quem vence recebe a sua de volta e ganha a vida que o outro perdeu.'},
  {id:'pilhas',c:(S,ui)=>S.t>=2&&ui.fase==='centro',a:'#dEu [data-k="deck"]',t:'Seu Grimório e o cemitério. Toque para ver as cartas. Se o Grimório acabar, ele volta e você perde vida.'},
- {id:'segura',c:(S,ui)=>S.t>=2&&ui.fase==='centro',a:'#duelo .dcentro .dct',t:'Aperte e segure uma mágica para ver o que ela faz. Vale para as dele também.'},
+ {id:'segura',c:(S,ui)=>S.t>=2&&ui.fase==='centro',a:'#duelo .dcentro .dct',t:'Toque numa mágica para abrir a carta. Aperte e segure para ler rápido o que ela faz. Vale para as dele também.'},
  {id:'planeta',c:(S,ui)=>S.t>=2&&ui.fase==='troca',a:'#dEu .dnome',t:'Toque no nome do planeta para ver o poder e as 4 mágicas dele.'}];
 function tutorial(){duelar({modo:'tut',plA:'brasao',plB:'verdelia',vida:10});}
 function fechaDica(){if(dica){dica.remove();dica=null;}}
@@ -202,15 +202,27 @@ async function ranking(){const p=N&&N.perfil&&N.perfil();
 
 // ---------- apertar e segurar uma carta da mesa: mostra a mágica (ou a carta) grande ----------
 const TIPO_M={14:'Instantânea',11:'Equipamento',12:'Feitiço',13:'Encantamento'};
-function espia(alvo){const id=alvo.dataset.id,S=G._duelo&&G._duelo.S;if(!id||!S||q('.jver'))return;const s=id[0],n=+id.slice(1),ln=alvo.closest('.dlinha'),dl=alvo.closest('[data-l]');
-  const l=dl?+dl.dataset.l:alvo.closest('.dmaoadv')?1:ln?(qa('#duelo .dlinha').indexOf(ln)<2?1:0):0,pl=S.L[l].pl,p=API.PLANETAS[pl],pele=l?S.peleB:S.peleA;
-  const v=document.createElement('div');v.className='jver';
-  if(n>10){const L=LETRAS.find(z=>z[0]===n),tx=p[n],k=tx.indexOf(':');v.style.setProperty('--mc',L[3]);
-    v.innerHTML='<div class="jvc"><div class="jvi">'+U.carta({id,s,n},{pele})+'<img src="'+U.art.rel(D.PL[pl].cp+'-'+L[1],360,540)+'" alt="" onerror="this.remove()"><b>'+L[1]+'</b></div><small>'+L[2]+' · '+TIPO_M[n]+' · '+esc(p.nome)+(l?' (dele)':'')+'</small><h3>'+esc(k>0?tx.slice(0,k):L[2])+'</h3><p>'+esc(k>0?tx.slice(k+1).trim():tx)+'</p></div>';}
-  else v.innerHTML='<div class="jvc"><div class="jvi so">'+U.carta({id,s,n},{pele})+'</div><h3>'+esc(D.nomeCarta(n)+' de '+NAIPE_NOME[s])+'</h3><p>Vale '+n+' de força no embate.</p></div>';
+// toque: a mágica abre grande, com os botões do que dá para fazer com ela
+function abreMagia(c,ops,l,quando){const S=G._duelo&&G._duelo.S;if(!S)return;const old=q('.jver');if(old)old.remove();fechaLeitura();
+  const n=c.n,pl=S.L[l].pl,p=API.PLANETAS[pl],pele=l?S.peleB:S.peleA,L=LETRAS.find(z=>z[0]===n),tx=p[n],k=tx.indexOf(':');
+  const v=document.createElement('div');v.className='jver';v.style.setProperty('--mc',L[3]);
+  v.innerHTML='<div class="jvc"><div class="jvi">'+U.carta(c,{pele})+'<img src="'+U.art.rel(D.PL[pl].cp+'-'+L[1],360,540)+'" alt="" onerror="this.remove()"><b>'+L[1]+'</b></div><small>'+L[2]+' · '+TIPO_M[n]+' · '+esc(p.nome)+(l?' (dele)':'')+'</small><h3>'+esc(k>0?tx.slice(0,k):L[2])+'</h3><p>'+esc(k>0?tx.slice(k+1).trim():tx)+'</p>'+
+    (quando?'<em>'+esc(quando)+'</em>':'')+(ops.length?'<div class="jvbt">'+ops.map((o,i)=>'<button class="bt'+(o.pri?' pri':'')+'" data-o="'+i+'">'+o.txt+'</button>').join('')+'</div>':'')+'</div>';
   q('#app').appendChild(v);try{Sm.sfx('vira',.6);}catch(e){}
-  const f=FX();if(f&&n>10){const pt=f.pt(q('.jvi',v));if(pt){f.anel(pt.x,pt.y,LETRAS.find(z=>z[0]===n)[3],30,190,.6,4);}}
-  v.addEventListener('click',e=>{e.stopPropagation();v.remove();});}
+  const f=FX();if(f){const pt=f.pt(q('.jvi',v));if(pt)f.anel(pt.x,pt.y,L[3],30,190,.6,4);}
+  v.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-o]');v.remove();if(b)ops[+b.dataset.o].fn();});}
+// apertar e segurar: só o texto, para uma leitura rápida; some ao soltar
+let leitura=null;
+function fechaLeitura(){if(leitura){leitura.remove();leitura=null;}}
+function espia(alvo){const id=alvo.dataset.id,S=G._duelo&&G._duelo.S;if(!id||!S||q('.jver'))return;const s=id[0],n=+id.slice(1),ln=alvo.closest('.dlinha'),dl=alvo.closest('[data-l]');
+  const l=dl?+dl.dataset.l:alvo.closest('.dmaoadv')?1:ln?(qa('#duelo .dlinha').indexOf(ln)<2?1:0):0,p=API.PLANETAS[S.L[l].pl];
+  let tit,tx,cor='#e8c987';if(n>10){const L=LETRAS.find(z=>z[0]===n),t=p[n],k=t.indexOf(':');tit=L[2]+' · '+(k>0?t.slice(0,k):TIPO_M[n]);tx=k>0?t.slice(k+1).trim():t;cor=L[3];}else{tit=D.nomeCarta(n)+' de '+NAIPE_NOME[s];tx='Vale '+n+' de força no embate.';}
+  fechaLeitura();const app=q('#app'),r=alvo.getBoundingClientRect(),b=app.getBoundingClientRect(),e=document.createElement('div');e.className='jler';e.style.setProperty('--mc',cor);
+  e.innerHTML='<b>'+esc(tit)+'</b><p>'+esc(tx)+'</p>';app.appendChild(e);leitura=e;
+  const w=e.offsetWidth,h=e.offsetHeight,cx=r.left-b.left+r.width/2,x=Math.max(8,Math.min(b.width-w-8,cx-w/2)),cima=r.top-b.top-h-12;
+  e.style.left=x+'px';e.style.top=(cima>6?cima:r.bottom-b.top+12)+'px';e.classList.toggle('baixo',cima<=6);e.style.setProperty('--sx',Math.max(14,Math.min(w-14,cx-x))+'px');
+  alvo.classList.add('jlendo');const sai=()=>{fechaLeitura();alvo.classList.remove('jlendo');['pointerup','pointercancel'].forEach(k=>G.removeEventListener(k,sai,true));};
+  ['pointerup','pointercancel'].forEach(k=>G.addEventListener(k,sai,true));}
 
 // ---------- entrada do duelo: os dois planetas se chocam ----------
 function duelar(c){ctx=c;vistas={};const app=q('#app'),a=c.plA||SV.pl,b=c.plB,v=document.createElement('div');v.className='jvs';
@@ -225,6 +237,7 @@ G.PKJ={
   VERSAO,
   pronto(api){API=api;Sm.inicia(SV.vol);ligaFx();ligaRede();menu();},
   regras(){regras();},
+  carta(c,ops,l,quando){abreMagia(c,ops,l,quando);},
   tema(S){const k=SV.tema==='adv'?S.L[1].pl:SV.tema==='meu'?S.L[0].pl:SV.tema;return Object.assign({id:k},TEMAS[k]||TEMAS.brasao);},
   ajusta(S){if(!ctx)return;if(ctx.vida)S.L[1].pag=ctx.vida;},
   sair(){U.confirma('Sair do duelo? A partida será perdida.','Sair',()=>{API.para();fechaDica();if(ctx&&ctx.modo==='hist')historia();else menu();});},

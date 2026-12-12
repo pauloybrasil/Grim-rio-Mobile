@@ -233,9 +233,12 @@
 @media (prefers-reduced-motion:reduce){.tabr,.jpc.fr,.jmb i,.jfr{animation:none}}
 
 /* ===== ícones próprios ===== */
-.ic.gx{stroke-linejoin:miter;stroke-linecap:square;stroke-width:1.55;stroke-miterlimit:6}
-.ic.gx .f{fill:currentColor;fill-opacity:.26;stroke:none}
+.ic.gx{stroke-linejoin:round;stroke-linecap:round;stroke-width:1.25;overflow:visible;filter:drop-shadow(0 1px 0 rgba(0,0,0,.55))}
+.ic.gx .f{fill:currentColor;fill-opacity:.24;stroke:none}
+.ic.gx .g{fill:currentColor;fill-opacity:.42;stroke:none}
 .ic.gx .s{fill:currentColor;stroke:none}
+.ic.gx .l{stroke-width:.95;opacity:.9}
+.ic.gx .l.w{stroke-width:1.9;opacity:1}
 
 
 /* ===== folhas, painéis e botões no estilo novo ===== */
@@ -408,3 +411,18 @@
 #tDuelo .dmao{--cw:clamp(48px,min(15.6cqw,8.2cqh),74px);margin-bottom:9px}
 #tDuelo .dmao{margin-bottom:13px}
 #tDuelo .dprompt{z-index:3;padding:2px 44px;border-radius:9px;background:radial-gradient(ellipse at 50% 50%,rgba(4,9,12,.82) 0,rgba(4,9,12,.55) 55%,transparent 75%)}
+
+/* j4: toque abre a mágica grande com os botões; segurar mostra só o texto */
+.jvc em{display:block;margin:9px 4px 0;font:400 12.5px/1.35 var(--txf);font-style:normal;color:var(--mut)}
+.jvbt{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.jvbt .bt{flex:1 1 40%;min-height:48px;border-radius:13px;background:linear-gradient(180deg,#1d4450,#0f2830);box-shadow:0 5px 0 #05090c,0 9px 14px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14)}
+.jvbt .bt.pri{background:linear-gradient(180deg,#fbe7b2,#d3ab5c 55%,#a27b34);box-shadow:0 5px 0 #5a3d0c,0 9px 16px rgba(200,170,110,.35),inset 0 1px 0 rgba(255,255,255,.6)}
+.jvbt .bt:active{transform:translateY(4px);box-shadow:0 1px 0 #05090c}
+.jver .jvi{--cw:min(52vw,210px,30cqh)}
+.jler{position:absolute;z-index:77;width:max-content;max-width:min(270px,78%);padding:9px 12px 10px;border-radius:13px;pointer-events:none;background:radial-gradient(ellipse at 50% 0,#1b3440 0,#0a151b 80%);border:1px solid var(--mc);box-shadow:0 4px 0 #05090c,0 0 20px color-mix(in srgb,var(--mc) 55%,transparent),0 14px 26px rgba(0,0,0,.7);animation:jler .14s ease-out both}
+.jler::after{content:'';position:absolute;left:var(--sx,50%);bottom:-7px;width:12px;height:12px;transform:translateX(-50%) rotate(45deg);background:#0a151b;border-right:1px solid var(--mc);border-bottom:1px solid var(--mc)}
+.jler.baixo::after{bottom:auto;top:-7px;border:0;border-left:1px solid var(--mc);border-top:1px solid var(--mc);background:#1b3440}
+.jler b{display:block;font:900 12.5px var(--tit);letter-spacing:.05em;color:var(--mc)}
+.jler p{margin:3px 0 0;font:400 14px/1.35 var(--txf);color:#fff}
+@keyframes jler{0%{opacity:0;transform:translateY(6px) scale(.92)}}
+.carta.jlendo{box-shadow:0 0 0 2px #fff3c4,0 0 18px rgba(240,214,150,.9)!important}
