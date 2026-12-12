@@ -363,3 +363,48 @@
 .jrk u{text-decoration:none;font:900 16px var(--tit);color:#ffe59a}
 .jrk.top i{font-size:19px}.jrk.t0{border-color:#ffe08a;box-shadow:0 3px 0 rgba(0,0,0,.45),0 0 18px rgba(255,224,138,.3)}.jrk.t0 i{color:#ffe08a}.jrk.t1 i{color:#dfe6ee}.jrk.t2 i{color:#e0a070}
 .jrk.eu{border-color:#5fe39a;background:linear-gradient(180deg,rgba(95,227,154,.16),rgba(0,0,0,.2))}
+
+/* apertar e segurar: a mágica grande */
+.jver{position:absolute;inset:0;z-index:79;display:grid;place-items:center;padding:22px;background:rgba(2,5,8,.8);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:entra .18s both;perspective:900px}
+.jvc{width:100%;max-width:330px;text-align:center}
+.jvi{position:relative;--cw:min(58vw,230px);width:var(--cw);aspect-ratio:2/3;margin:0 auto 14px;border-radius:14px;overflow:hidden;border:2px solid var(--mc,#fff3c4);box-shadow:0 6px 0 #0c0903,0 0 46px var(--mc,rgba(240,214,150,.5)),0 26px 40px rgba(0,0,0,.7);animation:jzoom .45s cubic-bezier(.2,1.2,.4,1) both,jfr 5s .5s ease-in-out infinite}
+.jvi .carta{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border:0;border-radius:0}
+.jvi img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.jvi b{position:absolute;left:9px;top:5px;font:900 34px var(--tit);color:#fff;text-shadow:0 0 14px var(--mc),0 2px 3px #000}
+.jvi.so{aspect-ratio:3/4}
+.jvi::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.4) 48%,transparent 62%);background-size:260% 100%;animation:jlamina 3.5s ease-in-out infinite;pointer-events:none}
+.jvc small{font:800 10.5px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(--mc,var(--gold))}
+.jvc h3{margin:4px 0 6px;font:900 22px var(--tit);letter-spacing:.06em;color:#fff7df;text-shadow:0 0 16px var(--mc,transparent)}
+.jvc p{margin:0;padding:11px 13px;border-radius:13px;font:400 15.5px/1.42 var(--txf);color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.25));border:1px solid color-mix(in srgb,var(--mc,#e8c987) 55%,transparent);box-shadow:0 4px 0 rgba(0,0,0,.5)}
+#tDuelo .carta{-webkit-touch-callout:none}
+
+/* ===== j3: cartas no maior tamanho que couber, sem o círculo do tabuleiro, lado do adversário refeito ===== */
+#tDuelo{container-type:size}
+.tabp::before{display:none}
+#tDuelo .dmesa{--cw:clamp(46px,min(17.4cqw,9.3cqh),80px);gap:1.6cqw}
+#tDuelo .dcentro{--cw:clamp(30px,min(13.4cqw,6cqh),54px);gap:1.3cqw}
+#tDuelo .dmao{--cw:clamp(48px,min(15.6cqw,8.6cqh),74px);min-height:0;padding-top:max(14px,2.4cqh)}
+#tDuelo .dmeio{min-height:30px}
+#tDuelo #duelo{gap:3px;padding:5px 8px 8px}
+.tab{left:6px;right:6px}
+.tabp{transform:rotateX(6deg)}
+/* placas de nome com o retrato do planeta */
+#tDuelo .dlado{position:relative;gap:6px;padding:3px 7px 3px 3px;border-radius:999px 14px 14px 999px;border:1px solid rgba(240,214,150,.28);box-shadow:0 3px 0 rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+#tDuelo #dEle{background:linear-gradient(90deg,rgba(122,28,34,.75),rgba(10,16,20,.82) 70%)}
+#tDuelo #dEu{background:linear-gradient(90deg,rgba(21,99,63,.7),rgba(10,16,20,.82) 70%);min-height:42px}
+.dava{flex:none;width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:50% 30%;border:2px solid #fff3c4;box-shadow:0 0 0 2px #0b1a20,0 0 12px rgba(240,214,150,.6);background:#0b1a20;cursor:pointer}
+#dEle .dava{border-color:#ffb3b6;box-shadow:0 0 0 2px #0b1a20,0 0 12px rgba(255,90,95,.7)}
+#tDuelo .dnome{text-decoration:none;max-width:24cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* a mão dele: leque pendurado entre as pilhas */
+#tDuelo .dmaoadv{--cw:clamp(24px,min(8.4cqw,4.6cqh),36px);min-height:calc(var(--cw)*1.45);align-items:flex-start;padding:2px 10px 0}
+#tDuelo .dmaoadv em{gap:0;padding-top:2px}
+#tDuelo .dmaoadv em .carta{margin-left:calc(var(--cw)*-.3);transform:translateY(var(--y,0)) rotate(var(--r,0deg));transform-origin:50% -60%;border-width:1.5px;border-radius:5px;box-shadow:0 2px 0 #0c0903,0 5px 7px rgba(0,0,0,.6)}
+#tDuelo .dmaoadv em .carta:first-child{margin-left:0}
+#tDuelo .dmaoadv .dgc[data-k]{width:calc(var(--cw)*.95);height:calc(var(--cw)*1.25);font-size:10.5px}
+.jvi:not(.so) .carta .ix{display:none}
+#tDuelo .dchip.atk,#tDuelo .dchip.grd{font-size:0;gap:0;padding:5px 7px}
+#tDuelo .dchip.atk .ic,#tDuelo .dchip.grd .ic{font-size:13px}
+#tDuelo .dbar{min-width:64px}
+#tDuelo .dmao{--cw:clamp(48px,min(15.6cqw,8.2cqh),74px);margin-bottom:9px}
+#tDuelo .dmao{margin-bottom:13px}
+#tDuelo .dprompt{z-index:3;padding:2px 44px;border-radius:9px;background:radial-gradient(ellipse at 50% 50%,rgba(4,9,12,.82) 0,rgba(4,9,12,.55) 55%,transparent 75%)}

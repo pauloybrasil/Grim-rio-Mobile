@@ -64,9 +64,12 @@ function conjura(c,pele,cor,lado,nome){const m=pt(q('#duelo .dmeio'))||{x:W/2,y:
 // ---------- enfeites refeitos a cada desenho ----------
 function enfeita(S){const mao=qa('#dMao .dmc'),n=mao.length,passo=Math.min(3.4,22/Math.max(1,n));
   mao.forEach((e,i)=>{const d=i-(n-1)/2;e.style.setProperty('--r',(d*passo).toFixed(2)+'deg');e.style.setProperty('--y',(d*d*(n>8?.5:.7)).toFixed(1)+'px');});
+  // mão dele em leque invertido e retrato do planeta de cada lado
+  const adv=qa('.dmaoadv em .carta'),na=adv.length;adv.forEach((e,i)=>{const d=i-(na-1)/2;e.style.setProperty('--r',(-d*Math.min(5,34/Math.max(1,na))).toFixed(2)+'deg');e.style.setProperty('--y',(-d*d*.7).toFixed(1)+'px');});
+  if(S&&U.art)[0,1].forEach(l=>{const e=q(l?'#dEle':'#dEu');if(e&&!q('.dava',e))e.insertAdjacentHTML('afterbegin','<img class="dava" data-a="planeta" data-l="'+l+'" src="'+U.art.planeta(S.L[l].pl,96)+'" alt="" onerror="this.style.visibility=\'hidden\'">');});
   // tabuleiro: placa por trás das fileiras, fixa (não é refeita a cada desenho)
   const tela=q('#tDuelo'),cs=qa('#duelo .dcentro');if(!tela||cs.length<2)return;let tab=q('.tab',tela);
-  if(!tab){tab=document.createElement('div');tab.className='tab';tab.innerHTML='<div class="tabp"><i class="tabr"></i><i class="tabl"></i><u class="tabc a"></u><u class="tabc b"></u><u class="tabc c"></u><u class="tabc d"></u></div>';tela.insertBefore(tab,tela.firstChild);}
+  if(!tab){tab=document.createElement('div');tab.className='tab';tab.innerHTML='<div class="tabp"><i class="tabl"></i><u class="tabc a"></u><u class="tabc b"></u><u class="tabc c"></u><u class="tabc d"></u></div>';tela.insertBefore(tab,tela.firstChild);}
   const a=cs[0].getBoundingClientRect(),b=cs[1].getBoundingClientRect(),t=tela.getBoundingClientRect();
   tab.style.top=(a.top-t.top-8)+'px';tab.style.height=(b.bottom-a.top+16)+'px';
   if(S&&G.PKD){tab.style.setProperty('--ca',NAIPE_COR[G.PKD.PL[S.L[1].pl].naipe]);tab.style.setProperty('--cb',NAIPE_COR[G.PKD.PL[S.L[0].pl].naipe]);}

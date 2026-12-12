@@ -2,7 +2,7 @@
 // A mesa e as regras são as do Duelo (jogo-duelo.js); este arquivo cuida das telas em volta.
 (function(G){
 'use strict';
-const VERSAO='j2-colecao';
+const VERSAO='j3-segurar';
 const U=G.PKU,D=G.PKD,Sm=G.PKS,q=U.q,esc=U.esc,qa=(s,r)=>[...(r||document).querySelectorAll(s)];
 const FX=()=>G.PKFX;
 let API=null,ctx=null,vistas={},dica=null,ultimo=null;
@@ -168,6 +168,7 @@ const TIPS=[
  {id:'aposta',c:(S,ui)=>ui.fase==='revelar'&&(ui.bts||[]).some(b=>/Passar|Pagar/.test(b.txt)),a:'#duelo .dbts',t:'Aposta: aumente se estiver forte ou passe. Se ele aumentar, pague ou corra. Quem corre perde só o que já apostou.'},
  {id:'fim',c:(S,ui)=>ui.fase==='fim',a:'#dOver .painel',t:'Quem perde o embate perde a aposta. Quem vence recebe a sua de volta e ganha a vida que o outro perdeu.'},
  {id:'pilhas',c:(S,ui)=>S.t>=2&&ui.fase==='centro',a:'#dEu [data-k="deck"]',t:'Seu Grimório e o cemitério. Toque para ver as cartas. Se o Grimório acabar, ele volta e você perde vida.'},
+ {id:'segura',c:(S,ui)=>S.t>=2&&ui.fase==='centro',a:'#duelo .dcentro .dct',t:'Aperte e segure uma mágica para ver o que ela faz. Vale para as dele também.'},
  {id:'planeta',c:(S,ui)=>S.t>=2&&ui.fase==='troca',a:'#dEu .dnome',t:'Toque no nome do planeta para ver o poder e as 4 mágicas dele.'}];
 function tutorial(){duelar({modo:'tut',plA:'brasao',plB:'verdelia',vida:10});}
 function fechaDica(){if(dica){dica.remove();dica=null;}}
@@ -199,13 +200,25 @@ async function ranking(){const p=N&&N.perfil&&N.perfil();
   desenha(null);let l=null;try{const c=N&&N.cli&&N.cli();if(c){const r=await c.from(TAB).select('id,nome,foto,pl,pontos,hist,vit').order('pontos',{ascending:false}).limit(50);if(!r.error)l=r.data||[];}}catch(e){}
   if(U.atual==='ranking')desenha(l,l==null);}
 
+// ---------- apertar e segurar uma carta da mesa: mostra a mágica (ou a carta) grande ----------
+const TIPO_M={14:'Instantânea',11:'Equipamento',12:'Feitiço',13:'Encantamento'};
+function espia(alvo){const id=alvo.dataset.id,S=G._duelo&&G._duelo.S;if(!id||!S||q('.jver'))return;const s=id[0],n=+id.slice(1),ln=alvo.closest('.dlinha'),dl=alvo.closest('[data-l]');
+  const l=dl?+dl.dataset.l:alvo.closest('.dmaoadv')?1:ln?(qa('#duelo .dlinha').indexOf(ln)<2?1:0):0,pl=S.L[l].pl,p=API.PLANETAS[pl],pele=l?S.peleB:S.peleA;
+  const v=document.createElement('div');v.className='jver';
+  if(n>10){const L=LETRAS.find(z=>z[0]===n),tx=p[n],k=tx.indexOf(':');v.style.setProperty('--mc',L[3]);
+    v.innerHTML='<div class="jvc"><div class="jvi">'+U.carta({id,s,n},{pele})+'<img src="'+U.art.rel(D.PL[pl].cp+'-'+L[1],360,540)+'" alt="" onerror="this.remove()"><b>'+L[1]+'</b></div><small>'+L[2]+' · '+TIPO_M[n]+' · '+esc(p.nome)+(l?' (dele)':'')+'</small><h3>'+esc(k>0?tx.slice(0,k):L[2])+'</h3><p>'+esc(k>0?tx.slice(k+1).trim():tx)+'</p></div>';}
+  else v.innerHTML='<div class="jvc"><div class="jvi so">'+U.carta({id,s,n},{pele})+'</div><h3>'+esc(D.nomeCarta(n)+' de '+NAIPE_NOME[s])+'</h3><p>Vale '+n+' de força no embate.</p></div>';
+  q('#app').appendChild(v);try{Sm.sfx('vira',.6);}catch(e){}
+  const f=FX();if(f&&n>10){const pt=f.pt(q('.jvi',v));if(pt){f.anel(pt.x,pt.y,LETRAS.find(z=>z[0]===n)[3],30,190,.6,4);}}
+  v.addEventListener('click',e=>{e.stopPropagation();v.remove();});}
+
 // ---------- entrada do duelo: os dois planetas se chocam ----------
 function duelar(c){ctx=c;vistas={};const app=q('#app'),a=c.plA||SV.pl,b=c.plB,v=document.createElement('div');v.className='jvs';
   v.innerHTML='<div class="jva" style="--nc:'+NAIPE_COR[D.PL[b].naipe]+'"><img src="'+U.art.planeta(b,300)+'" alt=""><b>'+esc(API.PLANETAS[b].nome)+'</b></div><em>VS</em><div class="jvb" style="--nc:'+NAIPE_COR[D.PL[a].naipe]+'"><img src="'+U.art.planeta(a,300)+'" alt=""><b>'+esc(API.PLANETAS[a].nome)+'</b></div>';
   app.appendChild(v);Sm.musica(c.chefe?'chefe':'mesa');
   const rapido=RAPIDO;
   setTimeout(()=>{const f=FX();if(f){const p=f.pt(q('em',v));if(p){f.anel(p.x,p.y,'#fff',10,260,.7,6);f.anel(p.x,p.y,'#ffd76a',10,180,.6,4);f.estouro(p.x,p.y,'#ffd76a',60,380);f.clarao('#ffe9a8');}}try{Sm.sfx('golpe',1,.8);Sm.sfx('total',.8);}catch(e){}},rapido?10:560);
-  setTimeout(()=>{if(FX())FX().novo();API.abre(a,b);U.fundo(U.art.mesa(b),'ui/mesa.webp');q('#fundo').classList.add('esc');v.classList.add('sai');setTimeout(()=>v.remove(),420);},rapido?30:1500);}
+  setTimeout(()=>{if(FX())FX().novo();API.abre(a,b);U.segura(q('#tDuelo'),'.carta',espia);U.fundo(U.art.mesa(b),'ui/mesa.webp');q('#fundo').classList.add('esc');v.classList.add('sai');setTimeout(()=>v.remove(),420);},rapido?30:1500);}
 
 // ---------- o que o Duelo pede a este arquivo ----------
 G.PKJ={
