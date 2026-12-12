@@ -8,7 +8,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d35-formacao',ANTERIOR={nome:'d34-reis',link:'duelo-d34.html'};
+const VERSAO='d36-aviso',ANTERIOR={nome:'d35-formacao',link:'duelo-d35.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
@@ -571,7 +571,9 @@ function opsMagia(n,x){const eu=S.L[0],ele=S.L[1],pl=naipePl(eu,x.c),usa=(a,r)=>
     case 'mercantia':return[{txt:'Liquidação: mercado pela metade',pri:true,fn:()=>{usaMagia(S,0,{x});pop('#dEu','Liquidação','f');resp('m');}}];
     case 'infernia':return[1,2,3,4,5].filter(k=>eu.pag>k).map(k=>({txt:k+' de vida: +'+10*k,pri:k===2,fn:()=>usa({k},'q')}));
     case 'corsaria':return[{txt:'Recrutar um prisioneiro',pri:true,fn:()=>escolhe('Qual prisioneiro vem para a sua mão?',eu.conves.slice(),c=>{usaMagia(S,0,{x,carta:c});pop('#dEu','Recrutado','f');resp('m');})}];
-    case 'terrania':return[{txt:'Ver a mão inteira dele',pri:true,fn:()=>usa({},'q')}];
+    // antes de ele trocar as cartas, a mão que você vê ainda muda: avisa e deixa esperar
+    case 'terrania':{const cedo=['largada','centro','troca'].includes(ui.fase),nt=trocasDoTurno(S.L[1]);
+      return cedo?[{txt:'Esperar ele trocar'+(nt>1?' ('+nt+' trocas)':''),pri:true,fn:()=>{}},{txt:'Ver agora (a mão dele ainda muda)',fn:()=>usa({},'q')}]:[{txt:'Ver a mão inteira dele',pri:true,fn:()=>usa({},'q')}];}
     case 'verdelia':return[{txt:'Colheita: usar agora',pri:true,fn:()=>usa({},'q')}];
     case 'pelagia':return[{txt:'Maré Alta: renovar a mão',pri:true,fn:()=>{usaMagia(S,0,{x});if(ui.sel)ui.sel=[];pop('#dEu','Maré Alta','f');resp('m');}}];
     case 'saharion':return[{txt:'Areia nos Olhos: usar agora',pri:true,fn:()=>usa({},'q')}];
