@@ -8,7 +8,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d38-entendi',ANTERIOR={nome:'d37-visao',link:'duelo-d37.html'};
+const VERSAO='d39-entendi',ANTERIOR={nome:'d38-entendi',link:'duelo-d38.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
@@ -753,7 +753,7 @@ async function turnoOn(){const R=RD(),eu=S.L[0],ele=S.L[1],t=S.t,meu=vivo;const 
   // os dois terminaram: troca os lados
   {const travei=!!ele.semAum,nc=nc0;R.manda('pre:'+t,{lado:ladoFora(eu),trava:travei});const m=await aguarda('pre:'+t,'Aguardando o adversário baixar as cartas...');if(!m)return;
     ladoDentro(ele,m.lado);if(travei)ele.semAum=true;if(m.trava)eu.semAum=true;marcaVistas(S);ui.fase='feitico';
-    const nv=ele.centro.length-nc;if(nv>0){await entendi('Ele pôs '+nv+(nv>1?' mágicas':' mágica')+' no centro');if(fora())return;}else desenha();
+    const nv=ele.centro.length-nc;if(nv>0){diz('Ele pôs '+nv+(nv>1?' mágicas':' mágica')+' no centro');await pausa(950);if(fora())return;}else desenha();
     if(ele.espia.length){diz('Terrânia dele: ele viu '+ele.espia.length+(ele.espia.length>1?' cartas':' carta')+' da sua mão');pop('#dEu','visto','m');await pausa(1300);if(fora())return;}}
   if(await esgotou(fora))return;
   // revelação: igual nos dois aparelhos; mágica e aposta, um de cada vez
@@ -795,7 +795,7 @@ async function turno(){const eu=S.L[0],ele=S.L[1],t=S.t,meu=vivo;const fora=()=>
     diz(pos?'Mágica posta (uma por turno)':'Toque em uma figura para pôr no centro',[{txt:'Seguir',pri:true,ico:'jogar'}]);const r=await espera();if(fora())return;if(r==='b0')break;}
   {const fd=IA.cedo(S,1,S.rnd,'centro');if(fd.length){pop('#dEle','Dama','m');await entendi('Ele usa a Dama: '+MSG_DAMA[fd[0]]);if(fora())return;}}
   const pos=IA.centro(ele,t);pos.forEach(c=>poeCentro(ele,c,t));
-  if(pos.length){await entendi('Ele pôs '+pos.length+(pos.length>1?' mágicas':' mágica')+' no centro');if(fora())return;}
+  if(pos.length){diz('Ele pôs '+pos.length+(pos.length>1?' mágicas':' mágica')+' no centro');await pausa(950);if(fora())return;}
   // 3. troca: uma por turno, até 5 cartas, sem custo (Pelágia na maré vazante troca duas vezes)
   ui.fase='troca';
   for(let vez=0;vez<trocasDoTurno(eu);vez++){ui.sel=[];
