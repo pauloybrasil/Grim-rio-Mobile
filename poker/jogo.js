@@ -2,7 +2,7 @@
 // A mesa e as regras são as do Duelo (jogo-duelo.js); este arquivo cuida das telas em volta.
 (function(G){
 'use strict';
-const VERSAO='j20-entendi';
+const VERSAO='j21-aviso';
 const U=G.PKU,D=G.PKD,Sm=G.PKS,q=U.q,esc=U.esc,qa=(s,r)=>[...(r||document).querySelectorAll(s)];
 const FX=()=>G.PKFX;
 let API=null,ctx=null,vistas={},dica=null,ultimo=null;
@@ -312,6 +312,8 @@ G.PKJ={
   pronto(api){API=api;Sm.inicia(SV.vol);ligaFx();ligaRede();menu();},
   regras(){regras();},
   carta(c,ops,l,quando){abreMagia(c,ops,l,quando);},
+  // mágica do adversário: a carta grande no meio, com o que ela faz, até o toque em Entendi
+  aviso(c,l,txt){return new Promise(r=>{abreMagia(c,[{txt:'Entendi',pri:true,fn:()=>{}}],l,txt);const v=q('.jver');if(!v){r();return;}v.classList.add('adv');v.addEventListener('click',()=>r());});},
   tema(S){const k=SV.tema==='adv'?S.L[1].pl:SV.tema==='meu'?S.L[0].pl:SV.tema;return Object.assign({id:k},TEMAS[k]||TEMAS.brasao);},
   get rede(){return ctx&&ctx.modo==='on'?rede:null;},
   ajusta(S){if(!ctx)return;if(ctx.vida)S.L[1].pag=ctx.vida;if(ctx.modo==='on'&&rede)S.L[1].nome=rede.nomeEle;},
