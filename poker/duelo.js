@@ -8,7 +8,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d40-aviso',ANTERIOR={nome:'d39-entendi',link:'duelo-d39.html'};
+const VERSAO='d41-resposta',ANTERIOR={nome:'d40-aviso',link:'duelo-d40.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
@@ -647,7 +647,7 @@ function textoRegras(){return '<div class="leg" style="margin-top:8px">'+
   '<div>'+U.ico('baralho')+'<span>Quando o seu Grimório acaba, o cemitério volta a ser o Grimório e você perde vida: 5 na primeira volta, 10 na segunda, 15 na terceira… Com menos de 5 cartas no Grimório, aparece um aviso.</span></div><div>'+U.ico('trofeu')+'<span>Quem vence o embate recebe a aposta de volta e ganha a vida que o outro perdeu.</span></div>'+
   '<div>'+U.ico('trocar')+'<span>Troca: uma por turno, até '+K.trocaMax+' cartas, sem custo.</span></div>'+
   '<div>'+U.ico('planeta')+'<span>Cada planeta tem um poder e muda o efeito das 4 mágicas. Toque no nome do planeta, ao lado da vida, para ver.</span></div>'+
-  '<div>'+U.ico('estrela')+'<span>Mágicas no centro (até '+K.centro+', uma por turno). A Dama é usada antes do embate; Ás e Valete durante a revelação. Em cada rodada, quem ataca abre a carta, vêm a mágica e a aposta, e só depois quem defende abre a dele; o Rei vale assim que entra no campo. Pode haver mais de um Rei: o primeiro vale inteiro e cada Rei a mais soma um reforço menor.</span></div>'+
+  '<div>'+U.ico('estrela')+'<span>Mágicas no centro (até '+K.centro+', uma por turno). A Dama é usada antes do embate; Ás e Valete durante a revelação. Em cada rodada, quem ataca abre a carta, vêm a mágica e a aposta, e só depois quem defende abre a dele. Com todas abertas vem a última aposta e, depois, a última rodada de mágica. Quando um lado usa mágica, o outro pode responder com mágica; o Rei vale assim que entra no campo. Pode haver mais de um Rei: o primeiro vale inteiro e cada Rei a mais soma um reforço menor.</span></div>'+
   '<div>'+U.ico('baralho')+'<span>O Grimório é o seu baralho; o cemitério guarda os descartes. Toque neles para ver as cartas por naipe. Quando o Grimório acaba, o cemitério é embaralhado e volta.</span></div>'+
   '<div>'+U.ico('info')+'<span>Efeitos e números são provisórios.</span></div></div>';}
 const linhaVersao=()=>'<p class="nver"><b>'+VERSAO+'</b><a href="'+ANTERIOR.link+'">anterior: '+ANTERIOR.nome+'</a></p>';
@@ -763,7 +763,8 @@ async function turnoOn(){const R=RD(),eu=S.L[0],ele=S.L[1],t=S.t,meu=vivo;const 
     // quem abre primeiro mostra a carta; mágica e aposta; só então o outro abre a dele
     await abreCarta(ord[0],k);if(fora())return;await magia(ord[0]);if(fora())return;acabou=await janela(at);if(fora())return;
     if(!acabou){await abreCarta(ord[1],k);if(fora())return;}S.vis=k+1;desenha();}
-  // todas abertas: última rodada de mágica, sem aposta
+  // todas abertas: a última aposta e, depois dela, a última rodada de mágica (com resposta)
+  if(!acabou){acabou=await janela(at,'f');if(fora())return;}
   if(!acabou){await magia(ord[0],'f');if(fora())return;}
   const largou=eu.largou||ele.largou;
   if(!largou){S.rod=6;S.L.forEach(L=>L.mesa.forEach(m=>{if(m)m.ab=true;}));}
@@ -823,7 +824,8 @@ async function turno(){const eu=S.L[0],ele=S.L[1],t=S.t,meu=vivo;const fora=()=>
     // quem abre primeiro mostra a carta; mágica e aposta; só então o outro abre a dele
     await abreCarta(ord[0],k);if(fora())return;await magia(ord[0]);if(fora())return;acabou=await janela(at);if(fora())return;
     if(!acabou){await abreCarta(ord[1],k);if(fora())return;}S.vis=k+1;desenha();}
-  // todas abertas: última rodada de mágica, sem aposta
+  // todas abertas: a última aposta e, depois dela, a última rodada de mágica (com resposta)
+  if(!acabou){acabou=await janela(at,'f');if(fora())return;}
   if(!acabou){await magia(ord[0],'f');if(fora())return;}
   const largou=eu.largou||ele.largou;
   if(!largou){S.rod=6;S.L.forEach(L=>L.mesa.forEach(m=>{m.ab=true;}));}
@@ -846,7 +848,7 @@ async function confirma(txt,fora,antes){if(antes)antes();for(;;){diz(txt,[{txt:'
 function vidaZerou(){const m=S.L.findIndex(L=>L.pag+L.aposta<=0);if(m<0)return false;fimPartida(m===1);return true;}
 // rodada de aposta: quem ataca fala primeiro; se passar, o outro pode aumentar. Quem recebe um aumento pode pagar, correr ou pagar e aumentar +2.
 // Devolve true se alguém correu.
-async function janela(v){const eu=S.L[0],ele=S.L[1],meu=vivo,RN=RD();let seq=0;const tag=()=>'ap:'+S.t+':'+S.rod+':'+(seq++);
+async function janela(v,sfx){const eu=S.L[0],ele=S.L[1],meu=vivo,RN=RD();let seq=0;const tag=()=>'ap:'+S.t+':'+(sfx||S.rod)+':'+(seq++);
   const botao=async()=>{for(;;){const r=await espera();if(meu!==vivo)return -1;if(/^b\d$/.test(r))return +r.slice(1);}};
   const abre=async l=>{const max=Math.min(eu.pag,ele.pag);if(max<1)return 0;
     if(l===1&&RN){diz('Ele decide a aposta...');const m=await RN.espera(tag());if(meu!==vivo||!m)return -1;return Math.max(0,Math.min(max,+m.x||0));}
@@ -874,24 +876,29 @@ function falaIA(a){const ele=S.L[1],n=a.x.c.n,apl=naipePl(ele,a.x.c);if(n===12)r
     case 'pelagia':return 'Ele usa o Ás: Refluxo, trocou uma carta';case 'saharion':return 'Ele usa o Ás';case 'micora':return 'Ele usa o Ás: Nuvem de Esporos, gasta '+a.k+(a.k>1?' esporos':' esporo');case 'aurea':return 'Ele usa o Ás: Juízo, a sua carta perde os efeitos';case 'feralia':return 'Ele usa o Ás: Bote na sua carta mais fraca';case 'dracaria':return 'Ele usa o Ás: Bola de Fogo na sua carta mais forte';case 'nexo':return 'Ele usa o Ás: Sobrecarga, gasta '+a.k+(a.k>1?' módulos':' módulo');case 'arcania':return 'Ele usa o Ás: descarta '+(a.cartas||[]).length+' cartas';}
   return 'Ele usa o Ás';}
 // rodada de mágica: quem abre primeiro usa primeiro. Vale Ás, Valete e Dama, com o efeito do planeta.
+// rodada de mágica: um lado usa, o outro responde; quem recebeu mágica pode responder de novo, até alguém passar sem usar
 async function magia(v,sfx){const eu=S.L[0],meu=vivo,R=RD(),rd=sfx||S.rod;
-  for(const l of [v,1-v]){
-    if(l===1&&R){diz('Ele escolhe as mágicas...');const m=await R.espera('mg:'+S.t+':'+rd+':'+(R.host?'v':'c'));if(meu!==vivo||!m)return;const antes=S.L[1].centro.map(x=>x.c);tudoDentro(m.tudo);desenha();
+  // vez de um lado (i: a vez dentro da rodada); devolve quantas mágicas ele usou
+  const vez=async(l,i)=>{const tg='mg:'+S.t+':'+rd+':'+i+':';
+    if(l===1&&R){diz('Ele escolhe as mágicas...');const m=await R.espera(tg+(R.host?'v':'c'));if(meu!==vivo||!m)return 0;const antes=S.L[1].centro.map(x=>x.c);tudoDentro(m.tudo);desenha();
       if(m.n){const agora=S.L[1].centro.map(x=>x.c.id),us=antes.filter(c=>c.n!==13&&!agora.includes(c.id));
-        if(us.length)for(const c of us){await entendi('Ele usa '+(c.n===14?'o Ás':c.n===11?'o Valete':'a Dama'),c);if(meu!==vivo)return;}
-        else{await entendi('Ele usou '+m.n+(m.n>1?' mágicas':' mágica'));if(meu!==vivo)return;}}continue;}
+        if(us.length)for(const c of us){await entendi('Ele usa '+(c.n===14?'o Ás':c.n===11?'o Valete':'a Dama'),c);if(meu!==vivo)return 0;}
+        else{await entendi('Ele usou '+m.n+(m.n>1?' mágicas':' mágica'));if(meu!==vivo)return 0;}}return m.n||0;}
     let usadas=0;
-    if(l===1){for(const a of IA.magia(S,1,S.rnd)){if(a.x.c.n===11&&!equipaveis(S.L[1],S.t).includes(a.alvo))continue;usaMagia(S,1,a);pop('#pEle',a.x.c.n===11?'Valete':a.x.c.n===12?'Dama':'Ás','m');await entendi(falaIA(a),a.x.c);if(meu!==vivo)return;}continue;}
+    if(l===1){for(const a of IA.magia(S,1,S.rnd)){if(a.x.c.n===11&&!equipaveis(S.L[1],S.t).includes(a.alvo))continue;if(!podeMagia(S,1,a.x.c.n,a.x)||!S.L[1].centro.includes(a.x))continue;usaMagia(S,1,a);usadas++;pop('#pEle',a.x.c.n===11?'Valete':a.x.c.n===12?'Dama':'Ás','m');await entendi(falaIA(a),a.x.c);if(meu!==vivo)return 0;}return usadas;}
     let aviso='';for(;;){const tem=eu.centro.some(x=>(x.c.n===14||x.c.n===11||x.c.n===12)&&podeMagia(S,0,x.c.n,x));if(!tem&&!ui.equipa)break;
       if(ui.equipa)diz('Toque na carta que recebe o equipamento',[{txt:'Cancelar'}],{magia:true,equipa:ui.equipa,eqK:ui.eqK});
       else diz('Mágica: toque em uma mágica do centro',[{txt:'Seguir',pri:true,ico:'jogar'}],{magia:true});
       if(aviso){pop('#pEu',aviso,'f');aviso='';}
-      const r=await espera();if(meu!==vivo)return;
+      const r=await espera();if(meu!==vivo)return 0;
       if(r==='as'||r==='q'||r==='eqok')usadas++;
       if(r==='as')aviso='Ás';else if(r==='q')aviso='Dama';else if(r==='eqok')aviso='Valete';
       else if(r==='b0'){if(ui.equipa){ui.equipa=null;continue;}break;}}
-    if(R)R.manda('mg:'+S.t+':'+rd+':'+(R.host?'c':'v'),{tudo:tudoFora(),n:usadas});
-    if(aviso){diz('');pop('#pEu',aviso,'f');await pausa(700);if(meu!==vivo)return;}}}
+    if(R)R.manda(tg+(R.host?'c':'v'),{tudo:tudoFora(),n:usadas});
+    if(aviso){diz('');pop('#pEu',aviso,'f');await pausa(700);if(meu!==vivo)return 0;}
+    return usadas;};
+  for(let i=0,l=v;i<12;i++,l=1-l){const n=await vez(l,i);if(meu!==vivo)return;if(i>=1&&!n)break;}}
+
 function mostraFim(res){let h='<div class="painel"><h3>'+(res.venc===0?'Você venceu o turno':res.venc===1?'Ele venceu o turno':'Empate')+'</h3><div class="linhas">';
   if(res.largou>=0)h+='<div class="ln"><span>'+(res.largou===0?'Você correu':'Ele correu')+'</span><b>'+(res.largou===0?'você':'ele')+' −'+res.perde+'</b></div><div class="ln det"><span>aposta '+res.aposta[res.largou]+(res.rei.length?' + '+res.rei.join(', '):'')+'</span></div>';
   if(res.ganho)h+='<div class="ln"><span>'+(res.venc===0?'Você leva':'Ele leva')+' a aposta perdida</span><b>'+(res.venc===0?'você':'ele')+' +'+res.ganho+'</b></div>';
