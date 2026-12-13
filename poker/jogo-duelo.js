@@ -8,7 +8,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d41-resposta2',ANTERIOR={nome:'d40-aviso',link:'duelo-d40.html'};
+const VERSAO='d41-resposta3',ANTERIOR={nome:'d40-aviso',link:'duelo-d40.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
@@ -490,7 +490,8 @@ function verPilha(l,k){const L=S.L[l],eu=l===0,cs=k==='cem'?L.cem:eu?L.deck:L.de
   const nota=k==='cem'?L.cem.length+' cartas no cemitério':eu?L.deck.length+' cartas no Grimório':L.deck.length+' no Grimório (acesas também as '+L.mao.length+' da mão dele)';
   const aba=(kk,txt,ico)=>'<button class="bt'+(kk===k?' pri':'')+'" data-o="'+kk+'">'+U.ico(ico)+'<span>'+txt+'</span></button>';
   const cx=U.folha('<h3 style="font-size:17px;color:var(--gold2)">'+tit+'</h3><p class="cnota">'+nota+'</p>'+
-    NAIPES.map(s=>'<div class="gnp">'+[14,13,12,11,10,9,8,7,6,5,4,3,2].map(n=>{const id=s+n;return '<div class="gc '+(on.has(id)?'a':'c')+'">'+U.carta({id,s,n},{pele})+'</div>';}).join('')+'</div>').join('')+
+    NAIPES.map(s=>{const ns=[14,13,12,11,10,9,8,7,6,5,4,3,2],q=ns.filter(n=>on.has(s+n)).length;
+      return '<div class="gsec"><div class="gh">'+U.np(s)+'<b>'+NOMES_N[s]+'</b><i>'+q+'</i></div><div class="gnp">'+ns.map(n=>{const id=s+n;return '<div class="gc '+(on.has(id)?'a':'c')+'"><u>'+U.rotulo(n)+'</u>'+U.carta({id,s,n},{pele})+'</div>';}).join('')+'</div></div>';}).join('')+
     '<div class="fbts">'+aba('deck','Grimório','baralho')+aba('cem','Cemitério','lixo')+aba(eu?'ele':'eu',eu?'Ver dele':'Ver o seu','pessoas')+'</div>');
   cx.onclick=ev=>{const b=ev.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;U.fechaFolha();if(o==='ele'||o==='eu')verPilha(o==='ele'?1:0,k);else verPilha(l,o);};}
 function verConves(l){const L=S.L[l];U.folha('<h3 style="font-size:17px;color:var(--gold2)">Convés '+(l?'dele':'seu')+'</h3><p class="cnota">'+L.conves.length+' prisioneiros</p><div class="gpk">'+L.conves.map(c=>'<div class="gpc">'+U.carta(c,{pele:l?S.peleB:S.peleA})+'</div>').join('')+'</div>');}

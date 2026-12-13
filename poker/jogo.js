@@ -2,7 +2,7 @@
 // A mesa e as regras são as do Duelo (jogo-duelo.js); este arquivo cuida das telas em volta.
 (function(G){
 'use strict';
-const VERSAO='j23-limpo';
+const VERSAO='j24-vitoria';
 const U=G.PKU,D=G.PKD,Sm=G.PKS,q=U.q,esc=U.esc,qa=(s,r)=>[...(r||document).querySelectorAll(s)];
 const FX=()=>G.PKFX;
 let API=null,ctx=null,vistas={},dica=null,ultimo=null;
@@ -328,7 +328,9 @@ G.PKJ={
     else{extra='<p>'+(o.empate?'Ninguém levou a melhor.':ganhou?'A vida dele acabou no turno '+o.S.t+'.':'A sua vida acabou no turno '+o.S.t+'.')+'</p>';bts='<button class="bt" data-j="menu">Menu</button><button class="bt pri" data-j="denovo">De novo</button>';}
     grava();sobe();
     const d=document.createElement('div');d.id='dOver';d.className='jfim '+(ganhou?'v':o.empate?'e':'d');
-    d.innerHTML='<div class="painel"><div class="jfr"><img src="'+U.art.planeta(ganhou?eu:c.plB,240)+'" alt=""></div><h3 class="'+(ganhou?'v':'d')+'">'+(o.empate?'Empate':ganhou?'Vitória':'Derrota')+'</h3>'+extra+'<div class="bts">'+bts+'</div></div>';
+    // tela cheia, no jeito do xadrez: a arte do planeta no alto, o título carimbado, a linha e os botões empilhados
+    const plF=ganhou||o.empate?eu:c.plB,nF=D.PL[plF].naipe;
+    d.innerHTML='<div class="jfart" style="background-image:url('+U.art.planeta(plF,720)+')"></div><div class="painel"><small class="jfs">'+U.np(nF)+esc(API.PLANETAS[plF].nome)+'</small><h3 class="'+(ganhou?'v':'d')+'">'+(o.empate?'Empate':ganhou?'Vitória':'Derrota')+'</h3><div class="jfl"></div>'+extra+'<div class="bts">'+bts+'</div></div>';
     q('#duelo').appendChild(d);Sm.musica(ganhou?'vitoria':'derrota');
     const f=FX();if(f){if(ganhou){f.confete(['#ffe08a','#fff3c4','#e8b84a','#6fd6ff','#ee6bff'],120);setTimeout(()=>f.confete(['#ffe08a','#fff','#4fd18b'],80),500);}else if(!o.empate){f.clarao('#c01f2e');f.treme(true);}}
     d.addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;e.stopPropagation();const j=b.dataset.j;API.para();

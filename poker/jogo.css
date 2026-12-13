@@ -627,3 +627,41 @@
 .jver.adv .jvc small{color:#ffb0b4}
 .jver.adv .jvc em{display:block;margin-top:10px;padding:8px 12px;border-radius:10px;font:800 13.5px/1.3 Inter;font-style:normal;color:#fff1f1;background:rgba(179,53,60,.28);border:1px solid rgba(255,140,145,.55)}
 .jver.adv .jvbt .bt{flex:1 1 100%}
+
+/* ===== j24: Grimório aberto por naipe, em colunas alinhadas; fim de partida em tela cheia, no jeito do xadrez ===== */
+#folha .cx:has(.gnp){--cw:clamp(24px,min(calc((100cqw - 30px)/7),calc((94dvh - 345px)/10.9)),64px)}
+#folha .gsec{margin:0 auto 9px;width:calc(var(--cw)*7 + 30px)}
+#folha .gh{display:flex;align-items:center;gap:7px;margin:0 0 5px;padding-bottom:3px;border-bottom:1px solid rgba(74,48,18,.35);font:400 16px var(--pt);letter-spacing:.03em;color:#4a1a10}
+#folha .gh .np{width:15px;height:15px}
+#folha .gh b{font-weight:400}
+#folha .gh i{margin-left:auto;min-width:24px;height:22px;padding:0 6px;display:grid;place-items:center;border-radius:5px;font:900 12.5px Inter;font-style:normal;color:#9b2a1c;border:1.5px solid #9b2a1c;transform:rotate(-3deg)}
+#folha .gnp{--cw:inherit;display:grid;grid-template-columns:repeat(7,var(--cw));gap:5px;justify-content:start;margin:0;max-width:none;flex-wrap:nowrap}
+#folha .gc{position:relative}
+#folha .gc u{display:none}
+/* carta que não está na pilha: só a casa vazia com o número, sem a arte apagada */
+#folha .gc.c{filter:none;opacity:1;width:var(--cw);aspect-ratio:3/4;display:grid;place-items:center;border-radius:6px;border:1px dashed rgba(74,48,18,.38);background:rgba(74,48,18,.05)}
+#folha .gc.c .carta{display:none}
+#folha .gc.c u{display:block;text-decoration:none;font:400 calc(var(--cw)*.36) var(--pt);color:rgba(74,48,18,.42)}
+
+#dOver.jfim{padding:0;place-items:end center;background:#120d0a;overflow:hidden;animation:entra .25s ease both}
+#dOver.jfim .jfart{position:absolute;inset:0 0 auto 0;height:66%;background:#120d0a 50% 22%/cover no-repeat;-webkit-mask:linear-gradient(180deg,#000 46%,transparent);mask:linear-gradient(180deg,#000 46%,transparent);animation:jfsobe 1.1s cubic-bezier(.2,.7,.2,1) both}
+@keyframes jfsobe{from{transform:scale(1.14);opacity:0}to{transform:none;opacity:1}}
+#dOver.jfim.d .jfart{filter:grayscale(1) brightness(.62)}
+#dOver.jfim.e .jfart{filter:grayscale(.6) brightness(.8)}
+#dOver.jfim .painel,#dOver.jfim.v .painel,#dOver.jfim.d .painel{position:relative;width:100%;max-width:none;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:0 22px calc(26px + env(safe-area-inset-bottom));background:none;border:0;border-radius:0;box-shadow:none}
+#dOver.jfim .painel::before{display:none}
+#dOver.jfim .jfs{display:inline-flex;align-items:center;gap:6px;font:800 11px Inter;letter-spacing:.3em;text-transform:uppercase;color:#f3ead7;text-shadow:0 2px 8px #000}
+#dOver.jfim .jfs .np{width:13px;height:13px}
+#dOver.jfim .painel>h3{margin:0;padding:0;font:900 clamp(44px,14vw,64px)/1 var(--tit);letter-spacing:.08em;text-transform:uppercase;background:none;border:0;color:#f0d28a;text-shadow:0 3px 0 #2a1c06,0 0 26px rgba(240,200,120,.55),0 2px 14px #000;animation:jfcarimbo .22s .25s cubic-bezier(.3,0,.8,.4) both}
+@keyframes jfcarimbo{from{opacity:0;transform:scale(2.6)}to{opacity:1;transform:none}}
+#dOver.jfim.d .painel>h3{color:#b9ab97;text-shadow:0 3px 0 #1a1512,0 2px 14px #000}
+#dOver.jfim.e .painel>h3{color:#e6dcc8}
+#dOver.jfim .jfl{width:128px;height:8px;background:repeating-linear-gradient(90deg,#f3ead7 0 8px,transparent 8px 16px);opacity:.9}
+#dOver.jfim.d .jfl{background:repeating-linear-gradient(90deg,#8d1b14 0 8px,transparent 8px 16px)}
+#dOver.jfim .painel p{margin:0 0 8px;max-width:30ch;font:400 16px/1.4 var(--txf);color:#d9cdb8;text-shadow:0 2px 8px #000}
+#dOver.jfim .bts{flex-direction:column-reverse;align-items:center;width:100%;gap:10px}
+#dOver.jfim .bts .bt{flex:none;width:min(100%,250px);min-height:46px}
+#dOver.jfim .bts .bt.pri{width:min(100%,300px);min-height:56px;font-size:17px;letter-spacing:.12em;text-transform:uppercase}
+#dOver.jfim.v{animation:entra .25s ease both,jftreme .28s .47s both}
+@keyframes jftreme{0%,100%{transform:none}25%{transform:translate(-6px,3px)}50%{transform:translate(6px,-3px)}75%{transform:translate(-3px,2px)}}
+@media (prefers-reduced-motion:reduce){#dOver.jfim,#dOver.jfim .jfart,#dOver.jfim .painel>h3{animation:none}}
