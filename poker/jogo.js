@@ -2,7 +2,7 @@
 // A mesa e as regras são as do Duelo (jogo-duelo.js); este arquivo cuida das telas em volta.
 (function(G){
 'use strict';
-const VERSAO='j24-vitoria';
+const VERSAO='j25-torneio';
 const U=G.PKU,D=G.PKD,Sm=G.PKS,q=U.q,esc=U.esc,qa=(s,r)=>[...(r||document).querySelectorAll(s)];
 const FX=()=>G.PKFX;
 let API=null,ctx=null,vistas={},dica=null,ultimo=null;
@@ -45,8 +45,11 @@ function galaxia(cv){const c=cv.getContext('2d');let W=0,H=0;const d=Math.min(2,
 
 // ---------- menu: anel 3D de planetas ----------
 const ordemAnel=()=>API.ORDEM_PL.slice().sort((a,b)=>'COEP'.indexOf(D.PL[a].naipe)-'COEP'.indexOf(D.PL[b].naipe));
+let autoTor=false;
 function menu(){ctx=null;const ord=ordemAnel(),N=ord.length;
   if(!SV.adv||!D.PL[SV.adv]){const o=ord.filter(p=>p!==SV.pl);SV.adv=o[Math.floor(Math.random()*o.length)];grava();}
+  // torneio: tor[planeta] = adversários já vencidos com ele nesta campanha; camp[planeta] = venceu todos sem perder
+  SV.tor=SV.tor||{};SV.camp=SV.camp||{};const ADVF=(/[?&]adv=(\w+)/.exec(location.search)||[])[1];
   const cartas=()=>ord.map(pl=>'<button class="jpc" data-pl="'+pl+'" style="--nc:'+NAIPE_COR[D.PL[pl].naipe]+'"><img src="'+U.art.planeta(pl,240)+'" alt="" draggable="false"><b>'+esc(API.PLANETAS[pl].nome)+'</b><i></i></button>').join('');
   const t=U.tela('menu',
    '<canvas class="jgal"></canvas>'+
@@ -54,36 +57,52 @@ function menu(){ctx=null;const ord=ordemAnel(),N=ord.length;
    '<div class="jlab eu"><span>Sua escolha</span></div>'+
    '<div class="jring" id="jRing">'+cartas()+'</div>'+
    '<div class="jsel" id="jSel"></div>'+
-   '<div class="jlab ele"><span>Escolha do seu adversário</span></div>'+
+   '<div class="jlab ele"><span>Torneio · adversários</span></div>'+
    '<div class="jring b" id="jRingB">'+cartas()+'</div>'+
    '<div class="jsel b" id="jSelB"></div>'+
    '<div class="jmodos"><button class="jmb h" data-m="hist"><span class="jmi">'+U.ico('livro')+'</span><b>História</b><small id="jHn"></small><i></i></button>'+
-     '<button class="jmb l" data-m="livre"><span class="jmi">'+U.ico('espada')+'</span><b>Jogo Livre</b><small>'+SV.vit+' vitórias</small><i></i></button>'+
+     '<button class="jmb l" data-m="livre"><span class="jmi">'+U.ico('espada')+'</span><b>Torneio</b><small id="jTn"></small><i></i></button>'+
      '<button class="jmb o" data-m="on"><span class="jmi">'+U.ico('rede')+'</span><b>Online</b><small>sala com um amigo</small><i></i></button></div>'+
    '<div class="jrod"><button class="bt jcol" data-m="col">'+U.ico('cartas')+'Coleção</button><button class="bt ico" data-m="rank">'+U.ico('trofeu')+'</button><button class="bt ico" data-m="tut">'+U.ico('aula')+'</button><button class="bt ico" data-m="tema">'+U.ico('pincel')+'</button><button class="bt ico" data-m="regras">'+U.ico('info')+'</button><button class="bt ico" data-m="som">'+U.ico('som')+'</button><span>'+VERSAO+'</span></div>',
    {cls:'jm',fundo:'',mus:'menu'});
   galaxia(q('.jgal',t));q('#jHn',t).textContent=Math.min(SV.hist,16)+' de 16 páginas';
   // um anel 3D de planetas: arrastar gira, tocar num planeta traz para a frente; muda(pl) avisa a escolha
-  const anel=(ring,ini,muda)=>{const cs=qa('.jpc',ring);let pos=Math.max(0,ord.indexOf(ini)),alvo=pos,raf=0,escolhido='';
+  const anel=(ring,ini,muda,travado)=>{const cs=qa('.jpc',ring);let pos=Math.max(0,ord.indexOf(ini)),alvo=pos,raf=0,escolhido='';
     const mod=x=>((Math.round(x)%N)+N)%N;
     const poe=()=>{const R=Math.min(ring.clientWidth*.44,190),sobe=Math.min(64,ring.clientHeight*.3);cs.forEach((e,i)=>{let d=i-pos;d=((d%N)+N+N/2)%N-N/2;const a=d*6.2832/N,x=Math.sin(a)*R,z=Math.cos(a),k=(z+1)/2,s=.36+.64*Math.pow(k,1.6);
         e.style.transform='translate(-50%,-50%) translate3d('+x.toFixed(1)+'px,'+((1-k)*-sobe).toFixed(1)+'px,0) scale('+s.toFixed(3)+') rotateY('+(-a*38).toFixed(1)+'deg)';e.style.zIndex=Math.round(k*100);e.style.filter='brightness('+(.3+.7*Math.pow(k,2)).toFixed(2)+')';e.classList.toggle('fr',Math.abs(d)<.5);});};
     const ficha=()=>{const pl=ord[mod(alvo)];if(pl===escolhido)return;const primeira=!escolhido;escolhido=pl;muda(pl);if(!primeira)try{Sm.sfx('escolhe',.5);}catch(e){}};
     const anda=()=>{cancelAnimationFrame(raf);const f=()=>{if(!ring.isConnected)return;const d=alvo-pos;if(Math.abs(d)<.002){pos=alvo;poe();return;}pos+=d*.16;poe();raf=requestAnimationFrame(f);};raf=requestAnimationFrame(f);};
     poe();ficha();
+    // gira até o planeta, dando algumas voltas antes (sorteio do torneio)
+    const ctl={cs,vai(pl,voltas){const i=ord.indexOf(pl),at=Math.round(pos);alvo=at+(((i-at)%N)+N)%N+N*(voltas||0);ficha();anda();}};
+    if(travado)return ctl;
     let x0=0,p0=0,mexeu=false,preso=false;
     ring.addEventListener('pointerdown',e=>{preso=true;mexeu=false;x0=e.clientX;p0=pos;cancelAnimationFrame(raf);});
     G.addEventListener('pointermove',e=>{if(!preso||!ring.isConnected)return;const dx=e.clientX-x0;if(Math.abs(dx)>6)mexeu=true;if(mexeu){pos=p0-dx/70;poe();}});
     const solta=e=>{if(!preso||!ring.isConnected)return;preso=false;
       if(!mexeu){const b=e.target.closest&&e.target.closest('.jpc');if(b&&ring.contains(b)){const i=cs.indexOf(b);let d=i-pos;d=((d%N)+N+N/2)%N-N/2;alvo=Math.round(pos+d);}}else alvo=Math.round(pos);ficha();anda();};
-    G.addEventListener('pointerup',solta);G.addEventListener('pointercancel',solta);};
+    G.addEventListener('pointerup',solta);G.addEventListener('pointercancel',solta);return ctl;};
   const linha=(alvo,pl,inf)=>{const p=API.PLANETAS[pl],n=D.PL[pl].naipe;q(alvo,t).innerHTML='<h2>'+esc(p.nome)+'</h2><p><span class="jnp" style="--nc:'+NAIPE_COR[n]+'">'+U.np(n)+NAIPE_NOME[n]+'</span><span>'+esc(p.povo)+'</span><button class="jinf" data-m="'+inf+'">'+U.ico('info')+'</button></p>';};
-  anel(q('#jRing',t),SV.pl,pl=>{SV.pl=pl;grava();linha('#jSel',pl,'planeta');});
-  anel(q('#jRingB',t),SV.adv,pl=>{SV.adv=pl;grava();linha('#jSelB',pl,'planetaB');});
+  const TOT=N-1,venc=()=>SV.tor[SV.pl]||[];
+  // marca o torneio na tela: vencidos em cinza embaixo, campeões brilhando em cima, e a contagem
+  const marca=()=>{const v=venc();if(A)A.cs.forEach((e,i)=>e.classList.toggle('camp',!!SV.camp[ord[i]]));
+    if(B)B.cs.forEach((e,i)=>{e.classList.toggle('ven',v.includes(ord[i]));e.classList.toggle('eu',ord[i]===SV.pl);});
+    const camp=!!SV.camp[SV.pl]&&!v.length;q('#jTn',t).textContent=v.length+' de '+TOT+' vencidos';
+    q('#jSelB',t).innerHTML='<h2>'+(camp?'Campeão':v.length+' de '+TOT)+'</h2><p><span>'+(camp?'venceu todos com '+esc(API.PLANETAS[SV.pl].nome)+' sem perder':v.length?'vencidos com '+esc(API.PLANETAS[SV.pl].nome)+', sem perder':'vença todos sem perder')+'</span></p>';};
+  let A=null,B=null,girando=false;
+  A=anel(q('#jRing',t),SV.pl,pl=>{SV.pl=pl;grava();linha('#jSel',pl,'planeta');marca();});
+  B=anel(q('#jRingB',t),SV.adv&&SV.adv!==SV.pl?SV.adv:ord.find(p=>p!==SV.pl),()=>{},true);marca();
+  // sorteia o próximo adversário entre os que faltam; o anel de baixo gira até ele e o duelo começa
+  const torneio=()=>{if(girando)return;const pl=SV.pl;if(venc().length>=TOT){SV.tor[pl]=[];grava();marca();}
+    const resta=ord.filter(p=>p!==pl&&!venc().includes(p)),alvo=ADVF&&resta.includes(ADVF)?ADVF:resta[Math.floor(Math.random()*resta.length)];
+    girando=true;SV.adv=alvo;grava();B.vai(alvo,RAPIDO?0:2);try{Sm.sfx('escolhe',.7);}catch(e){}
+    setTimeout(()=>{girando=false;if(t.isConnected)duelar({modo:'torneio',plA:pl,plB:alvo});},RAPIDO?30:1900);};
   t.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
-    if(m==='hist')historia();else if(m==='livre')duelar({modo:'livre',plB:SV.adv});else if(m==='on')online();else if(m==='regras')regras();else if(m==='rank')ranking();else if(m==='tut')tutorial();else if(m==='tema')temas();
-    else if(m==='planeta'||m==='col')colecao(SV.pl);else if(m==='planetaB')colecao(SV.adv);
+    if(m==='hist')historia();else if(m==='livre')torneio();else if(m==='on')online();else if(m==='regras')regras();else if(m==='rank')ranking();else if(m==='tut')tutorial();else if(m==='tema')temas();
+    else if(m==='planeta'||m==='col')colecao(SV.pl);
     else if(m==='som')som();});
+  if(autoTor){autoTor=false;setTimeout(()=>{if(t.isConnected)torneio();},RAPIDO?20:650);}
   if(!SV.tut&&!SV.tutPerg&&!RAPIDO){SV.tutPerg=true;grava();const cx=U.folha('<h3 class="jft">Primeira vez?</h3><p class="jpro">O tutorial é um duelo curto, com as dicas aparecendo na hora.</p><div class="fbts"><button class="bt" data-n="nao">Agora não</button><button class="bt pri" data-n="sim">'+U.ico('aula')+'Tutorial</button></div>');cx.onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;U.fechaFolha();if(b.dataset.n==='sim')tutorial();};}}
 
 function som(){const linha=(k,nome)=>'<label class="jvol"><span>'+nome+'</span><input type="range" min="0" max="1" step="0.05" value="'+SV.vol[k]+'" data-v="'+k+'"></label>';
@@ -325,6 +344,12 @@ G.PKJ={
       bts=(ganhou?'':'<button class="bt" data-j="denovo">De novo</button>')+'<button class="bt pri" data-j="mapa">'+(ganhou?'Continuar':'Jornada')+'</button>';}
     else if(c.modo==='on'){acabouOn=true;extra='<p>'+(o.empate?'Ninguém levou a melhor.':ganhou?'Você venceu '+esc(rede?rede.nomeEle:'o adversário')+' no turno '+o.S.t+'.':esc(rede?rede.nomeEle:'O adversário')+' venceu no turno '+o.S.t+'.')+'</p>';bts='<button class="bt pri" data-j="menu">Menu</button>';setTimeout(fechaRede,4000);}
     else if(c.modo==='tut'){SV.tut=true;extra='<p>Tutorial concluído. Agora é com você.</p>';bts='<button class="bt" data-j="menu">Menu</button><button class="bt pri" data-j="hist">'+U.ico('livro')+'História</button>';}
+    else if(c.modo==='torneio'){SV.tor=SV.tor||{};SV.camp=SV.camp||{};const l=SV.tor[eu]||(SV.tor[eu]=[]),tot=API.ORDEM_PL.length-1,nB=esc(API.PLANETAS[c.plB].nome);
+      if(ganhou){if(!l.includes(c.plB))l.push(c.plB);
+        if(l.length>=tot){SV.camp[eu]=(SV.camp[eu]||0)+1;SV.tor[eu]=[];extra='<p>Você venceu os '+tot+' planetas sem perder. '+esc(API.PLANETAS[eu].nome)+' é campeão do torneio.</p>';bts='<button class="bt pri" data-j="menu">Menu</button>';}
+        else{extra='<p>'+nB+' caiu. '+l.length+' de '+tot+' vencidos.</p>';bts='<button class="bt" data-j="menu">Menu</button><button class="bt pri" data-j="prox">Próximo</button>';}}
+      else if(o.empate){extra='<p>Empate: '+nB+' volta para o sorteio.</p>';bts='<button class="bt" data-j="menu">Menu</button><button class="bt pri" data-j="prox">Próximo</button>';}
+      else{const tinha=l.length;SV.tor[eu]=[];extra='<p>'+nB+' venceu você'+(tinha?' depois de '+tinha+(tinha>1?' vitórias':' vitória'):'')+'. O torneio recomeça do zero.</p>';bts='<button class="bt" data-j="menu">Menu</button><button class="bt pri" data-j="prox">Recomeçar</button>';}}
     else{extra='<p>'+(o.empate?'Ninguém levou a melhor.':ganhou?'A vida dele acabou no turno '+o.S.t+'.':'A sua vida acabou no turno '+o.S.t+'.')+'</p>';bts='<button class="bt" data-j="menu">Menu</button><button class="bt pri" data-j="denovo">De novo</button>';}
     grava();sobe();
     const d=document.createElement('div');d.id='dOver';d.className='jfim '+(ganhou?'v':o.empate?'e':'d');
@@ -334,6 +359,6 @@ G.PKJ={
     q('#duelo').appendChild(d);Sm.musica(ganhou?'vitoria':'derrota');
     const f=FX();if(f){if(ganhou){f.confete(['#ffe08a','#fff3c4','#e8b84a','#6fd6ff','#ee6bff'],120);setTimeout(()=>f.confete(['#ffe08a','#fff','#4fd18b'],80),500);}else if(!o.empate){f.clarao('#c01f2e');f.treme(true);}}
     d.addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;e.stopPropagation();const j=b.dataset.j;API.para();
-      if(j==='mapa'||j==='hist')historia();else if(j==='menu')menu();else duelar(c.sorteio?Object.assign({},c,{plB:(l=>l[Math.floor(Math.random()*l.length)])(API.ORDEM_PL.filter(p=>p!==SV.pl))}):c);});}
+      if(j==='mapa'||j==='hist')historia();else if(j==='menu')menu();else if(j==='prox'){autoTor=true;menu();}else duelar(c.sorteio?Object.assign({},c,{plB:(l=>l[Math.floor(Math.random()*l.length)])(API.ORDEM_PL.filter(p=>p!==SV.pl))}):c);});}
 };
 })(window);
