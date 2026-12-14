@@ -8,7 +8,7 @@ const NO=typeof module!=='undefined'&&module.exports;
 const D=NO?require('./dados.js'):G.PKD,P=NO?require('./motor.js'):G.PK;
 
 // ---------- números do rascunho (provisórios: a calibragem vem depois, com simulação) ----------
-const VERSAO='d41-resposta3',ANTERIOR={nome:'d40-aviso',link:'duelo-d40.html'};
+const VERSAO='d42-nexo',ANTERIOR={nome:'d41-resposta',link:'duelo-d41.html'};
 const K={pag:20,mao:8,max:5,centro:6,porTurno:1,trocaMax:5,larga:{ataca:2,defende:1},fuga:0,esgota:5,aumentos:[1,2,3],reaumento:2,chute:7,maoTeto:12};
 // quando cada mágica é usada (o efeito vem do planeta)
 const EF={
@@ -49,9 +49,9 @@ const PLANETAS={
   ignea:{nome:'Ígnea',povo:'Elementais',lema:'Firme como rocha; quem aguenta, vence.',poder:'Rocha Viva: defendendo, +3 pontos por carta sua. Vencendo na defesa, o adversário perde só metade da aposta.',
     14:'Tremor: defendendo, o bônus de defesa das suas cartas dobra neste embate.',11:'Escudo de Obsidiana: defendendo, a carta equipada dobra a força.',
     12:'Erupção: defendendo, se você vencer, o adversário perde a aposta inteira.',13:'Coração do Vulcão: a Rocha Viva dá +5 por carta, em vez de +3. Cada Rei a mais: +2 no total do embate.'},
-  nexo:{nome:'Nexo',povo:'Ciborgues',lema:'O corpo é peça; tudo se aperfeiçoa.',poder:'Sucata: toda vez que você perde um embate ou corre, ganha 1 módulo.',
-    14:'Sobrecarga: na batalha, gaste módulos; cada um dá +4 pontos.',11:'Acoplar: prenda módulos na carta equipada; cada um dá +3 nela. Quando ela vai para o cemitério, os módulos voltam para você.',
-    12:'Fábrica: neste turno, cada carta que você trocar vira 1 módulo. Use antes da troca.',13:'Núcleo: você ganha 1 módulo por turno, enquanto o Rei estiver no campo. Cada Rei a mais: mais 1 módulo nos turnos pares.'},
+  nexo:{nome:'Nexo',povo:'Ciborgues',lema:'O corpo é peça; tudo se aperfeiçoa.',poder:'Linha de Montagem: você ganha 1 módulo no começo de cada turno.',
+    14:'Sobrecarga: na batalha, gaste módulos; cada um dá +4 pontos.',11:'Acoplar: prenda módulos na carta equipada; cada um dá um terço da força dela, arredondado (num 10, +3; num 5, +2). Quando ela vai para o cemitério, os módulos voltam para você.',
+    12:'Fábrica: neste turno, cada carta que você trocar vira 1 módulo. Use antes da troca.',13:'Núcleo: você ganha mais 1 módulo por turno, enquanto o Rei estiver no campo. Cada Rei a mais: mais 1 módulo por turno.'},
   dracaria:{nome:'Dracária',povo:'Dragões',lema:'O dragão luta sozinho.',poder:'Solitário: quanto menos cartas no embate, mais forte: +12 com 1 carta, +8 com 2, +4 com 3.',
     14:'Bola de Fogo: a carta aberta mais forte dele perde metade da força. Outra Bola de Fogo no mesmo turno queima a próxima mais forte.',11:'Coração de Dragão: a carta equipada passa a valer 20.',
     12:'Sete Cabeças: neste turno, cada carta a menos que você tiver no embate, em relação às cartas abertas dele, dá +5.',13:'Dragão Ancestral: o bônus do Solitário dobra, enquanto o Rei estiver no campo. Cada Rei a mais: mais um quarto do Solitário (+3, +2 ou +1).'},
@@ -146,12 +146,14 @@ function bonusDe(L,cs){return cs.length?poder(L,cs)+seteCabecas(L,cs.length)+rei
 // a carta que conta: a do lugar, ou a cópia do Uniforme Roubado; vis=true mostra a miragem de Sahárion
 function cartaDe(m,vis){if(vis&&m.mir)return m.mir;return m.cop?{id:m.c.id,s:m.cop.s||m.c.s,n:m.cop.n||m.c.n}:m.c;}
 // Terrânia: a carta dobra se for mais forte que todas as cartas abertas do adversário
+// Valete do Nexo: cada módulo acoplado dá um terço da força da carta, arredondado (no mínimo 1)
+const moduloVale=c=>Math.max(1,Math.round(val(c)/3));
 // Valete de Terrânia: cartas iguais à equipada (mesmo número ou letra) no embate do dono, contando ela mesma; a carta vale vezes esse número
 const iguaisCampo=(L,m)=>{const n=cartaDe(m).n;return Math.max(1,(MS_CTX||naMesa(L)).filter(x=>!x.fora&&cartaDe(x).n===n).length);};
 function momentoCerto(L,c){const O=L.adv;return !O||naMesa(O).filter(m=>m.ab).every(m=>val(cartaDe(m))<val(c));}
 // força de uma carta no embate, com o equipamento (Valete) e o dobro do mercado
 function forca(L,m,vis){const c=cartaDe(m,vis);let v=val(c);if(!v)return 0;let mul=m.dob?2:1,add=0;
-  switch(m.eq){case 'brasao':mul*=L.ataca?3:2;break;case 'infernia':mul*=m.mul||2;break;case 'ossario':add=L.cem.filter(x=>x.s===c.s).length;break;case 'mercantia':mul*=2;break;case 'nexo':add=3*(m.mods||0);break;
+  switch(m.eq){case 'brasao':mul*=L.ataca?3:2;break;case 'infernia':mul*=m.mul||2;break;case 'ossario':add=L.cem.filter(x=>x.s===c.s).length;break;case 'mercantia':mul*=2;break;case 'nexo':add=moduloVale(c)*(m.mods||0);break;
     case 'corsaria':mul*=1+L.conves.filter(x=>x.n===m.c.n).length;break;case 'terrania':mul*=iguaisCampo(L,m);break;
     case 'verdelia':v=Math.min(K.pag,vidaAtual(L));break;case 'dracaria':v=20;break;case 'aurea':add=5;break;case 'micora':add=3*mesmoNaipe(L,m);break;case 'feralia':add=3*feraliaOutros(L,m);break;case 'pelagia':if(L.ataca)mul*=2;break;case 'ignea':if(!L.ataca)mul*=2;break;}
   let f=v*mul+add;if(m.queim)f=Math.floor(f/2);return Math.max(0,f-(m.menos||0));}
@@ -194,7 +196,8 @@ function inicioTurno(S,rnd,auto){auto=auto||[true,true];S.rod=0;S.vis=0;
   S.L.forEach((L,l)=>{L.t=S.t;L.ataca=S.vez===l;L.investida=false;L.liquida=false;L.semAum=false;L.pactoN=0;L.pactoPago=0;
     L.veMao=false;L.fabrica=false;L.seteCab=false;L.quimera=false;L.veu=false;L.surto=false;L.tremor=false;L.erupcao=false;L.colheita=false;L.areia=false;L.semLimite=false;L.viuVazio=[];L.espia=[];
     const par=S.t%2===0;
-    if(reiDe(L,'nexo'))L.modulos+=1+(par?reisMais(L,'nexo'):0);
+    // Nexo: 1 módulo por turno, sempre; cada Rei do Nexo no campo dá mais 1
+    if(L.pl==='nexo'||reiDe(L,'nexo'))L.modulos+=(L.pl==='nexo'?1:0)+reisDe(L,'nexo');
     if(L.pl==='micora'||reiDe(L,'micora'))L.esporos+=reiDe(L,'micora')?2+(par?reisMais(L,'micora'):0):1;
     if(reiDe(L,'arcania'))L.maoMax=Math.min(K.maoTeto,L.maoMax+reisDe(L,'arcania'));
     if(L.pl==='arcania'&&auto[l])IA.topo(L);
@@ -292,7 +295,6 @@ function resolve(S,manter){const a=S.L[0],b=S.L[1],res={largou:-1,venc:-1,perde:
       G.pag+=p;res.ganho=p;
       res.perde=p;if(G.colheita&&p){G.pag+=p;res.ganho+=p;res.extra.push('Colheita: +'+p+' de vida');}}}
   if(res.venc>=0){const g=res.venc,G=S.L[g],F=S.L[1-g];
-    if(F.pl==='nexo'){F.modulos+=1;res.extra.push('Sucata: +1 módulo '+(g?'para você':'para ele'));}
     if(tem(G,'mercantia')){G.moedas+=1;res.moedas[g]+=1;}
     if(G.pl==='corsaria'&&F.mao.length){
       // online (S.par): os dois aparelhos têm de sortear o mesmo prisioneiro, então a escolha sai das próprias cartas
@@ -447,7 +449,7 @@ function cartaCentro(x,lado,t){const e=EF[x.c.n],n=x.c.n,dorme_=n===13&&x.t>t,us
   return '<div class="dct'+(dorme_?' esp':'')+(usa?' usa':'')+(enc?' enc':'')+'" data-ct="'+x.c.id+'" data-l="'+lado+'">'+U.carta(x.c,{pele:lado?S.peleB:S.peleA})+'<b>'+U.ico(e.ico)+'</b></div>';}
 function linhaCentro(l){const L=S.L[l];let h=L.centro.map(x=>cartaCentro(x,l,S.t)).join('');for(let i=L.centro.length;i<K.centro;i++)h+='<i class="dslot"></i>';return h;}
 // selos da carta no embate: o que o Valete e o mercado fazem nela
-const seloEq=(m,L,meu)=>{const p=[];switch(m.eq){case 'brasao':p.push('×'+(L.ataca?3:2));break;case 'infernia':p.push('×'+(m.mul||2));break;case 'ossario':p.push('+'+L.cem.filter(x=>x.s===cartaDe(m).s).length);break;case 'nexo':p.push('+'+3*(m.mods||0));break;
+const seloEq=(m,L,meu)=>{const p=[];switch(m.eq){case 'brasao':p.push('×'+(L.ataca?3:2));break;case 'infernia':p.push('×'+(m.mul||2));break;case 'ossario':p.push('+'+L.cem.filter(x=>x.s===cartaDe(m).s).length);break;case 'nexo':p.push('+'+moduloVale(cartaDe(m))*(m.mods||0));break;
   case 'mercantia':p.push('×2');break;case 'corsaria':p.push('×'+(1+L.conves.filter(x=>x.n===m.c.n).length));break;case 'terrania':p.push('×'+iguaisCampo(L,m));break;case 'arcania':p.push('par');break;
   case 'verdelia':p.push('='+Math.min(K.pag,vidaAtual(L)));break;case 'pelagia':p.push(L.ataca?'×2':'volta');break;case 'ignea':if(!L.ataca)p.push('×2');break;
   case 'dracaria':p.push('=20');break;case 'aurea':p.push('+5');break;case 'micora':p.push('+'+3*mesmoNaipe(L,m));break;case 'feralia':p.push('+'+3*feraliaOutros(L,m));break;case 'saharion':if(m.cop)p.push(m.cop.n?U.rotulo(m.cop.n):NAIPE_NOME[m.cop.s]);break;}
@@ -562,7 +564,7 @@ function opsMagia(n,x){const eu=S.L[0],ele=S.L[1],pl=naipePl(eu,x.c),usa=(a,r)=>
     case 'nexo':return[1,2,3,5,eu.modulos].filter((k,i,v)=>k>0&&k<=eu.modulos&&v.indexOf(k)===i).map(k=>({txt:k+(k>1?' módulos':' módulo')+': +'+4*k,pri:k===1,fn:()=>usa({k},'as')}));
     case 'arcania':return[{txt:'Explosão Arcana: escolher as cartas',pri:true,fn:()=>escolheVarias('Descarte cartas da mão (+3 cada)',maoOrdenada(eu.mao),eu.mao.length,cs=>usa({cartas:cs},'as'),{ok:'Descartar'})}];}
   if(n===11)switch(pl){
-    case 'nexo':return[1,2,3,5,eu.modulos].filter((k,i,v)=>k>0&&k<=eu.modulos&&v.indexOf(k)===i).map(k=>({txt:k+(k>1?' módulos':' módulo')+': +'+3*k+' na carta',pri:k===eu.modulos,fn:equipa(k)}));
+    case 'nexo':return[1,2,3,5,eu.modulos].filter((k,i,v)=>k>0&&k<=eu.modulos&&v.indexOf(k)===i).map(k=>({txt:'Acoplar '+k+(k>1?' módulos':' módulo')+' (um terço da carta cada)',pri:k===eu.modulos,fn:equipa(k)}));
     case 'mercantia':return[{txt:'Pagar 2 moedas e equipar',pri:true,fn:equipa(0)}];
     case 'infernia':return INF_J.filter(z=>eu.pag>z[0]).map(z=>({txt:z[0]+' de vida: ×'+z[1],pri:z[0]===1,fn:equipa(z[0])}));
     default:return[{txt:'Equipar uma carta',pri:true,fn:equipa(0)}];}
